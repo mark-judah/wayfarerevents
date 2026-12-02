@@ -14,10 +14,10 @@ import { Screen } from '@/src/core/ui/Screen';
 import { EmptyState } from '@/src/core/ui/EmptyState';
 import { IconButton } from '@/src/core/ui/IconButton';
 import { SearchField } from '@/src/core/ui/SearchField';
-import { Spinner } from '@/src/core/ui/Spinner';
+import { SkeletonRows } from '@/src/core/ui/SkeletonList';
 import { dateOnly, formatDateShort } from '@/src/core/date';
 import { useAuthStore } from '@/src/core/auth/store';
-import { borderRadius, COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
+import { borderRadius, COLORS, fontFamily, fontSize, shadow, spacing } from '@/src/core/theme';
 import {
   canViewContacts,
   resolveRole,
@@ -88,8 +88,6 @@ function ContactRow({ contact }: { contact: Contact }) {
             icon="chatbubble-outline"
             label={`Text ${contact.name}`}
             onPress={() => dial(contact.phone, 'sms')}
-            color={COLORS.secondaryContainer}
-            iconColor={COLORS.onSecondaryContainer}
           />
         </View>
       ) : null}
@@ -169,7 +167,7 @@ export function ContactsScreen() {
                 <Ionicons
                   name={item.icon}
                   size={20}
-                  color={COLORS.primary}
+                  color={active ? COLORS.heroAccent : COLORS.primary}
                 />
                 <Text
                   style={[s.categoryText, active && s.categoryTextActive]}
@@ -209,7 +207,7 @@ export function ContactsScreen() {
         }
         ListEmptyComponent={
           loading ? (
-            <Spinner label="Loading contacts…" />
+            <SkeletonRows count={5} />
           ) : (
             <EmptyState
               icon="people-outline"
@@ -246,20 +244,15 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: borderRadius.md,
+    borderRadius: borderRadius.lg,
     backgroundColor: COLORS.surface,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
     overflow: 'hidden',
+    ...shadow.sm,
   },
   categoryActive: {
-    backgroundColor: COLORS.primarySoft,
-    borderWidth: 2,
-    borderColor: COLORS.primary,
-    paddingHorizontal: spacing.sm - 1,
-    paddingVertical: spacing.sm - 1,
+    backgroundColor: COLORS.hero,
   },
   categoryText: {
     fontFamily: fontFamily.medium,
@@ -268,7 +261,7 @@ const s = StyleSheet.create({
     color: COLORS.textSecondary,
     textAlign: 'center',
   },
-  categoryTextActive: { fontFamily: fontFamily.bold, color: COLORS.primary },
+  categoryTextActive: { fontFamily: fontFamily.bold, color: COLORS.heroText },
   inlineError: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.xs,
@@ -276,16 +269,17 @@ const s = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   list: { flex: 1 },
-  listContent: { paddingBottom: spacing.xxl },
+  listContent: { paddingHorizontal: spacing.gutter, paddingBottom: spacing.xxl },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     minHeight: 76,
-    paddingHorizontal: spacing.gutter,
-    paddingVertical: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.divider,
+    padding: 16,
+    marginBottom: 10,
+    borderRadius: borderRadius.xl,
+    backgroundColor: COLORS.surface,
+    ...shadow.sm,
   },
   avatar: {
     width: 40,

@@ -178,7 +178,7 @@ export function Dropdown({
                         </View>
                       ) : null}
                     </View>
-                    {isSelected ? <Ionicons name="checkmark" size={18} color={COLORS.primary} /> : null}
+                    {isSelected ? <Ionicons name="checkmark" size={18} color={COLORS.text} /> : null}
                   </TouchableOpacity>
                 );
               }}
@@ -198,11 +198,9 @@ export function Dropdown({
 const s = StyleSheet.create({
   wrap: { marginBottom: spacing.md },
   label: {
-    fontFamily: fontFamily.bold,
-    fontSize: 10,
-    lineHeight: 14,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
+    fontFamily: fontFamily.medium,
+    fontSize: 12,
+    lineHeight: 16,
     color: COLORS.textSecondary,
     marginBottom: 6,
   },
@@ -210,19 +208,19 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderWidth: 2,
+    borderRadius: 16,
+    borderWidth: 1,
     borderColor: 'transparent',
-    borderRadius: borderRadius.md,
-    backgroundColor: COLORS.surfaceMuted,
-    paddingHorizontal: spacing.md - 2,
+    backgroundColor: COLORS.surfaceAlt,
+    paddingHorizontal: spacing.md,
     minHeight: 52,
     overflow: 'hidden',
   },
   fieldDisabled: { opacity: 0.55 },
   value: {
     flex: 1,
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
+    fontFamily: fontFamily.regular,
+    fontSize: 15,
     color: COLORS.text,
     paddingVertical: spacing.sm + 2,
   },
@@ -230,10 +228,8 @@ const s = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: COLORS.overlay, justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: COLORS.surface,
-    borderTopLeftRadius: borderRadius.xl,
-    borderTopRightRadius: borderRadius.xl,
-    borderTopWidth: 1,
-    borderColor: COLORS.border,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     maxHeight: '75%',
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
@@ -258,8 +254,8 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: COLORS.surfaceMuted,
-    borderRadius: borderRadius.md,
+    backgroundColor: COLORS.surfaceAlt,
+    borderRadius: borderRadius.full,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     marginBottom: spacing.md,

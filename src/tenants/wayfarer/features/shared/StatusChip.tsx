@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { borderRadius, COLORS, fontFamily, spacing } from '@/src/core/theme';
+import { borderRadius, COLORS, fontFamily } from '@/src/core/theme';
 
 export type ChipTone =
   | 'live'
@@ -14,19 +14,19 @@ export type ChipTone =
 
 const TONES: Record<ChipTone, { bg: string; fg: string; dot: string }> = {
   live: {
-    bg: COLORS.primarySoft,
-    fg: COLORS.primary,
+    bg: COLORS.successContainer,
+    fg: COLORS.onSuccessContainer,
     dot: COLORS.primary,
   },
   open: {
     bg: COLORS.primarySoft,
-    fg: COLORS.primary,
+    fg: COLORS.onPrimaryContainer,
     dot: COLORS.primary,
   },
   completed: {
-    bg: COLORS.secondary,
-    fg: COLORS.onSecondary,
-    dot: COLORS.onSecondary,
+    bg: COLORS.surfaceVariant,
+    fg: COLORS.onSurfaceVariant,
+    dot: COLORS.textMuted,
   },
   cancelled: {
     bg: COLORS.errorContainer,
@@ -44,8 +44,8 @@ const TONES: Record<ChipTone, { bg: string; fg: string; dot: string }> = {
     dot: COLORS.info,
   },
   success: {
-    bg: COLORS.primarySoft,
-    fg: COLORS.primary,
+    bg: COLORS.successContainer,
+    fg: COLORS.onSuccessContainer,
     dot: COLORS.primary,
   },
   danger: {
@@ -54,17 +54,17 @@ const TONES: Record<ChipTone, { bg: string; fg: string; dot: string }> = {
     dot: COLORS.error,
   },
   neutral: {
-    bg: COLORS.secondary,
-    fg: COLORS.onSecondary,
-    dot: COLORS.onSecondary,
+    bg: COLORS.surfaceVariant,
+    fg: COLORS.onSurfaceVariant,
+    dot: COLORS.textMuted,
   },
 };
 
-/** Heritage badge pill: tracked uppercase label, champagne/green tonal fill. */
+/** Mellow pastel status pill with a leading colour dot. */
 export function StatusChip({
   label,
   tone = 'neutral',
-  dot = false,
+  dot = true,
   inverse = false,
 }: {
   label: string;
@@ -99,17 +99,15 @@ const s = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: borderRadius.sm,
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: borderRadius.full,
   },
-  dot: { width: 5, height: 5, borderRadius: 3 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
   label: {
-    fontFamily: fontFamily.bold,
-    fontSize: 10,
-    lineHeight: 13,
-    letterSpacing: 0.7,
-    textTransform: 'uppercase',
+    fontFamily: fontFamily.semiBold,
+    fontSize: 11,
+    lineHeight: 14,
   },
 });

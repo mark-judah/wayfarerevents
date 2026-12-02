@@ -2,27 +2,11 @@ import { useCallback } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Screen } from '@/src/core/ui/Screen';
-import { Card } from '@/src/core/ui/Card';
-import {
-  borderRadius,
-  COLORS,
-  fontFamily,
-  fontSize,
-  shadow,
-  spacing,
-} from '@/src/core/theme';
-import { formatDays, formatMoney, initials } from '@/src/tenants/wayfarer/lib/format';
+import { COLORS, fontFamily, spacing } from '@/src/core/theme';
+import { formatDays, formatMoney } from '@/src/tenants/wayfarer/lib/format';
 import { useCasualDetailStore } from '@/src/tenants/wayfarer/state/casual-detail-store';
 import { StatusChip } from '../shared/StatusChip';
-
-function InfoRow({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={s.infoRow}>
-      <Text style={s.infoLabel}>{label}</Text>
-      <Text style={s.infoValue} numberOfLines={2}>{value}</Text>
-    </View>
-  );
-}
+import { DetailHero, DetailNote, DetailRow, Section, SummaryCard } from '../shared/Detail';
 
 export function CasualDetailScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
@@ -47,6 +31,8 @@ export function CasualDetailScreen() {
     return <Screen title="Casual" back error="No casual was chosen." />;
   }
 
+  const employee = detail?.employee;
+
   return (
     <Screen
       title="Casual"
@@ -56,74 +42,80 @@ export function CasualDetailScreen() {
       onRetry={() => load(id)}
       onRefresh={refresh}
     >
-      {detail ? (
+      {detail && employee ? (
         <>
-          <View style={s.hero}>
-            <View style={s.heroRow}>
-              <View style={s.avatar}>
-                <Text style={s.avatarText}>{initials(detail.employee.name)}</Text>
-              </View>
-              <View style={s.heroBody}>
-                <Text style={s.heroName} numberOfLines={2}>{detail.employee.name}</Text>
-                <Text style={s.heroMeta} numberOfLines={1}>
-                  {detail.employee.id}
-                  {detail.employee.designation ? ` / ${detail.employee.designation}` : ''}
-                </Text>
-              </View>
-              <StatusChip
-                label={detail.employee.status}
-                tone={detail.employee.statusTone}
-                inverse
+          <DetailHero
+            chips={<StatusChip label={employee.status} tone={employee.statusTone} />}
+            title={employee.name}
+            subtitle={
+              employee.designation
+                ? `${employee.id} · ${employee.designation}`
+                : employee.id
+            }
+            meta={[
+              ...(employee.location
+                ? [{ icon: 'location-outline' as const, text: employee.location }]
+                : []),
+              ...(employee.phone
+                ? [{ icon: 'call-outline' as const, text: employee.phone }]
+                : []),
+            ]}
+          />
+
+          <SummaryCard>
+            <View style={s.metricRow}>
+              <Metric label="Events" value={String(detail.eventCount)} />
+              <Metric label="Worked" value={`${detail.summary.workedDays}d`} />
+              <Metric label="Last in" value={detail.summary.lastDateLabel} />
+            </View>
+            <View style={s.progressTrack}>
+              <View
+                style={[
+                  s.progressFill,
+                  {
+                    width: `${
+                      detail.summary.workedDays > 0
+                        ? Math.round(
+                            (detail.summary.presentDays / detail.summary.workedDays) * 100,
+                          )
+                        : 0
+                    }%`,
+                  },
+                ]}
               />
             </View>
-            <View style={s.heroStats}>
-              <View style={s.heroStat}>
-                <Text style={s.heroStatLabel}>Events</Text>
-                <Text style={s.heroStatValue}>{detail.eventCount}</Text>
-              </View>
-              <View style={s.heroStat}>
-                <Text style={s.heroStatLabel}>Worked</Text>
-                <Text style={s.heroStatValue}>{detail.summary.workedDays}d</Text>
-              </View>
-              <View style={s.heroStat}>
-                <Text style={s.heroStatLabel}>Last in</Text>
-                <Text style={s.heroStatValue} numberOfLines={1}>
-                  {detail.summary.lastDateLabel}
-                </Text>
-              </View>
-            </View>
-          </View>
+            <Text style={s.progressLabel}>
+              {detail.summary.presentDays} present · {detail.summary.halfDays} half ·{' '}
+              {detail.summary.absentDays} absent
+            </Text>
+          </SummaryCard>
 
-          <Card title="Employee">
-            <InfoRow label="Company" value={detail.employee.company ?? '—'} />
-            {detail.employee.phone ? <InfoRow label="Phone" value={detail.employee.phone} /> : null}
-            {detail.employee.email ? <InfoRow label="Email" value={detail.employee.email} /> : null}
-            {detail.employee.idNumber ? <InfoRow label="ID number" value={detail.employee.idNumber} /> : null}
-            {detail.employee.location ? <InfoRow label="Location" value={detail.employee.location} /> : null}
-            {detail.employee.userId ? <InfoRow label="User" value={detail.employee.userId} /> : null}
-            <InfoRow label="Joined" value={detail.employee.dateOfJoiningLabel} />
-          </Card>
+          <Section title="Employee">
+            <DetailRow label="Company" value={employee.company ?? '—'} />
+            <DetailRow label="Phone" value={employee.phone ?? '—'} />
+            <DetailRow label="Email" value={employee.email ?? '—'} />
+            <DetailRow label="ID number" value={employee.idNumber ?? '—'} />
+            <DetailRow label="Location" value={employee.location ?? '—'} />
+            <DetailRow label="User" value={employee.userId ?? '—'} />
+            <DetailRow label="Joined" value={employee.dateOfJoiningLabel} />
+          </Section>
 
-          {detail.employee.nextOfKin || detail.employee.nextOfKinPhone ? (
-            <Card title="Next of kin">
-              {detail.employee.nextOfKin ? (
-                <InfoRow label="Name" value={detail.employee.nextOfKin} />
-              ) : null}
-              {detail.employee.nextOfKinPhone ? (
-                <InfoRow label="Phone" value={detail.employee.nextOfKinPhone} />
-              ) : null}
-            </Card>
+          {employee.nextOfKin || employee.nextOfKinPhone ? (
+            <Section title="Next of kin">
+              <DetailRow label="Name" value={employee.nextOfKin ?? '—'} />
+              <DetailRow label="Phone" value={employee.nextOfKinPhone ?? '—'} />
+            </Section>
           ) : null}
 
-          <Card title="Attendance">
-            <InfoRow label="Present days" value={String(detail.summary.presentDays)} />
-            <InfoRow label="Half days" value={String(detail.summary.halfDays)} />
-            <InfoRow label="Absent days" value={String(detail.summary.absentDays)} />
-            <InfoRow label="Worked days" value={String(detail.summary.workedDays)} />
-            <InfoRow label="Last attendance" value={detail.summary.lastDateLabel} />
-          </Card>
+          <Section title="Attendance summary">
+            <DetailRow label="Present days" value={String(detail.summary.presentDays)} />
+            <DetailRow label="Half days" value={String(detail.summary.halfDays)} />
+            <DetailRow label="Absent days" value={String(detail.summary.absentDays)} />
+            <DetailRow label="Worked days" value={String(detail.summary.workedDays)} />
+            <DetailRow label="Last attendance" value={detail.summary.lastDateLabel} />
+          </Section>
 
-          <Card title={`Event assignments (${detail.assignments.length})`}>
+          <Section title={`Event assignments (${detail.assignments.length})`}>
             {detail.assignments.length === 0 ? (
               <Text style={s.muted}>Not assigned to an event.</Text>
             ) : (
@@ -133,15 +125,11 @@ export function CasualDetailScreen() {
                   onPress={() =>
                     router.push({ pathname: '/event/[id]', params: { id: assignment.id } })
                   }
-                  style={({ pressed }) => [
-                    s.assignment,
-                    index > 0 && s.rowDivider,
-                    pressed && { opacity: 0.85 },
-                  ]}
+                  style={({ pressed }) => [s.assignment, pressed && { opacity: 0.8 }]}
                 >
                   <View style={s.assignmentTop}>
                     <Text style={s.assignmentName} numberOfLines={1}>{assignment.name}</Text>
-                    <StatusChip label={assignment.status} tone={assignment.statusTone} />
+                    <StatusChip label={assignment.status} tone={assignment.statusTone} dot={false} />
                   </View>
                   <Text style={s.assignmentMeta} numberOfLines={1}>
                     {assignment.dateRange} / {assignment.role}
@@ -159,118 +147,88 @@ export function CasualDetailScreen() {
                 </Pressable>
               ))
             )}
-          </Card>
+          </Section>
 
-          <Card title={`Attendance history (${detail.attendance.length})`}>
+          <Section title={`Attendance history (${detail.attendance.length})`}>
             {detail.attendance.length === 0 ? (
               <Text style={s.muted}>No attendance recorded.</Text>
             ) : (
-              detail.attendance.slice(0, 100).map((row, index) => (
-                <View key={row.id} style={[s.historyRow, index > 0 && s.rowDivider]}>
+              detail.attendance.slice(0, 100).map((row) => (
+                <View key={row.id} style={s.historyRow}>
                   <View style={s.historyBody}>
                     <Text style={s.historyDate}>{row.dateLabel}</Text>
                     <Text style={s.historyEvent} numberOfLines={1}>{row.eventName}</Text>
                   </View>
-                  <StatusChip label={row.status} tone={row.statusTone} />
+                  <StatusChip label={row.status} tone={row.statusTone} dot={false} />
                 </View>
               ))
             )}
-          </Card>
+          </Section>
 
-          <Text style={s.note}>
-            The event a casual attended comes from Attendance.custom_project. Assignments
-            come from the event&apos;s crew table.
-          </Text>
+          <DetailNote>
+            The event a casual attended comes from Attendance.custom_project. Assignments come
+            from the event&apos;s crew table.
+          </DetailNote>
         </>
       ) : null}
     </Screen>
   );
 }
 
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={s.metric}>
+      <Text style={s.metricValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      <Text style={s.metricLabel}>{label}</Text>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
-  hero: {
-    backgroundColor: COLORS.primary,
-    borderRadius: borderRadius.lg,
-    padding: spacing.xl,
-    marginBottom: spacing.lg,
-    ...shadow.sm,
-  },
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: COLORS.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    fontFamily: fontFamily.serifBold,
-    fontSize: fontSize.lg,
-    color: COLORS.primary,
-  },
-  heroBody: { flex: 1 },
-  heroName: {
-    fontFamily: fontFamily.serifBold,
+  metricRow: { flexDirection: 'row', gap: spacing.md },
+  metric: { flex: 1 },
+  metricValue: {
+    fontFamily: fontFamily.extraBold,
     fontSize: 22,
-    lineHeight: 28,
-    color: COLORS.heroText,
+    lineHeight: 27,
+    letterSpacing: -0.4,
+    color: COLORS.text,
   },
-  heroMeta: {
+  metricLabel: {
     fontFamily: fontFamily.regular,
-    fontSize: 12,
-    color: COLORS.heroMuted,
-    marginTop: 1,
-  },
-  heroStats: {
-    flexDirection: 'row',
-    gap: spacing.lg,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(255, 253, 248, 0.18)',
-    marginTop: spacing.lg,
-    paddingTop: spacing.md,
-  },
-  heroStat: { flex: 1 },
-  heroStatLabel: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
-    color: COLORS.heroAccent,
-  },
-  heroStatValue: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.lg,
-    color: COLORS.heroText,
+    fontSize: 10,
+    color: COLORS.textMuted,
     marginTop: 2,
   },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingVertical: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.divider,
+  progressTrack: {
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: COLORS.surfaceVariant,
+    overflow: 'hidden',
+    marginTop: spacing.lg,
   },
-  infoLabel: {
+  progressFill: {
+    height: '100%',
+    borderRadius: 3,
+    backgroundColor: COLORS.brand,
+  },
+  progressLabel: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
-    color: COLORS.textSecondary,
-  },
-  infoValue: {
-    flex: 1,
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
-    color: COLORS.text,
-    textAlign: 'right',
+    fontSize: 10,
+    color: COLORS.textMuted,
+    marginTop: 6,
   },
   muted: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
+    fontSize: 12,
     color: COLORS.textSecondary,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
   },
-  assignment: { paddingVertical: spacing.md },
-  rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: COLORS.divider },
+  assignment: {
+    paddingVertical: spacing.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: COLORS.divider,
+  },
   assignmentTop: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -280,12 +238,12 @@ const s = StyleSheet.create({
   assignmentName: {
     flex: 1,
     fontFamily: fontFamily.medium,
-    fontSize: fontSize.md,
+    fontSize: 13,
     color: COLORS.text,
   },
   assignmentMeta: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
+    fontSize: 11,
     color: COLORS.textSecondary,
     marginTop: 2,
   },
@@ -293,34 +251,37 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 2,
+    marginTop: 3,
   },
-  assignmentAmount: { fontFamily: fontFamily.medium, fontSize: fontSize.sm, color: COLORS.text },
+  assignmentAmount: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: 12,
+    color: COLORS.text,
+  },
   assignmentAttendance: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
-    color: COLORS.textSecondary,
+    fontSize: 10,
+    color: COLORS.textMuted,
     marginTop: 4,
   },
   historyRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: COLORS.divider,
   },
   historyBody: { flex: 1 },
-  historyDate: { fontFamily: fontFamily.medium, fontSize: fontSize.sm, color: COLORS.text },
+  historyDate: {
+    fontFamily: fontFamily.medium,
+    fontSize: 12,
+    color: COLORS.text,
+  },
   historyEvent: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
+    fontSize: 10,
     color: COLORS.textSecondary,
     marginTop: 1,
-  },
-  note: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
-    color: COLORS.textSecondary,
-    lineHeight: 17,
-    marginTop: spacing.sm,
   },
 });

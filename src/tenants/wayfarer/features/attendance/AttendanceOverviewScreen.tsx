@@ -5,9 +5,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/src/core/ui/Screen';
 import { DateSelector } from '@/src/core/ui/DateSelector';
 import { EmptyState } from '@/src/core/ui/EmptyState';
-import { Spinner } from '@/src/core/ui/Spinner';
+import { SkeletonRows } from '@/src/core/ui/SkeletonList';
 import { formatDateRange, todayISO } from '@/src/core/date';
-import { borderRadius, COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
+import { borderRadius, COLORS, fontFamily, fontSize, shadow, spacing } from '@/src/core/theme';
 import type { AttendanceOverviewItem } from '@/src/tenants/wayfarer/api/attendance-api';
 import { useAttendanceOverviewStore } from '@/src/tenants/wayfarer/state/attendance-overview-store';
 import { StatusChip } from '../shared/StatusChip';
@@ -132,7 +132,7 @@ export function AttendanceOverviewScreen() {
       </View>
 
       {showLoading ? (
-        <Spinner label="Loading attendance…" />
+        <SkeletonRows count={3} />
       ) : items.length === 0 ? (
         <EmptyState
           icon="calendar-clear-outline"
@@ -157,24 +157,23 @@ const s = StyleSheet.create({
   summary: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.surfaceMuted,
-    borderRadius: borderRadius.lg,
-    paddingVertical: spacing.md,
+    backgroundColor: COLORS.surface,
+    borderRadius: borderRadius.xl,
+    paddingVertical: 16,
     paddingHorizontal: spacing.sm,
     marginBottom: spacing.lg,
+    ...shadow.sm,
   },
   count: { flex: 1, alignItems: 'center' },
   countValue: {
-    fontFamily: fontFamily.serif,
+    fontFamily: fontFamily.extraBold,
     fontSize: 20,
     color: COLORS.text,
     lineHeight: 25,
   },
   countLabel: {
-    fontFamily: fontFamily.bold,
-    fontSize: 9,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    fontFamily: fontFamily.semiBold,
+    fontSize: 10,
     color: COLORS.textSecondary,
     marginTop: 1,
   },
@@ -190,21 +189,22 @@ const s = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   sectionTitle: {
-    fontFamily: fontFamily.bold,
-    fontSize: 10,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    color: COLORS.textSecondary,
+    fontFamily: fontFamily.extraBold,
+    fontSize: 18,
+    letterSpacing: -0.2,
+    color: COLORS.text,
   },
   sectionMeta: {
-    fontFamily: fontFamily.regular,
-    fontSize: 11,
+    fontFamily: fontFamily.medium,
+    fontSize: 12,
     color: COLORS.textMuted,
   },
   eventRow: {
-    paddingVertical: spacing.lg,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+    borderRadius: borderRadius.xl,
+    padding: 18,
+    marginBottom: 10,
+    ...shadow.sm,
   },
   eventTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   eventBody: { flex: 1 },
@@ -217,7 +217,7 @@ const s = StyleSheet.create({
   },
   eventName: {
     flex: 1,
-    fontFamily: fontFamily.serifBold,
+    fontFamily: fontFamily.extraBold,
     fontSize: 17,
     lineHeight: 22,
     color: COLORS.text,

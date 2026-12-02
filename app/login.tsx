@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as Biometric from '@/src/core/biometric';
 import { storedBiometricEmail } from '@/src/core/storage/secure';
@@ -19,7 +20,7 @@ import {
   spacing,
 } from '@/src/core/theme';
 
-const MARK = require('@/assets/wayfarer-mark.png');
+const APP_ICON = require('@/assets/icon.png');
 
 function siteHost(): string {
   return API_URL.replace(/^https?:\/\//, '').replace(/\/+$/, '') || 'server not configured';
@@ -101,6 +102,11 @@ export default function Login() {
 
   return (
     <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={['#FBFCF9', '#F5F7F2']}
+        style={StyleSheet.absoluteFill}
+      />
       <KeyboardAwareScrollView
         contentContainerStyle={s.content}
         keyboardShouldPersistTaps="handled"
@@ -111,7 +117,7 @@ export default function Login() {
       >
         <View style={s.brand}>
           <View style={s.markWrap}>
-            <Image source={MARK} style={s.mark} resizeMode="contain" />
+            <Image source={APP_ICON} style={s.mark} resizeMode="cover" />
           </View>
           <Text style={s.appName}>Wayfarer</Text>
           <Text style={s.tagline}>Field operations, in hand</Text>
@@ -207,7 +213,7 @@ export default function Login() {
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.bg },
+  safe: { flex: 1 },
   content: { flexGrow: 1, justifyContent: 'center', padding: spacing.gutter },
   brand: { marginBottom: spacing.xxl },
   markWrap: {
@@ -215,10 +221,10 @@ const s = StyleSheet.create({
     height: 64,
     marginBottom: spacing.lg,
   },
-  mark: { width: 64, height: 64 },
+  mark: { width: 64, height: 64, borderRadius: 18 },
   appName: {
-    fontFamily: fontFamily.serifBold,
-    fontSize: fontSize.display,
+    fontFamily: fontFamily.display,
+    fontSize: 34,
     lineHeight: 39,
     color: COLORS.text,
   },
@@ -230,45 +236,41 @@ const s = StyleSheet.create({
   },
   card: {
     backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: borderRadius.xl,
+    borderRadius: 28,
     padding: spacing.lg,
     marginBottom: spacing.lg,
     ...shadow.sm,
   },
   label: {
-    fontFamily: fontFamily.bold,
-    fontSize: 10,
-    lineHeight: 14,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
+    fontFamily: fontFamily.semiBold,
+    fontSize: 12,
+    lineHeight: 16,
     color: COLORS.textSecondary,
-    marginBottom: 6,
+    marginBottom: 7,
   },
   input: {
     minHeight: 52,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: 'transparent',
-    borderRadius: borderRadius.md,
-    paddingHorizontal: spacing.md - 2,
+    borderRadius: 16,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.md - 3,
-    fontFamily: fontFamily.medium,
-    fontSize: 14,
+    fontFamily: fontFamily.regular,
+    fontSize: 15,
     color: COLORS.text,
-    backgroundColor: COLORS.surfaceMuted,
+    backgroundColor: COLORS.surfaceAlt,
   },
-  inputFocused: { borderColor: COLORS.primary },
+  inputFocused: { borderColor: COLORS.text, backgroundColor: COLORS.surface },
   pwRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: 'transparent',
-    borderRadius: borderRadius.md,
-    backgroundColor: COLORS.surfaceMuted,
-    paddingHorizontal: spacing.md - 2,
+    borderRadius: 16,
+    backgroundColor: COLORS.surfaceAlt,
+    paddingHorizontal: spacing.md,
   },
-  pwRowFocused: { borderColor: COLORS.primary },
+  pwRowFocused: { borderColor: COLORS.text, backgroundColor: COLORS.surface },
   pwInput: {
     flex: 1,
     fontFamily: fontFamily.medium,
@@ -277,7 +279,7 @@ const s = StyleSheet.create({
     paddingVertical: spacing.md - 3,
   },
   pwToggle: {
-    color: COLORS.primary,
+    color: COLORS.textSecondary,
     fontFamily: fontFamily.bold,
     fontSize: 12,
     padding: spacing.sm,

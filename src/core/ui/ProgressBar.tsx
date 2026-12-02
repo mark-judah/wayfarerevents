@@ -18,7 +18,7 @@ export function ProgressBar({ value, exceeded, height = 8, tone = 'primary' }: P
       ? COLORS.accent
       : tone === 'danger'
         ? COLORS.danger
-        : COLORS.primary;
+        : COLORS.brand;
   return (
     <View style={[s.track, { height, borderRadius: height / 2 }]}>
       <View
@@ -33,5 +33,5 @@ export function ProgressBar({ value, exceeded, height = 8, tone = 'primary' }: P
 
 const s = StyleSheet.create({
   track: { backgroundColor: COLORS.surfaceMuted, overflow: 'hidden' },
-  fill: { backgroundColor: COLORS.primary },
+  fill: { backgroundColor: COLORS.brand },
 });

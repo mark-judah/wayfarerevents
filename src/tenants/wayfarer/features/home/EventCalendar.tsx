@@ -211,7 +211,7 @@ const s = StyleSheet.create({
     marginBottom: spacing.md,
   },
   headerBody: { flex: 1 },
-  month: { fontFamily: fontFamily.serifBold, fontSize: 20, lineHeight: 25, color: COLORS.text },
+  month: { fontFamily: fontFamily.extraBold, fontSize: 20, lineHeight: 25, color: COLORS.text },
   monthMeta: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.xs,
@@ -251,10 +251,10 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   dayBubbleToday: { borderColor: COLORS.primary },
-  dayBubbleSelected: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  dayBubbleSelected: { backgroundColor: COLORS.hero, borderColor: COLORS.hero },
   dayNumber: { fontFamily: fontFamily.regular, fontSize: fontSize.sm, color: COLORS.text },
   dayNumberToday: { color: COLORS.primary, fontFamily: fontFamily.medium },
-  dayNumberSelected: { color: COLORS.onPrimary, fontFamily: fontFamily.medium },
+  dayNumberSelected: { color: COLORS.heroText, fontFamily: fontFamily.semiBold },
   dots: {
     flexDirection: 'row',
     gap: 2,
@@ -280,7 +280,7 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: spacing.xs,
   },
-  agendaTitle: { fontFamily: fontFamily.serifBold, fontSize: 16, color: COLORS.text },
+  agendaTitle: { fontFamily: fontFamily.extraBold, fontSize: 16, color: COLORS.text },
   agendaCount: { fontFamily: fontFamily.regular, fontSize: fontSize.xs, color: COLORS.textSecondary },
   empty: {
     fontFamily: fontFamily.regular,

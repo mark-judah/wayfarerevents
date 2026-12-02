@@ -1,21 +1,21 @@
 import { useCallback, useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/src/core/ui/Screen';
-import { Card } from '@/src/core/ui/Card';
 import { EmptyState } from '@/src/core/ui/EmptyState';
-import {
-  borderRadius,
-  COLORS,
-  fontFamily,
-  fontSize,
-  shadow,
-  spacing,
-} from '@/src/core/theme';
+import { COLORS, fontFamily, fontSize, shadow, spacing } from '@/src/core/theme';
 import { formatCompactMoney, formatMoney } from '@/src/tenants/wayfarer/lib/format';
 import { usePortfolioStore } from '@/src/tenants/wayfarer/state/portfolio-store';
 import { StatusChip } from '../shared/StatusChip';
+import {
+  ListCard,
+  ListFooter,
+  ListLink,
+  ListMeta,
+  ListStat,
+  ListTitle,
+  ListTop,
+} from '../shared/List';
 
 export function ClaimsScreen() {
   // Claims span every event, not whichever status the Events tab is filtered to.
@@ -70,32 +70,30 @@ export function ClaimsScreen() {
           body="No claims have been filed against an event yet."
         />
       ) : (
-        <Card title="Events with claims">
-          {withClaims.map((event) => (
-            <Pressable
-              key={event.id}
-              onPress={() => router.push({ pathname: '/event/[id]', params: { id: event.id } })}
-              android_ripple={{ color: COLORS.primaryContainer }}
-              style={({ pressed }) => [s.row, pressed && { opacity: 0.85 }]}
-            >
-              <View style={s.rowTop}>
+        withClaims.map((event) => (
+          <ListCard
+            key={event.id}
+            onPress={() => router.push({ pathname: '/event/[id]', params: { id: event.id } })}
+            accessibilityLabel={`Open claims for ${event.name}`}
+          >
+            <ListTop
+              left={
                 <StatusChip
                   label={event.live ? 'Live' : event.status}
                   tone={event.live ? 'live' : event.statusTone}
+                  dot={false}
                 />
-                <Text style={s.rowDate}>{event.dateRange}</Text>
-              </View>
-              <Text style={s.rowName} numberOfLines={2}>{event.name}</Text>
-              <View style={s.rowBottom}>
-                <Text style={s.rowAmount}>{formatMoney(event.claimTotal)}</Text>
-                <View style={s.rowLink}>
-                  <Text style={s.rowLinkText}>Open event</Text>
-                  <Ionicons name="chevron-forward" size={18} color={COLORS.primary} />
-                </View>
-              </View>
-            </Pressable>
-          ))}
-        </Card>
+              }
+              right={<Text style={s.date}>{event.dateRange}</Text>}
+            />
+            <ListTitle>{event.name}</ListTitle>
+            <ListMeta>{event.customer} · {event.venue}</ListMeta>
+            <ListFooter>
+              <ListStat label="Claims filed" value={formatMoney(event.claimTotal)} />
+              <ListLink label="Open event" />
+            </ListFooter>
+          </ListCard>
+        ))
       )}
     </Screen>
   );
@@ -103,36 +101,38 @@ export function ClaimsScreen() {
 
 const s = StyleSheet.create({
   summary: {
-    backgroundColor: COLORS.primary,
-    borderRadius: borderRadius.lg,
-    padding: spacing.xl,
+    backgroundColor: COLORS.hero,
+    borderRadius: 22,
+    padding: spacing.lg,
     marginBottom: spacing.lg,
     ...shadow.sm,
   },
   summaryLabel: {
-    fontFamily: fontFamily.bold,
-    fontSize: 10,
-    letterSpacing: 0.8,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 9,
+    letterSpacing: 0.7,
     textTransform: 'uppercase',
-    color: COLORS.heroAccent,
+    color: COLORS.heroMuted,
   },
   summaryValue: {
-    fontFamily: fontFamily.serif,
-    fontSize: 32,
-    lineHeight: 40,
+    fontFamily: fontFamily.extraBold,
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: -0.6,
     color: COLORS.heroText,
-    marginTop: spacing.xs,
+    marginTop: 2,
   },
   summarySub: {
     fontFamily: fontFamily.regular,
-    fontSize: 12,
+    fontSize: 11,
     color: COLORS.heroMuted,
+    marginTop: 1,
   },
   note: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
+    fontSize: 11,
+    lineHeight: 16,
     color: COLORS.textSecondary,
-    lineHeight: 20,
     marginBottom: spacing.md,
   },
   noteError: {
@@ -141,31 +141,9 @@ const s = StyleSheet.create({
     color: COLORS.danger,
     marginBottom: spacing.md,
   },
-  row: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.divider,
-    paddingVertical: spacing.md,
-  },
-  rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  rowDate: { fontFamily: fontFamily.regular, fontSize: fontSize.xs, color: COLORS.textSecondary },
-  rowName: {
-    fontFamily: fontFamily.serifBold,
-    fontSize: 18,
-    lineHeight: 24,
-    color: COLORS.text,
-    marginTop: 4,
-  },
-  rowBottom: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: spacing.sm,
-  },
-  rowAmount: { fontFamily: fontFamily.serif, fontSize: 18, color: COLORS.text },
-  rowLink: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  rowLinkText: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
-    color: COLORS.primary,
+  date: {
+    fontFamily: fontFamily.regular,
+    fontSize: 10,
+    color: COLORS.textMuted,
   },
 });

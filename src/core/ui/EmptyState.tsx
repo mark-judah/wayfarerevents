@@ -30,15 +30,15 @@ const s = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: borderRadius.full,
-    backgroundColor: COLORS.surfaceMuted,
+    backgroundColor: COLORS.primaryContainer,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.lg,
   },
   title: {
-    fontFamily: fontFamily.serifBold,
+    fontFamily: fontFamily.extraBold,
     fontSize: 18,
-    lineHeight: 24,
+    lineHeight: 23,
     color: COLORS.text,
   },
   body: {

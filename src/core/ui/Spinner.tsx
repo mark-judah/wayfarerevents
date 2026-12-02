@@ -1,6 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
+import { BrandLoader } from './BrandLoader';
 
 interface SpinnerProps {
   label?: string;
@@ -10,7 +11,7 @@ interface SpinnerProps {
 }
 
 export function Spinner({ label, size = 'small', inline, color }: SpinnerProps) {
-  const tint = color ?? COLORS.primary;
+  const tint = color ?? COLORS.textSecondary;
   if (inline) {
     return (
       <View style={s.inline}>
@@ -21,7 +22,7 @@ export function Spinner({ label, size = 'small', inline, color }: SpinnerProps) 
   }
   return (
     <View style={s.block}>
-      <ActivityIndicator size={size} color={tint} />
+      <BrandLoader size={56} />
       {label ? <Text style={s.label}>{label}</Text> : null}
     </View>
   );

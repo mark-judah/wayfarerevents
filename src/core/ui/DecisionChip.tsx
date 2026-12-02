@@ -8,7 +8,7 @@ type Props = {
   onPress?: () => void;
 };
 
-/** Heritage option card used for attendance decisions. */
+/** Mellow option pill used for attendance decisions. */
 export function DecisionChip({ label, selected, disabled, onPress }: Props) {
   return (
     <Pressable
@@ -30,9 +30,7 @@ const s = StyleSheet.create({
   chip: {
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    borderRadius: borderRadius.full,
     backgroundColor: COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -41,17 +39,13 @@ const s = StyleSheet.create({
     overflow: 'hidden',
   },
   chipSelected: {
-    borderWidth: 2,
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.primarySoft,
-    paddingVertical: spacing.md - 1,
-    paddingHorizontal: spacing.md - 1,
+    backgroundColor: COLORS.hero,
   },
   chipDisabled: { opacity: 0.38 },
   label: {
-    fontFamily: fontFamily.medium,
+    fontFamily: fontFamily.semiBold,
     fontSize: 13,
     color: COLORS.onSurface,
   },
-  labelSelected: { fontFamily: fontFamily.bold, color: COLORS.primary },
+  labelSelected: { fontFamily: fontFamily.bold, color: COLORS.onPrimary },
 });

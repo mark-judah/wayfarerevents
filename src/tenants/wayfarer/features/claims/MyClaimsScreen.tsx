@@ -144,7 +144,7 @@ const s = StyleSheet.create({
     marginTop: spacing.sm,
   },
   project: {
-    fontFamily: fontFamily.serifBold,
+    fontFamily: fontFamily.extraBold,
     fontSize: 18,
     lineHeight: 24,
     color: COLORS.text,
@@ -163,13 +163,13 @@ const s = StyleSheet.create({
     color: COLORS.textSecondary,
   },
   amount: {
-    fontFamily: fontFamily.serif,
+    fontFamily: fontFamily.extraBold,
     fontSize: 24,
     lineHeight: 30,
     color: COLORS.text,
   },
   sanctioned: { alignItems: 'flex-end' },
-  sanctionedValue: { fontFamily: fontFamily.serif, fontSize: 16, color: COLORS.text },
+  sanctionedValue: { fontFamily: fontFamily.extraBold, fontSize: 16, color: COLORS.text },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',

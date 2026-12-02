@@ -218,13 +218,17 @@ scripts/ plugins/ patches/ assets/
 
 ### Theme and UI
 
-- The implemented direction is **Heritage Fairway**, supplied on 2026-12-02:
-  - Libre Baskerville for headings and prominent numerals; Inter for body, labels and controls. Tracked uppercase eyebrows mark form and section starts.
-  - Forest-green primary `#3A7D44`, warm cream page `#FDFCF8`, white cards with taupe `#E6E0D4` hairlines, champagne `#E8DDCB` badges and rare gold `#DCB878` accents.
-  - Near-flat cards (16 px radius, 16 px padding, 1 px border, 4%-tint shadow), a serif top app bar, rectangular option-card chips, green-glow primary CTAs, cream-filled inputs and a translucent white bottom bar with bold active icons.
-  - Light scheme is wired throughout. A dark palette is not part of this direction yet (the app remains `userInterfaceStyle: light`).
+- The implemented direction is **Mellow**, supplied on 2026-12-02:
+  - Inter across the whole app (400/500/600/700/800). Headings and prominent numerals use ExtraBold; there is no serif family.
+  - Near-white neutral page `#F7F8F5` (not a green canvas); white floating cards (24 px radius, no hairline, soft elevation); near-black ink `#0B0F0C` KPI cards and selected pills; the logo's spring green `#0ADB58` used only as a small accent (progress, chart peak, loader ring); deep forest `#3E6B4A` for the next-event card and the portfolio's Open segment; accessible green `#0A8F45` for small icons; small orange `#F2A45C` accents. The old olive `#6FAF4B`/lime `#B7E37A` palette is retired.
+  - Floating white tab bar with a dark active pill, dark primary buttons, white rounded inputs and search fields, and pastel status chips with a leading dot.
+  - The home screen adds analytics from existing event data: a near-black business-pulse card with six-month revenue/cost bars, white KPI tiles with pastel icon chips, a vivid-green next-event feature card, operation progress cards, an event-status donut chart and the calendar.
+  - Loading states use animated shimmer skeletons (`Skeleton`, `SkeletonRows`, and the screen-level placeholder), with the `BrandLoader` (monogram inside a turning green arc) for launch and block loaders.
+  - Detail screens use a flat editorial layout (status chips, large title, metadata on the canvas, one summary card, then plain hairline sections) rather than a repeated hero card. Events, enquiries, casuals, claims and the gate log share one compact `ListCard` pattern with 15 px titles, 11 px metadata and small footers.
+  - Brand assets: the supplied logo is cleaned into a monogram for the app icon (white mark on ink), splash (ink mark on near-white), favicon, login mark and animated loader.
+  - Light scheme is wired throughout (the app remains `userInterfaceStyle: light`).
 - Components to port/adapt: `Screen`, `Card`, `Button`, `Input`, `Segmented`, `DateSelector`, `Dropdown`, `Toast`, `Dialog`/`DialogHost`, `Skeleton`, `Spinner`, `FAB`, `SideMenu` (or tab bar).
-- Entity lists use divider-based Material list rows; rich records (events, enquiries), dashboard groups and detail/form sections use cards. The calendar, KPIs and attention rows are feature components under `src/tenants/wayfarer/features/...`.
+- Entity lists use floating white card rows; detail screens open with a dark hero and section cards; forms group fields in cards. The calendar, charts, KPIs and attention rows are feature components under `src/tenants/wayfarer/features/...`.
 
 ### Backend
 

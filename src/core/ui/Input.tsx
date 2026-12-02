@@ -7,7 +7,7 @@ import {
   type TextInputInstance,
   type TextInputProps,
 } from 'react-native';
-import { borderRadius, COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
+import { COLORS, fontFamily, spacing } from '@/src/core/theme';
 
 type Props = TextInputProps & {
   label?: string;
@@ -51,27 +51,25 @@ export const Input = forwardRef<TextInputInstance, Props>(function Input(
 const s = StyleSheet.create({
   wrap: { marginBottom: spacing.lg },
   label: {
-    fontFamily: fontFamily.bold,
-    fontSize: 10,
-    lineHeight: 14,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
+    fontFamily: fontFamily.medium,
+    fontSize: 12,
+    lineHeight: 16,
     color: COLORS.textSecondary,
     marginBottom: 6,
   },
   input: {
     minHeight: 52,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: 'transparent',
-    borderRadius: borderRadius.md,
-    paddingHorizontal: spacing.md - 2,
-    paddingVertical: spacing.md - 3,
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
+    borderRadius: 16,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md - 2,
+    fontFamily: fontFamily.regular,
+    fontSize: 15,
     color: COLORS.text,
-    backgroundColor: COLORS.surfaceMuted,
+    backgroundColor: COLORS.surfaceAlt,
   },
-  inputFocused: { borderColor: COLORS.primary },
+  inputFocused: { borderColor: COLORS.text, backgroundColor: COLORS.surface },
   inputError: { borderColor: COLORS.error },
   error: {
     fontFamily: fontFamily.regular,

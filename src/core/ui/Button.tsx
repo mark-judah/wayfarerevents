@@ -8,7 +8,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, borderRadius, fontFamily, fontSize, shadow, spacing } from '@/src/core/theme';
+import { COLORS, borderRadius, fontFamily, shadow, spacing } from '@/src/core/theme';
 
 type Props = {
   label: string;
@@ -40,7 +40,7 @@ export function Button({
   const isOutline = variant === 'outline';
   const isGhost = variant === 'ghost';
   const isGold = variant === 'gold';
-  const base = color ?? (isGold ? COLORS.secondary : COLORS.primary);
+  const base = color ?? (isGold ? COLORS.secondary : COLORS.hero);
   const fg = isOutline
     ? (color ?? COLORS.text)
     : isGhost
@@ -65,7 +65,7 @@ export function Button({
         isOutline ? s.outline : null,
         isGhost ? s.ghost : null,
         isGold ? s.gold : null,
-        !isOutline && !isGhost && !sm ? s.primaryLift : null,
+        !isOutline && !isGhost && !sm ? s.lift : null,
         {
           backgroundColor: isOutline ? COLORS.surface : isGhost ? 'transparent' : base,
           borderColor: isOutline ? (color ?? COLORS.border) : 'transparent',
@@ -99,35 +99,35 @@ export function Button({
 
 const s = StyleSheet.create({
   btn: {
-    borderRadius: borderRadius.md,
+    borderRadius: borderRadius.full,
     borderWidth: 1,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
-    minHeight: 56,
+    minHeight: 54,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
   btnSm: {
-    borderRadius: borderRadius.md,
+    borderRadius: borderRadius.full,
     paddingVertical: 8,
     paddingHorizontal: spacing.md,
-    minHeight: 40,
-    height: 40,
+    minHeight: 38,
+    height: 38,
   },
-  primaryLift: shadow.cta,
+  lift: shadow.sm,
   outline: { backgroundColor: COLORS.surface },
-  ghost: { minHeight: 40, borderWidth: 0, paddingHorizontal: spacing.sm },
+  ghost: { minHeight: 38, borderWidth: 0, paddingHorizontal: spacing.sm },
   gold: { borderWidth: 0 },
   inner: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, maxWidth: '100%' },
   label: {
-    fontFamily: fontFamily.serifBold,
-    fontSize: 18,
-    lineHeight: 23,
+    fontFamily: fontFamily.bold,
+    fontSize: 14,
+    lineHeight: 19,
     flexShrink: 1,
     textAlign: 'center',
   },
-  labelSm: { fontFamily: fontFamily.bold, fontSize: fontSize.xs, lineHeight: 16 },
-  labelOutline: { fontFamily: fontFamily.medium, fontSize: fontSize.sm, lineHeight: 20 },
-  labelGhost: { fontFamily: fontFamily.bold, fontSize: fontSize.xs, lineHeight: 16 },
+  labelSm: { fontFamily: fontFamily.bold, fontSize: 12, lineHeight: 16 },
+  labelOutline: { fontFamily: fontFamily.bold, fontSize: 13, lineHeight: 18 },
+  labelGhost: { fontFamily: fontFamily.bold, fontSize: 12, lineHeight: 16 },
 });

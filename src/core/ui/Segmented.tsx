@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { borderRadius, COLORS, fontFamily, spacing } from '@/src/core/theme';
+import { borderRadius, COLORS, fontFamily, shadow, spacing } from '@/src/core/theme';
 
 interface SegmentedOption<T extends string> {
   value: T;
@@ -13,7 +13,7 @@ interface SegmentedProps<T extends string> {
   onChange: (next: T) => void;
 }
 
-/** Heritage option cards: rectangular, hairline border, green active frame. */
+/** Mellow segmented control: a white pill with a dark active thumb. */
 export function Segmented<T extends string>({ value, options, onChange }: SegmentedProps<T>) {
   return (
     <View style={s.container}>
@@ -45,8 +45,11 @@ export function Segmented<T extends string>({ value, options, onChange }: Segmen
 const s = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    gap: spacing.sm,
+    padding: 4,
+    borderRadius: borderRadius.full,
+    backgroundColor: COLORS.surface,
     marginBottom: spacing.lg,
+    ...shadow.sm,
   },
   btn: {
     flex: 1,
@@ -54,22 +57,16 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: borderRadius.md,
-    backgroundColor: COLORS.surface,
+    borderRadius: borderRadius.full,
     overflow: 'hidden',
   },
   btnActive: {
-    borderWidth: 2,
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.primarySoft,
-    paddingHorizontal: spacing.sm - 1,
+    backgroundColor: COLORS.hero,
   },
   label: {
     fontFamily: fontFamily.medium,
     fontSize: 12,
     color: COLORS.onSurfaceVariant,
   },
-  labelActive: { fontFamily: fontFamily.bold, color: COLORS.primary },
+  labelActive: { fontFamily: fontFamily.bold, color: COLORS.onPrimary },
 });

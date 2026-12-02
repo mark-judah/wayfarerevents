@@ -12,12 +12,13 @@ import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/src/core/ui/Screen';
 import { EmptyState } from '@/src/core/ui/EmptyState';
+import { SkeletonRows } from '@/src/core/ui/SkeletonList';
 import { FAB } from '@/src/core/ui/FAB';
 import { SearchField } from '@/src/core/ui/SearchField';
 import { Segmented } from '@/src/core/ui/Segmented';
 import { Spinner } from '@/src/core/ui/Spinner';
 import { useToast } from '@/src/core/ui/Toast';
-import { borderRadius, COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
+import { COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
 import { formatDateTime } from '@/src/core/date';
 import type {
   GateDirectionFilter,
@@ -25,6 +26,14 @@ import type {
 } from '@/src/tenants/wayfarer/api/gate-api';
 import { useGateStore } from '@/src/tenants/wayfarer/state/gate-store';
 import { StatusChip } from '../shared/StatusChip';
+import {
+  ListCard,
+  ListFooter,
+  ListFooterText,
+  ListMeta,
+  ListTitle,
+  ListTop,
+} from '../shared/List';
 
 const DIRECTION_OPTIONS = [
   { value: 'All', label: 'All' },
@@ -52,17 +61,24 @@ function GateRow({
   onCheckout: (entry: GateLogEntry) => void;
 }) {
   const directionTone = entry.direction === 'In' ? 'success' : 'info';
+  const officer = entry.securityOfficer ? `By ${entry.securityOfficer}` : 'Security officer not set';
+
   return (
-    <View style={s.row}>
-      <View style={s.topRow}>
-        <StatusChip label={entry.direction} tone={directionTone} />
-        <Text style={s.personType}>{entry.personType}</Text>
-        <Text style={s.time}>{formatDateTime(entry.gateTime)}</Text>
-      </View>
-
-
-      <Text style={s.personName} numberOfLines={2}>{entry.personName}</Text>
-      {entry.company ? <Text style={s.company} numberOfLines={1}>{entry.company}</Text> : null}
+    <ListCard>
+      <ListTop
+        left={
+          <>
+            <StatusChip label={entry.direction} tone={directionTone} dot={false} />
+            <Text style={s.personType} numberOfLines={1}>{entry.personType}</Text>
+          </>
+        }
+        right={<Text style={s.time}>{formatDateTime(entry.gateTime)}</Text>}
+      />
+      <ListTitle>{entry.personName}</ListTitle>
+      <ListMeta>
+        {[entry.company, entry.purpose ?? entry.visitPurpose].filter(Boolean).join(' · ') ||
+          'Gate entry'}
+      </ListMeta>
 
       <View style={s.links}>
         <LinkLine
@@ -83,18 +99,9 @@ function GateRow({
           value={entry.vehicleRegistration ?? entry.vehicleNo ?? entry.vehicle}
         />
         <LinkLine label="Destination" value={entry.destination} />
-        <LinkLine
-          label="Mileage"
-          value={entry.mileage > 0 ? `${entry.mileage} km` : null}
-        />
+        <LinkLine label="Mileage" value={entry.mileage > 0 ? `${entry.mileage} km` : null} />
       </View>
 
-      {entry.purpose ? (
-        <Text style={s.detail} numberOfLines={2}>
-          <Text style={s.detailLabel}>Purpose </Text>
-          {entry.purpose}
-        </Text>
-      ) : null}
       {entry.items ? (
         <Text style={s.detail} numberOfLines={2}>
           <Text style={s.detailLabel}>Items </Text>
@@ -102,42 +109,41 @@ function GateRow({
         </Text>
       ) : null}
 
-      <View style={s.footer}>
-        <Text style={s.officer} numberOfLines={1}>
-          {entry.securityOfficer ? `By ${entry.securityOfficer}` : 'Security officer not set'}
-        </Text>
-        {entry.notes ? <Text style={s.notes} numberOfLines={1}>{entry.notes}</Text> : null}
-      </View>
-
-      {entry.direction === 'In' ? (
-        entry.checkedOut ? (
-          <View style={s.checkedOut}>
-            <Ionicons name="checkmark-circle" size={16} color={COLORS.success} />
-            <Text style={s.checkedOutText}>Checked out</Text>
-          </View>
-        ) : (
-          <Pressable
-            onPress={() => onCheckout(entry)}
-            disabled={checkingOut}
-            android_ripple={{ color: COLORS.primaryContainer }}
-            style={({ pressed }) => [
-              s.checkoutBtn,
-              (pressed || checkingOut) && { opacity: 0.7 },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel={`Check out ${entry.personName}`}
-            accessibilityState={{ disabled: checkingOut }}
-          >
-            {checkingOut ? (
-              <ActivityIndicator size="small" color={COLORS.onPrimaryContainer} />
-            ) : (
-              <Ionicons name="log-out-outline" size={18} color={COLORS.onPrimaryContainer} />
-            )}
-            <Text style={s.checkoutText}>Check out</Text>
-          </Pressable>
-        )
-      ) : null}
-    </View>
+      <ListFooter>
+        <ListFooterText>
+          {officer}
+          {entry.notes ? ` · ${entry.notes}` : ''}
+        </ListFooterText>
+        {entry.direction === 'In' ? (
+          entry.checkedOut ? (
+            <View style={s.checkedOut}>
+              <Ionicons name="checkmark-circle" size={14} color={COLORS.success} />
+              <Text style={s.checkedOutText}>Checked out</Text>
+            </View>
+          ) : (
+            <Pressable
+              onPress={() => onCheckout(entry)}
+              disabled={checkingOut}
+              android_ripple={{ color: COLORS.primaryContainer }}
+              style={({ pressed }) => [
+                s.checkoutBtn,
+                (pressed || checkingOut) && { opacity: 0.7 },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={`Check out ${entry.personName}`}
+              accessibilityState={{ disabled: checkingOut }}
+            >
+              {checkingOut ? (
+                <ActivityIndicator size="small" color={COLORS.onPrimary} />
+              ) : (
+                <Ionicons name="log-out-outline" size={14} color={COLORS.onPrimary} />
+              )}
+              <Text style={s.checkoutText}>Check out</Text>
+            </Pressable>
+          )
+        ) : null}
+      </ListFooter>
+    </ListCard>
   );
 }
 
@@ -256,7 +262,7 @@ export function GateLogScreen() {
         ListFooterComponent={loadingMore ? <Spinner label="Loading more…" /> : undefined}
         ListEmptyComponent={
           loading ? (
-            <Spinner label="Loading gate entries…" />
+            <SkeletonRows count={4} />
           ) : (
             <EmptyState
               icon="shield-checkmark-outline"
@@ -290,106 +296,70 @@ const s = StyleSheet.create({
   },
   list: { flex: 1 },
   listContent: { paddingHorizontal: spacing.gutter, paddingBottom: 96 },
-  row: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.divider,
-    paddingVertical: spacing.lg,
-  },
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   personType: {
-    flex: 1,
-    fontFamily: fontFamily.bold,
-    fontSize: 10,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    color: COLORS.textSecondary,
-  },
-  time: { fontFamily: fontFamily.regular, fontSize: 11, color: COLORS.textSecondary },
-  personName: {
-    fontFamily: fontFamily.serifBold,
-    fontSize: 18,
-    lineHeight: 24,
-    color: COLORS.text,
-    marginTop: 4,
-  },
-  company: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
-    color: COLORS.textSecondary,
-    marginTop: 1,
+    fontSize: 10,
+    color: COLORS.textMuted,
   },
-  links: { marginTop: spacing.sm },
-  linkLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 1 },
-  linkLabel: {
-    width: 72,
-    fontFamily: fontFamily.bold,
+  time: {
+    flexShrink: 1,
+    fontFamily: fontFamily.regular,
     fontSize: 9,
-    letterSpacing: 0.5,
+    color: COLORS.textMuted,
+    textAlign: 'right',
+  },
+  links: { marginTop: 8 },
+  linkLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: 1,
+  },
+  linkLabel: {
+    width: 62,
+    fontFamily: fontFamily.medium,
+    fontSize: 8,
+    letterSpacing: 0.4,
     textTransform: 'uppercase',
-    color: COLORS.textSecondary,
+    color: COLORS.textMuted,
   },
   linkValue: {
     flex: 1,
     fontFamily: fontFamily.regular,
-    fontSize: 12,
+    fontSize: 10,
     color: COLORS.textSecondary,
   },
   detail: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
+    fontSize: 10,
+    lineHeight: 14,
     color: COLORS.textSecondary,
-    marginTop: spacing.xs,
+    marginTop: 6,
   },
-  detailLabel: { fontFamily: fontFamily.medium, color: COLORS.textSecondary },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-  },
-  officer: {
-    flex: 1,
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
-    color: COLORS.textSecondary,
-  },
-  notes: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
-    color: COLORS.textSecondary,
-    flexShrink: 1,
-  },
+  detailLabel: { fontFamily: fontFamily.medium, color: COLORS.textMuted },
   checkoutBtn: {
-    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    minHeight: 38,
-    marginTop: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.primarySoft,
+    gap: 4,
+    minHeight: 30,
+    paddingHorizontal: 11,
+    borderRadius: 999,
+    backgroundColor: COLORS.hero,
     overflow: 'hidden',
   },
   checkoutText: {
-    fontFamily: fontFamily.bold,
-    fontSize: 11,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    color: COLORS.primary,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 10,
+    color: COLORS.onPrimary,
   },
   checkedOut: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    marginTop: spacing.md,
+    gap: 3,
   },
   checkedOutText: {
     fontFamily: fontFamily.medium,
-    fontSize: 11,
+    fontSize: 10,
     color: COLORS.success,
   },
 });

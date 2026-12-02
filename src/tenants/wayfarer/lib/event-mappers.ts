@@ -34,6 +34,8 @@ export type EventSummary = {
   crewCount: number;
   crewTotal: number;
   claimTotal: number;
+  enquiry: string | null;
+  salesOrder: string | null;
 };
 
 export type EventInfo = {
@@ -184,6 +186,8 @@ export function mapEventSummary(raw: RawEventListItem): EventSummary {
     crewCount: num(raw.crewCount),
     crewTotal: num(raw.crewTotal),
     claimTotal: num(raw.claimTotal),
+    enquiry: nullableText(raw.enquiry),
+    salesOrder: nullableText(raw.salesOrder),
   };
 }
 

@@ -120,9 +120,14 @@ native-only.
 
 ## Status
 
-Working app against the deployed backend. The UI follows the **Heritage
-Fairway** system: warm paper surfaces, forest-green actions, champagne badges,
-Libre Baskerville headings and serif numerals paired with Inter body copy.
+Working app against the deployed backend. The UI follows the **Mellow**
+system with Wayfarer's own black-and-spring-green mark: a near-white canvas,
+floating white cards, near-black ink for KPI cards and primary actions, the
+logo's `#0ADB58` green used sparingly, one Inter family (400-800), a floating
+tab bar, flat editorial detail pages, one compact card language across the list screens, and
+shimmer skeletons plus an animated brand loader while loading. The app icon,
+splash mark and loader are each a cleaned, purpose-built version of the
+supplied Wayfarer logo.
 
 - login, session hydrate, sign-out, optional fingerprint/face unlock
 - role-based tabs (Home, Events, Enquiries, Casuals, Claims, More for

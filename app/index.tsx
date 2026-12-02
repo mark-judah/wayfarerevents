@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { Redirect } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { useAuthStore } from '@/src/core/auth/store';
+import { BrandLoader } from '@/src/core/ui/BrandLoader';
 import { COLORS } from '@/src/core/theme';
 
 export default function Index() {
@@ -24,7 +25,7 @@ export default function Index() {
           backgroundColor: COLORS.bg,
         }}
       >
-        <ActivityIndicator color={COLORS.primary} />
+        <BrandLoader label="Loading Wayfarer Field" />
       </View>
     );
   }

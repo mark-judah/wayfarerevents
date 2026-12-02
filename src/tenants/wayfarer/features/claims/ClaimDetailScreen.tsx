@@ -2,35 +2,19 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Screen } from '@/src/core/ui/Screen';
-import { Card } from '@/src/core/ui/Card';
 import { Button } from '@/src/core/ui/Button';
 import { showDialog } from '@/src/core/ui/DialogHost';
 import { useToast } from '@/src/core/ui/Toast';
 import { mapAxiosError } from '@/src/core/api/client';
 import { useAuthStore } from '@/src/core/auth/store';
 import { formatDateLong } from '@/src/core/date';
-import {
-  borderRadius,
-  COLORS,
-  fontFamily,
-  fontSize,
-  shadow,
-  spacing,
-} from '@/src/core/theme';
+import { COLORS, fontFamily, spacing } from '@/src/core/theme';
 import { approveClaim } from '@/src/tenants/wayfarer/api/claims-api';
 import { formatMoney } from '@/src/tenants/wayfarer/lib/format';
 import { canApproveClaims, resolveRole } from '@/src/tenants/wayfarer/navigation';
 import { useEventDetailStore } from '@/src/tenants/wayfarer/state/event-detail-store';
 import { StatusChip } from '../shared/StatusChip';
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={s.row}>
-      <Text style={s.rowLabel}>{label}</Text>
-      <Text style={s.rowValue} numberOfLines={2}>{value}</Text>
-    </View>
-  );
-}
+import { DetailHero, DetailNote, DetailRow, Section, SummaryCard } from '../shared/Detail';
 
 export function ClaimDetailScreen() {
   const params = useLocalSearchParams<{ id?: string; event?: string }>();
@@ -99,6 +83,7 @@ export function ClaimDetailScreen() {
   };
 
   const canApproveThis = !!claim && claim.docstatus === 0 && canApprove;
+  const difference = claim ? claim.claimed - claim.sanctioned : 0;
 
   return (
     <Screen
@@ -116,101 +101,101 @@ export function ClaimDetailScreen() {
     >
       {claim && detail ? (
         <>
-          <View style={s.hero}>
-            <View style={s.heroTop}>
-              <StatusChip label={claim.status} tone={claim.statusTone} inverse />
-              <Text style={s.heroDate}>{formatDateLong(claim.date)}</Text>
+          <DetailHero
+            chips={
+              <>
+                <StatusChip label={claim.status} tone={claim.statusTone} />
+                <Text style={s.date}>{formatDateLong(claim.date)}</Text>
+              </>
+            }
+            title={claim.employeeName}
+            subtitle={detail.event.name}
+            meta={[
+              { icon: 'receipt-outline', text: claim.id },
+              { icon: 'pricetag-outline', text: claim.approvalStatus ?? 'No approval state' },
+            ]}
+          />
+
+          <SummaryCard>
+            <Text style={s.summaryLabel}>Claimed</Text>
+            <Text style={s.summaryValue} numberOfLines={1} adjustsFontSizeToFit>
+              {formatMoney(claim.claimed)}
+            </Text>
+            <View style={s.summaryDivider} />
+            <View style={s.metricRow}>
+              <Metric label="Sanctioned" value={formatMoney(claim.sanctioned)} />
+              <Metric label="Reimbursed" value={formatMoney(claim.reimbursed)} />
+              <Metric label="Difference" value={formatMoney(difference)} />
             </View>
-            <Text style={s.heroAmount}>{formatMoney(claim.claimed)}</Text>
-            <Text style={s.heroCaption}>{claim.employeeName}</Text>
-          </View>
+          </SummaryCard>
 
-          <Card title="Claim">
-            <Row label="Event" value={detail.event.name} />
-            <Row label="Employee" value={claim.employeeName} />
-            <Row label="Employee ID" value={claim.employee} />
-            <Row label="Status" value={claim.status} />
-            <Row label="Approval" value={claim.approvalStatus ?? '—'} />
-          </Card>
+          <Section title="Claim details">
+            <DetailRow label="Event" value={detail.event.name} />
+            <DetailRow label="Employee" value={claim.employeeName} />
+            <DetailRow label="Employee ID" value={claim.employee} />
+            <DetailRow label="Status" value={claim.status} />
+            <DetailRow label="Approval" value={claim.approvalStatus ?? '—'} />
+          </Section>
 
-          <Card title="Amounts">
-            <Row label="Claimed" value={formatMoney(claim.claimed)} />
-            <Row label="Sanctioned" value={formatMoney(claim.sanctioned)} />
-            <Row label="Reimbursed" value={formatMoney(claim.reimbursed)} />
-            <View style={s.divider} />
-            <Row
-              label="Difference"
-              value={formatMoney(claim.claimed - claim.sanctioned)}
-            />
-          </Card>
-
-          <Text style={s.note}>
+          <DetailNote>
             {claim.docstatus === 0
               ? canApprove
                 ? 'Approval sanctions the full claimed amount and submits the claim for payment.'
                 : 'Only a Director can approve expense claims.'
               : 'Payment stays in ERPNext. Approval cannot be undone from the app.'}
-          </Text>
+          </DetailNote>
         </>
       ) : null}
     </Screen>
   );
 }
 
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={s.metric}>
+      <Text style={s.metricLabel}>{label}</Text>
+      <Text style={s.metricValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
-  hero: {
-    backgroundColor: COLORS.primary,
-    borderRadius: borderRadius.lg,
-    padding: spacing.xl,
-    marginBottom: spacing.lg,
-    ...shadow.sm,
-  },
-  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heroDate: { fontFamily: fontFamily.regular, fontSize: 12, color: COLORS.heroMuted },
-  heroAmount: {
-    fontFamily: fontFamily.serif,
-    fontSize: 32,
-    lineHeight: 40,
-    color: COLORS.heroText,
-    marginTop: spacing.md,
-  },
-  heroCaption: {
+  date: {
     fontFamily: fontFamily.regular,
-    fontSize: 14,
-    color: COLORS.heroMuted,
-    marginTop: 2,
+    fontSize: 12,
+    color: COLORS.textMuted,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingVertical: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.divider,
-  },
-  rowLabel: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
+  summaryLabel: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: 11,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
     color: COLORS.textSecondary,
   },
-  rowValue: {
-    flex: 1,
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
+  summaryValue: {
+    fontFamily: fontFamily.extraBold,
+    fontSize: 34,
+    lineHeight: 40,
+    letterSpacing: -0.9,
     color: COLORS.text,
-    textAlign: 'right',
+    marginTop: 4,
   },
-  divider: {
+  summaryDivider: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: COLORS.divider,
-    marginVertical: spacing.sm,
+    marginVertical: spacing.md,
   },
-  note: {
+  metricRow: { flexDirection: 'row', gap: spacing.md },
+  metric: { flex: 1 },
+  metricLabel: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
-    color: COLORS.textSecondary,
-    lineHeight: 17,
-    marginTop: spacing.sm,
+    fontSize: 10,
+    color: COLORS.textMuted,
+  },
+  metricValue: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: 12,
+    color: COLORS.text,
+    marginTop: 2,
   },
 });

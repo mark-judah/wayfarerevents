@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { borderRadius, COLORS, fontFamily, fontSize, shadow, spacing } from '@/src/core/theme';
 
-/** Heritage card: white paper on cream, hairline border and almost-flat lift. */
+/** Mellow card: floating white surface on the mint canvas. */
 export function Card({
   title,
   action,
@@ -69,10 +69,8 @@ export function Alert({ tone = 'info', children }: { tone?: AlertTone; children:
 const s = StyleSheet.create({
   card: {
     backgroundColor: COLORS.surface,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: spacing.md,
+    borderRadius: borderRadius.xl,
+    padding: 20,
     marginBottom: spacing.md,
     ...shadow.sm,
   },
@@ -85,9 +83,10 @@ const s = StyleSheet.create({
   },
   title: {
     flexShrink: 1,
-    fontFamily: fontFamily.serifBold,
+    fontFamily: fontFamily.extraBold,
     fontSize: 18,
-    lineHeight: 24,
+    lineHeight: 23,
+    letterSpacing: -0.2,
     color: COLORS.text,
   },
   flex: { flex: 1 },
@@ -96,7 +95,7 @@ const s = StyleSheet.create({
     alignItems: 'flex-start',
     gap: spacing.sm,
     padding: spacing.md,
-    borderRadius: borderRadius.md,
+    borderRadius: borderRadius.lg,
     marginBottom: spacing.md,
   },
   alertText: {

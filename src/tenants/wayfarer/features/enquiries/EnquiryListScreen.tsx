@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import {
   FlatList,
-  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
@@ -14,14 +13,7 @@ import { EmptyState } from '@/src/core/ui/EmptyState';
 import { FAB } from '@/src/core/ui/FAB';
 import { SearchField } from '@/src/core/ui/SearchField';
 import { Spinner } from '@/src/core/ui/Spinner';
-import {
-  borderRadius,
-  COLORS,
-  fontFamily,
-  fontSize,
-  shadow,
-  spacing,
-} from '@/src/core/theme';
+import { COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
 import { formatCompactMoney } from '@/src/tenants/wayfarer/lib/format';
 import {
   filterEnquiries,
@@ -31,6 +23,15 @@ import { useAuthStore } from '@/src/core/auth/store';
 import { canCreateEnquiries, resolveRole } from '@/src/tenants/wayfarer/navigation';
 import { useEnquiriesStore } from '@/src/tenants/wayfarer/state/enquiries-store';
 import { StatusChip } from '../shared/StatusChip';
+import {
+  ListCard,
+  ListFooter,
+  ListLink,
+  ListMeta,
+  ListStat,
+  ListTitle,
+  ListTop,
+} from '../shared/List';
 
 function EnquiryRow({ enquiry }: { enquiry: EnquirySummary }) {
   const facts = [
@@ -40,36 +41,23 @@ function EnquiryRow({ enquiry }: { enquiry: EnquirySummary }) {
   ].filter(Boolean);
 
   return (
-    <Pressable
+    <ListCard
       onPress={() => router.push({ pathname: '/enquiry/[id]', params: { id: enquiry.id } })}
-      style={({ pressed }) => [s.card, pressed && { opacity: 0.92 }]}
-      android_ripple={{ color: COLORS.primaryContainer }}
-      accessibilityRole="button"
       accessibilityLabel={`Open enquiry ${enquiry.title}`}
     >
-      <View style={s.topRow}>
-        <StatusChip label={enquiry.status} tone={enquiry.statusTone} />
-        <Text style={s.date}>{enquiry.dateLabel}</Text>
-      </View>
-      <Text style={s.title} numberOfLines={2}>{enquiry.title}</Text>
-      <Text style={s.customer} numberOfLines={1}>{enquiry.customer}</Text>
-      {facts.length ? (
-        <Text style={s.facts} numberOfLines={1}>{facts.join(' / ')}</Text>
-      ) : null}
+      <ListTop
+        left={<StatusChip label={enquiry.status} tone={enquiry.statusTone} dot={false} />}
+        right={<Text style={s.date}>{enquiry.dateLabel}</Text>}
+      />
+      <ListTitle>{enquiry.title}</ListTitle>
+      <ListMeta>{enquiry.customer}</ListMeta>
+      {facts.length ? <ListMeta>{facts.join(' · ')}</ListMeta> : null}
 
-      <View style={s.bottomRow}>
-        <View style={s.estimate}>
-          <Text style={s.estimateLabel}>Estimated</Text>
-          <Text style={s.estimateValue}>{formatCompactMoney(enquiry.estimatedValue)}</Text>
-        </View>
-        <View style={s.links}>
-          {enquiry.links.length ? (
-            <Text style={s.linkText} numberOfLines={1}>{enquiry.links.join(' / ')}</Text>
-          ) : null}
-          <Ionicons name="chevron-forward" size={24} color={COLORS.textSecondary} />
-        </View>
-      </View>
-    </Pressable>
+      <ListFooter>
+        <ListStat label="Estimate" value={formatCompactMoney(enquiry.estimatedValue)} />
+        <ListLink label={enquiry.links.length ? enquiry.links.join(' · ') : 'Open'} />
+      </ListFooter>
+    </ListCard>
   );
 }
 
@@ -173,58 +161,9 @@ const s = StyleSheet.create({
   },
   list: { flex: 1 },
   listContent: { paddingHorizontal: spacing.gutter, paddingBottom: 96 },
-  card: {
-    backgroundColor: COLORS.surface,
-    borderRadius: borderRadius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: COLORS.divider,
-    padding: spacing.lg,
-    marginBottom: spacing.md,
-    ...shadow.sm,
-  },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  date: { fontFamily: fontFamily.regular, fontSize: fontSize.xs, color: COLORS.textSecondary },
-  title: {
-    fontFamily: fontFamily.serifBold,
-    fontSize: 18,
-    lineHeight: 24,
-    color: COLORS.text,
-    marginTop: 4,
-  },
-  customer: {
+  date: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
-    color: COLORS.textSecondary,
-    marginTop: 1,
-  },
-  facts: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
-    color: COLORS.textSecondary,
-    marginTop: spacing.sm,
-  },
-  bottomRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: spacing.md,
-    marginTop: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: COLORS.divider,
-    paddingTop: spacing.md,
-  },
-  estimate: { flex: 1 },
-  estimateLabel: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
-    color: COLORS.textSecondary,
-  },
-  estimateValue: { fontFamily: fontFamily.medium, fontSize: fontSize.md, color: COLORS.text },
-  links: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  linkText: {
-    flexShrink: 1,
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.xs,
-    color: COLORS.primary,
-    textAlign: 'right',
+    fontSize: 10,
+    color: COLORS.textMuted,
   },
 });

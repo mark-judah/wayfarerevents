@@ -1,14 +1,15 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/src/core/ui/Screen';
 import { Card } from '@/src/core/ui/Card';
 import { IconButton } from '@/src/core/ui/IconButton';
-import { Spinner } from '@/src/core/ui/Spinner';
+import { Skeleton } from '@/src/core/ui/Skeleton';
 import { useAuthStore } from '@/src/core/auth/store';
 import { displayName } from '@/src/core/auth/helpers';
-import { formatDateLong, formatDateShort, todayISO } from '@/src/core/date';
+import { formatDateLong, todayISO } from '@/src/core/date';
 import {
   borderRadius,
   COLORS,
@@ -17,7 +18,7 @@ import {
   shadow,
   spacing,
 } from '@/src/core/theme';
-import { formatCompactMoney, formatPercent, initials } from '@/src/tenants/wayfarer/lib/format';
+import { formatCompactMoney, formatMoney, formatPercent, initials } from '@/src/tenants/wayfarer/lib/format';
 import { summariseEvents, type AttentionTone } from '@/src/tenants/wayfarer/lib/summary';
 import {
   canViewAttendance,
@@ -34,6 +35,8 @@ import {
 import { useHomeStatsStore } from '@/src/tenants/wayfarer/state/home-stats-store';
 import { usePortfolioStore } from '@/src/tenants/wayfarer/state/portfolio-store';
 import { EventCalendar } from './EventCalendar';
+import { DonutChart, MiniProgress, MonthlyBars } from './Charts';
+import { eventMix, monthlySeries, revenueChange } from './analytics';
 
 const TONE_COLOR: Record<AttentionTone, string> = {
   danger: COLORS.danger,
@@ -57,61 +60,91 @@ function greeting(): string {
   return 'Good evening';
 }
 
-function Metric({
-  label,
-  value,
-  sub,
-  tone,
-}: {
-  label: string;
-  value: string;
-  sub: string;
-  tone?: string;
-}) {
-  return (
-    <View style={s.metric}>
-      <Text style={s.metricLabel}>{label}</Text>
-      <Text
-        style={[s.metricValue, tone ? { color: tone } : null]}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-      >
-        {value}
-      </Text>
-      <Text style={s.metricSub} numberOfLines={1}>{sub}</Text>
-    </View>
-  );
-}
-
-function AppStatRow({
+function StatTile({
   icon,
   label,
   value,
   sub,
+  tint,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  value: string;
+  sub: string;
+  tint: string;
+}) {
+  return (
+    <View style={s.statTile}>
+      <View style={s.statIcon}>
+        <Ionicons name={icon} size={19} color={tint} />
+      </View>
+      <Text style={s.statValue} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
+      <Text style={s.statLabel}>{label}</Text>
+      <Text style={s.statSub} numberOfLines={2}>{sub}</Text>
+    </View>
+  );
+}
+
+function OperationCard({
+  icon,
+  label,
+  value,
+  sub,
+  progress,
+  tint,
   onPress,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   value: string;
   sub: string;
+  progress: number;
+  tint: string;
   onPress: () => void;
 }) {
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Open ${label}`}
       android_ripple={{ color: COLORS.primaryContainer }}
-      style={({ pressed }) => [s.appStatRow, pressed && { opacity: 0.85 }]}
+      style={({ pressed }) => [s.operationCard, pressed && { opacity: 0.86 }]}
     >
-      <View style={s.appStatIcon}>
-        <Ionicons name={icon} size={24} color={COLORS.primary} />
+      <View style={s.operationTop}>
+        <View style={s.operationIcon}>
+          <Ionicons name={icon} size={20} color={tint} />
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={COLORS.textMuted} />
       </View>
-      <View style={s.appStatBody}>
-        <Text style={s.appStatLabel}>{label}</Text>
-        <Text style={s.appStatSub} numberOfLines={2}>{sub}</Text>
+      <Text style={s.operationValue} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
+      <Text style={s.operationLabel}>{label}</Text>
+      <Text style={s.operationSub} numberOfLines={2}>{sub}</Text>
+      <View style={s.operationProgress}>
+        <MiniProgress value={progress} color={tint} />
       </View>
-      <Text style={s.appStatValue}>{value}</Text>
-      <Ionicons name="chevron-forward" size={24} color={COLORS.textSecondary} />
     </Pressable>
+  );
+}
+
+function MixLegend({
+  segments,
+}: {
+  segments: { key: string; label: string; value: number; color: string }[];
+}) {
+  return (
+    <View style={s.legendList}>
+      {segments.map((segment) => (
+        <View key={segment.key} style={s.legendRow}>
+          <View style={[s.legendDot, { backgroundColor: segment.color }]} />
+          <Text style={s.legendLabel}>{segment.label}</Text>
+          <Text style={s.legendValue}>{segment.value}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -196,6 +229,17 @@ function EventHomeScreen() {
   const summary = summariseEvents(items);
   const next = summary.upcoming[0];
 
+  const series = useMemo(() => monthlySeries(items), [items]);
+  const trend = revenueChange(series);
+  const mix = useMemo(
+    () => eventMix(items, [COLORS.chart1, COLORS.chart2, COLORS.chart3]),
+    [items],
+  );
+  const totalCrew = useMemo(
+    () => items.reduce((sum, event) => sum + event.crewCount, 0),
+    [items],
+  );
+
   return (
     <Screen
       title="Wayfarer"
@@ -222,102 +266,229 @@ function EventHomeScreen() {
         <Text style={s.inlineError}>{error}</Text>
       ) : null}
 
-      <View style={s.hero}>
-        <Text style={s.heroLabel}>Field desk</Text>
-        <Text style={s.heroNumber}>{summary.liveCount}</Text>
-        <Text style={s.heroCaption}>
-          {summary.liveCount === 1 ? 'event live today' : 'events live today'}
-        </Text>
-        <View style={s.heroRule} />
-        <View style={s.heroFooter}>
-          <Text style={s.heroMeta}>{summary.openCount} open</Text>
-          <Text style={s.heroMeta}>
-            {next ? `Next ${formatDateShort(next.startDate)}` : 'No upcoming events'}
+      <View style={s.insightCardWrap}>
+        <LinearGradient
+          colors={['#111A0C', '#1C2B14']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={s.insightCard}
+        >
+          <View pointerEvents="none" style={s.insightOrb} />
+          <View style={s.insightTop}>
+            <View>
+              <Text style={s.insightEyebrow}>Business pulse</Text>
+              <Text style={s.insightCaption}>{items.length} events in view</Text>
+            </View>
+            {trend != null ? (
+              <View
+                style={[
+                  s.insightPill,
+                  { backgroundColor: trend >= 0 ? 'rgba(10,219,88,0.16)' : 'rgba(244,162,97,0.18)' },
+                ]}
+              >
+                <Ionicons
+                  name={trend >= 0 ? 'trending-up' : 'trending-down'}
+                  size={14}
+                  color={trend >= 0 ? COLORS.lime : COLORS.accent}
+                />
+                <Text
+                  style={[
+                    s.insightPillText,
+                    { color: trend >= 0 ? COLORS.lime : COLORS.accent },
+                  ]}
+                >
+                  {trend >= 0 ? '+' : ''}{trend}%
+                </Text>
+              </View>
+            ) : (
+              <View style={s.insightPill}>
+                <Text style={s.insightPillText}>This month</Text>
+              </View>
+            )}
+          </View>
+
+          <Text style={s.insightLabel}>Revenue</Text>
+          <Text style={s.insightValue} numberOfLines={1} adjustsFontSizeToFit>
+            {formatMoney(summary.totalRevenue)}
           </Text>
-        </View>
+          <Text style={s.insightCaption}>
+            Profit {formatCompactMoney(summary.totalProfit)} · margin {formatPercent(summary.avgMargin)}
+          </Text>
+
+          <View style={s.insightMetaRow}>
+            <View style={s.insightMeta}>
+              <Text style={s.insightMetaLabel}>Open</Text>
+              <Text style={s.insightMetaValue}>{summary.openCount}</Text>
+            </View>
+            <View style={s.insightRule} />
+            <View style={s.insightMeta}>
+              <Text style={s.insightMetaLabel}>Live</Text>
+              <Text style={s.insightMetaValue}>{summary.liveCount}</Text>
+            </View>
+            <View style={s.insightRule} />
+            <View style={s.insightMeta}>
+              <Text style={s.insightMetaLabel}>Claims</Text>
+              <Text style={s.insightMetaValue}>{formatCompactMoney(summary.totalClaims)}</Text>
+            </View>
+          </View>
+
+          <MonthlyBars points={series} />
+        </LinearGradient>
       </View>
 
-      <Card style={s.metricsCard}>
-        <View style={s.metricRow}>
-          <Metric
-            label="Revenue"
-            value={formatCompactMoney(summary.totalRevenue)}
-            sub="all events"
+      <View style={s.statGrid}>
+        <StatTile
+          icon="radio-button-on"
+          label="Live now"
+          value={String(summary.liveCount)}
+          sub={`${summary.openCount} open events`}
+          tint={COLORS.primary}
+        />
+        <StatTile
+          icon="people-outline"
+          label="Crew"
+          value={String(totalCrew)}
+          sub="assigned to events"
+          tint={COLORS.teal}
+        />
+        <StatTile
+          icon="receipt-outline"
+          label="Claims"
+          value={formatCompactMoney(summary.totalClaims)}
+          sub="filed against events"
+          tint={COLORS.accent}
+        />
+        <StatTile
+          icon="alert-circle-outline"
+          label="Attention"
+          value={String(summary.attention.length)}
+          sub={summary.attention.length === 0 ? 'all clear' : 'need a decision'}
+          tint={COLORS.chart4}
+        />
+      </View>
+
+      {next ? (
+        <Pressable
+          onPress={() => router.push({ pathname: '/event/[id]', params: { id: next.id } })}
+          accessibilityRole="button"
+          accessibilityLabel={`Open next event ${next.name}`}
+          style={({ pressed }) => [s.nextCardWrap, pressed && { opacity: 0.9 }]}
+        >
+          <LinearGradient
+            colors={['#3E6B4A', '#294A33']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={s.nextCard}
+          >
+            <View pointerEvents="none" style={s.nextOrbLarge} />
+            <View pointerEvents="none" style={s.nextOrbSmall} />
+            <View style={s.nextTopRow}>
+              <View style={s.nextIcon}>
+                <Ionicons name="calendar-outline" size={22} color={COLORS.onPrimary} />
+              </View>
+              <View style={s.nextArrow}>
+                <Ionicons name="arrow-up" size={18} color={COLORS.onPrimary} />
+              </View>
+            </View>
+            <Text style={s.nextLabel}>Next event</Text>
+            <Text style={s.nextName} numberOfLines={2}>{next.name}</Text>
+            <Text style={s.nextMeta} numberOfLines={1}>
+              {next.dateRange} · {next.venue}
+            </Text>
+          </LinearGradient>
+        </Pressable>
+      ) : null}
+
+      {showExtras ? (
+        <>
+          <Text style={s.sectionTitle}>Across the business</Text>
+          {statsLoading && !stats ? (
+            <View style={s.operationGrid}>
+              {[0, 1, 2, 3].map((key) => (
+                <View key={key} style={s.operationSkeleton}>
+                  <Skeleton width={38} height={38} radius={12} />
+                  <Skeleton width="48%" height={22} radius={8} style={{ marginTop: 14 }} />
+                  <Skeleton width="76%" height={10} radius={5} style={{ marginTop: 8 }} />
+                  <Skeleton width="100%" height={7} radius={4} style={{ marginTop: 14 }} />
+                </View>
+              ))}
+            </View>
+          ) : stats ? (
+            <View style={s.operationGrid}>
+              <OperationCard
+                icon="mail-outline"
+                label="Enquiries"
+                value={String(stats.enquiries.total)}
+                sub={`${stats.enquiries.open} open · ${formatCompactMoney(stats.enquiries.estimatedValue)} pipeline`}
+                progress={stats.enquiries.total ? stats.enquiries.open / stats.enquiries.total : 0}
+                tint={COLORS.primary}
+                onPress={() => router.push('/(tabs)/enquiries')}
+              />
+              <OperationCard
+                icon="people-outline"
+                label="Casuals"
+                value={String(stats.casuals.total)}
+                sub={`${stats.casuals.withEvent} on events · ${stats.casuals.withoutEvent} available`}
+                progress={stats.casuals.total ? stats.casuals.withEvent / stats.casuals.total : 0}
+                tint={COLORS.teal}
+                onPress={() => router.push('/(tabs)/casuals')}
+              />
+              <OperationCard
+                icon="checkmark-done-outline"
+                label="Attendance"
+                value={`${stats.attendance.marked}/${stats.attendance.crewToday}`}
+                sub={`${stats.attendance.present} present · ${stats.attendance.half} half · ${stats.attendance.absent} absent`}
+                progress={
+                  stats.attendance.crewToday
+                    ? stats.attendance.marked / stats.attendance.crewToday
+                    : 0
+                }
+                tint={COLORS.accent}
+                onPress={() => router.push('/attendance')}
+              />
+              <OperationCard
+                icon="shield-checkmark-outline"
+                label="Gate today"
+                value={String(stats.gate.total)}
+                sub={`${stats.gate.in} in · ${stats.gate.out} out · ${stats.gate.onSite} on site`}
+                progress={stats.gate.total ? stats.gate.onSite / stats.gate.total : 0}
+                tint={COLORS.chart4}
+                onPress={() => router.push('/security')}
+              />
+            </View>
+          ) : statsError ? (
+            <Card><Text style={s.statsError}>{statsError}</Text></Card>
+          ) : null}
+        </>
+      ) : null}
+
+      <Text style={s.sectionTitle}>Portfolio</Text>
+      <Card>
+        <View style={s.mixRow}>
+          <DonutChart
+            segments={mix}
+            centerValue={String(items.length)}
+            centerLabel="events"
           />
-          <View style={s.metricDivider} />
-          <Metric
-            label="Profit"
-            value={formatCompactMoney(summary.totalProfit)}
-            sub={`margin ${formatPercent(summary.avgMargin)}`}
-            tone={summary.totalProfit >= 0 ? COLORS.success : COLORS.danger}
-          />
-        </View>
-        <View style={s.metricRule} />
-        <View style={s.metricRow}>
-          <Metric
-            label="Open events"
-            value={String(summary.openCount)}
-            sub={`${summary.liveCount} live now`}
-          />
-          <View style={s.metricDivider} />
-          <Metric
-            label="Claims"
-            value={formatCompactMoney(summary.totalClaims)}
-            sub="filed against events"
-          />
+          <View style={s.mixLegendWrap}>
+            <MixLegend segments={mix} />
+            <Text style={s.mixHint}>
+              {summary.liveCount} live · {summary.openCount} open · {totalCrew} crew
+            </Text>
+          </View>
         </View>
         {partial ? (
           <Text style={s.partialNote}>Totals cover the most recent loaded events.</Text>
         ) : null}
       </Card>
 
-      {showExtras ? (
-        <Card title="Across the app">
-          {statsLoading && !stats ? (
-            <Spinner label="Loading app stats…" />
-          ) : stats ? (
-            <View>
-              <AppStatRow
-                icon="mail-outline"
-                label="Enquiries"
-                value={String(stats.enquiries.total)}
-                sub={`${stats.enquiries.open} open / ${formatCompactMoney(stats.enquiries.estimatedValue)} estimated`}
-                onPress={() => router.push('/(tabs)/enquiries')}
-              />
-              <AppStatRow
-                icon="people-outline"
-                label="Casuals"
-                value={String(stats.casuals.total)}
-                sub={`${stats.casuals.withEvent} on events / ${stats.casuals.withoutEvent} unassigned`}
-                onPress={() => router.push('/(tabs)/casuals')}
-              />
-              <AppStatRow
-                icon="checkmark-done-outline"
-                label="Attendance today"
-                value={String(stats.attendance.marked)}
-                sub={`${stats.attendance.present} present / ${stats.attendance.half} half / ${stats.attendance.absent} absent / ${stats.attendance.unmarked} unmarked`}
-                onPress={() => router.push('/attendance')}
-              />
-              <AppStatRow
-                icon="shield-checkmark-outline"
-                label="Gate today"
-                value={String(stats.gate.total)}
-                sub={`${stats.gate.in} in / ${stats.gate.out} out / ${stats.gate.onSite} on site`}
-                onPress={() => router.push('/security')}
-              />
-              {statsError ? <Text style={s.statsError}>{statsError}</Text> : null}
-            </View>
-          ) : statsError ? (
-            <Text style={s.statsError}>{statsError}</Text>
-          ) : null}
-        </Card>
-      ) : null}
-
       <Card
         title="Needs attention"
         action={
           summary.attention.length > 0 ? (
-            <Text style={s.sectionCount}>{summary.attention.length}</Text>
+            <View style={s.attentionCount}>
+              <Text style={s.attentionCountText}>{summary.attention.length}</Text>
+            </View>
           ) : undefined
         }
       >
@@ -339,7 +510,7 @@ function EventHomeScreen() {
                 <Text style={s.attentionName} numberOfLines={1}>{row.eventName}</Text>
                 <Text style={[s.attentionMsg, { color: TONE_COLOR[row.tone] }]}>{row.message}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={24} color={COLORS.textSecondary} />
+              <Ionicons name="chevron-forward" size={22} color={COLORS.textSecondary} />
             </Pressable>
           ))
         )}
@@ -446,14 +617,14 @@ const s = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.primarySoft,
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
     fontFamily: fontFamily.bold,
     fontSize: 12,
-    color: COLORS.primary,
+    color: COLORS.onPrimary,
   },
   greeting: {
     fontFamily: fontFamily.serifBold,
@@ -475,7 +646,7 @@ const s = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   hero: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.hero,
     borderRadius: borderRadius.xl,
     padding: spacing.lg,
     marginBottom: spacing.lg,
@@ -675,5 +846,317 @@ const s = StyleSheet.create({
     color: COLORS.textSecondary,
     marginTop: spacing.lg,
     textAlign: 'center',
+  },
+  statGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginBottom: 20,
+  },
+  statTile: {
+    flexBasis: '47%',
+    flexGrow: 1,
+    backgroundColor: COLORS.surface,
+    borderRadius: 24,
+    padding: 16,
+    minHeight: 142,
+    ...shadow.sm,
+  },
+  statIcon: {
+    width: 24,
+    height: 24,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
+  statValue: {
+    fontFamily: fontFamily.extraBold,
+    fontSize: 27,
+    lineHeight: 32,
+    color: COLORS.text,
+    letterSpacing: -0.6,
+    marginTop: 14,
+  },
+  statLabel: {
+    fontFamily: fontFamily.medium,
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  statSub: {
+    fontFamily: fontFamily.regular,
+    fontSize: 11,
+    lineHeight: 15,
+    color: COLORS.textMuted,
+    marginTop: 4,
+  },
+  operationGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginBottom: 24,
+  },
+  operationCard: {
+    flexBasis: '47%',
+    flexGrow: 1,
+    backgroundColor: COLORS.surface,
+    borderRadius: 24,
+    padding: 16,
+    ...shadow.sm,
+  },
+  operationSkeleton: {
+    flexBasis: '47%',
+    flexGrow: 1,
+    backgroundColor: COLORS.surface,
+    borderRadius: 24,
+    padding: 16,
+    ...shadow.sm,
+  },
+  operationTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  operationIcon: {
+    width: 24,
+    height: 24,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
+  operationLabel: {
+    fontFamily: fontFamily.medium,
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  operationValue: {
+    fontFamily: fontFamily.extraBold,
+    fontSize: 25,
+    lineHeight: 30,
+    color: COLORS.text,
+    letterSpacing: -0.5,
+  },
+  operationSub: {
+    minHeight: 30,
+    fontFamily: fontFamily.regular,
+    fontSize: 11,
+    lineHeight: 15,
+    color: COLORS.textMuted,
+  },
+  operationProgress: { marginTop: 8 },
+  insightCardWrap: {
+    borderRadius: 28,
+    marginBottom: 20,
+    ...shadow.md,
+  },
+  insightCard: {
+    borderRadius: 28,
+    padding: 20,
+    overflow: 'hidden',
+  },
+  insightOrb: {
+    position: 'absolute',
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    top: -100,
+    right: -64,
+    backgroundColor: 'rgba(10, 219, 88, 0.08)',
+  },
+  insightTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  insightEyebrow: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: 10,
+    lineHeight: 13,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+    color: COLORS.heroMuted,
+  },
+  insightCaption: {
+    fontFamily: fontFamily.regular,
+    fontSize: 11,
+    lineHeight: 15,
+    color: COLORS.heroMuted,
+    marginTop: 2,
+  },
+  insightPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+  },
+  insightPillText: {
+    fontFamily: fontFamily.bold,
+    fontSize: 10,
+    color: COLORS.heroText,
+  },
+  insightLabel: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: 12,
+    color: COLORS.heroMuted,
+    marginTop: 18,
+  },
+  insightValue: {
+    fontFamily: fontFamily.extraBold,
+    fontSize: 38,
+    lineHeight: 43,
+    letterSpacing: -1,
+    color: COLORS.heroText,
+    marginTop: 2,
+  },
+  insightMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 16,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.12)',
+  },
+  insightMeta: { flex: 1 },
+  insightMetaLabel: {
+    fontFamily: fontFamily.medium,
+    fontSize: 10,
+    color: COLORS.heroMuted,
+  },
+  insightMetaValue: {
+    fontFamily: fontFamily.bold,
+    fontSize: 16,
+    color: COLORS.heroText,
+    marginTop: 2,
+  },
+  insightRule: {
+    width: 1,
+    height: 30,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+  },
+  nextCardWrap: {
+    borderRadius: 28,
+    marginBottom: 24,
+    ...shadow.md,
+  },
+  nextCard: {
+    borderRadius: 28,
+    padding: 20,
+    minHeight: 168,
+    overflow: 'hidden',
+  },
+  nextTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    marginBottom: 18,
+  },
+  nextOrbLarge: {
+    position: 'absolute',
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    right: -50,
+    top: -80,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  nextOrbSmall: {
+    position: 'absolute',
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    right: 36,
+    bottom: -56,
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+  },
+  nextIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nextLabel: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: 10,
+    letterSpacing: 0.7,
+    textTransform: 'uppercase',
+    color: 'rgba(255, 255, 255, 0.68)',
+  },
+  nextName: {
+    fontFamily: fontFamily.extraBold,
+    fontSize: 24,
+    lineHeight: 29,
+    letterSpacing: -0.5,
+    color: COLORS.onPrimary,
+    marginTop: 4,
+  },
+  nextMeta: {
+    fontFamily: fontFamily.regular,
+    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.78)',
+    marginTop: 4,
+  },
+  nextArrow: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(11, 15, 12, 0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionTitle: {
+    fontFamily: fontFamily.extraBold,
+    fontSize: 20,
+    lineHeight: 25,
+    letterSpacing: -0.3,
+    color: COLORS.text,
+    marginTop: 8,
+    marginBottom: 12,
+  },
+  mixRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 18,
+  },
+  mixLegendWrap: { flex: 1 },
+  legendList: { gap: 10 },
+  legendRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  legendDot: { width: 9, height: 9, borderRadius: 5 },
+  legendLabel: {
+    flex: 1,
+    fontFamily: fontFamily.medium,
+    fontSize: 12,
+    color: COLORS.textSecondary,
+  },
+  legendValue: {
+    fontFamily: fontFamily.bold,
+    fontSize: 12,
+    color: COLORS.text,
+  },
+  mixHint: {
+    fontFamily: fontFamily.regular,
+    fontSize: 11,
+    lineHeight: 15,
+    color: COLORS.textMuted,
+    marginTop: 14,
+  },
+  attentionCount: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: COLORS.hero,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  attentionCountText: {
+    fontFamily: fontFamily.bold,
+    fontSize: 11,
+    color: COLORS.onPrimary,
   },
 });

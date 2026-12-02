@@ -35,6 +35,8 @@ function event(overrides: Partial<EventSummary> = {}): EventSummary {
     crewCount: 0,
     crewTotal: 0,
     claimTotal: 0,
+    enquiry: null,
+    salesOrder: null,
     ...overrides,
   };
 }

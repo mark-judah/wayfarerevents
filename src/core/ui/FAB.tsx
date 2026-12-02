@@ -79,7 +79,7 @@ export function FAB({
       style={[
         s.fab,
         {
-          backgroundColor: color ?? COLORS.primary,
+          backgroundColor: color ?? COLORS.hero,
           bottom,
           transform: [{ translateY }, { rotate }, { scale }],
         },

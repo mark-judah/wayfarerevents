@@ -6,16 +6,14 @@ type Props = {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   onPress: () => void;
-  color?: string;
   iconColor?: string;
 };
 
-/** Heritage circular icon button on the muted paper fill. */
+/** A bare icon action, with no chip or circle behind it. */
 export function IconButton({
   icon,
   label,
   onPress,
-  color = COLORS.surfaceMuted,
   iconColor = COLORS.onSurface,
 }: Props) {
   return (
@@ -23,7 +21,7 @@ export function IconButton({
       onPress={onPress}
       hitSlop={4}
       android_ripple={{ color: COLORS.primaryContainer, borderless: true }}
-      style={[s.btn, { backgroundColor: color }]}
+      style={s.btn}
       accessibilityRole="button"
       accessibilityLabel={label}
     >
@@ -34,11 +32,9 @@ export function IconButton({
 
 const s = StyleSheet.create({
   btn: {
-    width: 40,
+    width: 36,
     height: 40,
-    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
 });

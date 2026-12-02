@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { borderRadius, COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
+import { borderRadius, COLORS, fontFamily, fontSize, shadow, spacing } from '@/src/core/theme';
 
 type Props = {
   value: string;
@@ -13,7 +13,7 @@ type Props = {
   showAction?: boolean;
 };
 
-/** Heritage search field: muted paper fill, green focus ring, clear action. */
+/** Mellow search field: floating white pill with a lime focus ring. */
 export function SearchField({
   value,
   onChangeText,
@@ -29,7 +29,7 @@ export function SearchField({
       <Ionicons
         name="search"
         size={21}
-        color={focused ? COLORS.primary : COLORS.textSecondary}
+        color={focused ? COLORS.text : COLORS.textSecondary}
       />
       <TextInput
         value={value}
@@ -73,15 +73,16 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    minHeight: 48,
-    backgroundColor: COLORS.surfaceMuted,
-    borderRadius: borderRadius.md,
+    minHeight: 50,
+    backgroundColor: COLORS.surface,
+    borderRadius: borderRadius.lg,
     borderWidth: 2,
     borderColor: 'transparent',
-    paddingHorizontal: spacing.md - 2,
+    paddingHorizontal: spacing.md,
     marginBottom: spacing.lg,
+    ...shadow.sm,
   },
-  wrapFocused: { borderColor: COLORS.primary },
+  wrapFocused: { borderColor: COLORS.text },
   input: {
     flex: 1,
     fontFamily: fontFamily.medium,
@@ -93,7 +94,7 @@ const s = StyleSheet.create({
     fontFamily: fontFamily.bold,
     fontSize: 11,
     letterSpacing: 0.3,
-    color: COLORS.primary,
+    color: COLORS.text,
     textTransform: 'uppercase',
   },
 });

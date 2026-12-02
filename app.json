@@ -21,7 +21,7 @@
       "package": "com.wayfarerevents.field",
       "versionCode": 5200,
       "adaptiveIcon": {
-        "backgroundColor": "#FDFCF8",
+        "backgroundColor": "#0B0F0C",
         "foregroundImage": "./assets/adaptive-icon.png"
       },
       "predictiveBackGestureEnabled": false,
@@ -49,7 +49,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#FDFCF8"
+          "backgroundColor": "#F7F8F5"
         }
       ],
       "expo-font",

@@ -13,7 +13,6 @@ import { useAuthStore } from '@/src/core/auth/store';
 import { API_URL } from '@/src/core/config';
 import { APP_VERSION } from '@/src/core/version';
 import {
-  borderRadius,
   COLORS,
   fontFamily,
   fontSize,
@@ -46,6 +45,7 @@ export function WayfarerProfileScreen() {
 
   const [bioAvailable, setBioAvailable] = useState(false);
   const [bioToggling, setBioToggling] = useState(false);
+  const [rolesExpanded, setRolesExpanded] = useState(false);
 
   const name = displayName(fullName || email || 'Field user');
   const role = resolveRole(roles);
@@ -146,7 +146,7 @@ export function WayfarerProfileScreen() {
             android_ripple={{ color: COLORS.primaryContainer }}
             style={({ pressed }) => [s.supportRow, pressed && { opacity: 0.85 }]}
           >
-            <Ionicons name="people-outline" size={24} color={COLORS.primary} />
+            <View style={s.menuIcon}><Ionicons name="people-outline" size={18} color={COLORS.primary} /></View>
             <View style={s.menuBody}>
               <Text style={s.menuLabel}>Contacts</Text>
               <Text style={s.menuDetail}>
@@ -169,10 +169,31 @@ export function WayfarerProfileScreen() {
         </View>
         <View style={s.infoRow}>
           <Text style={s.infoLabel}>Roles on this site</Text>
-          <Text style={s.infoValue} numberOfLines={2}>
-            {roles.length ? roles.join(', ') : 'None returned'}
+          <Text style={s.infoValue} numberOfLines={rolesExpanded ? undefined : 2}>
+            {roles.length
+              ? `${roles.slice(0, rolesExpanded ? roles.length : 3).join(', ')}${
+                  roles.length > 3 && !rolesExpanded ? `, +${roles.length - 3} more` : ''
+                }`
+              : 'None returned'}
           </Text>
         </View>
+        {roles.length > 3 ? (
+          <Pressable
+            onPress={() => setRolesExpanded((value) => !value)}
+            style={({ pressed }) => [s.expandRoles, pressed && { opacity: 0.7 }]}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: rolesExpanded }}
+          >
+            <Text style={s.expandRolesText}>
+              {rolesExpanded ? 'Show fewer roles' : `Show all ${roles.length} roles`}
+            </Text>
+            <Ionicons
+              name={rolesExpanded ? 'chevron-up' : 'chevron-down'}
+              size={16}
+              color={COLORS.textSecondary}
+            />
+          </Pressable>
+        ) : null}
       </Card>
 
       {showAttendance || showGateLink ? (
@@ -182,7 +203,7 @@ export function WayfarerProfileScreen() {
               onPress={() => router.push('/attendance')}
               style={({ pressed }) => [s.supportRow, pressed && { opacity: 0.85 }]}
             >
-              <Ionicons name="calendar-number-outline" size={24} color={COLORS.primary} />
+              <View style={s.menuIcon}><Ionicons name="calendar-number-outline" size={18} color={COLORS.primary} /></View>
               <View style={s.menuBody}>
                 <Text style={s.menuLabel}>eAttendance</Text>
                 <Text style={s.menuDetail}>Mark event crew present, half day or absent</Text>
@@ -195,7 +216,7 @@ export function WayfarerProfileScreen() {
               onPress={() => router.push('/security')}
               style={({ pressed }) => [s.supportRow, pressed && { opacity: 0.85 }]}
             >
-              <Ionicons name="shield-checkmark-outline" size={24} color={COLORS.primary} />
+              <View style={s.menuIcon}><Ionicons name="shield-checkmark-outline" size={18} color={COLORS.primary} /></View>
               <View style={s.menuBody}>
                 <Text style={s.menuLabel}>Gate log</Text>
                 <Text style={s.menuDetail}>Visitors, suppliers, POs, delivery notes and vehicles</Text>
@@ -208,7 +229,7 @@ export function WayfarerProfileScreen() {
 
       <Card title="Device & access">
         <View style={s.supportRow}>
-          <Ionicons name="finger-print" size={24} color={COLORS.primary} />
+          <View style={s.menuIcon}><Ionicons name="finger-print" size={18} color={COLORS.primary} /></View>
           <View style={s.menuBody}>
             <Text style={s.menuLabel}>Fingerprint unlock</Text>
             <Text style={s.menuDetail}>
@@ -229,7 +250,7 @@ export function WayfarerProfileScreen() {
           onPress={() => router.push('/change-password')}
           style={({ pressed }) => [s.supportRow, pressed && { opacity: 0.85 }]}
         >
-          <Ionicons name="key-outline" size={24} color={COLORS.primary} />
+          <View style={s.menuIcon}><Ionicons name="key-outline" size={18} color={COLORS.primary} /></View>
           <View style={s.menuBody}>
             <Text style={s.menuLabel}>Change password</Text>
             <Text style={s.menuDetail}>Update your account password</Text>
@@ -240,7 +261,7 @@ export function WayfarerProfileScreen() {
           onPress={() => router.push('/debug-log')}
           style={({ pressed }) => [s.supportRow, pressed && { opacity: 0.85 }]}
         >
-          <Ionicons name="pulse-outline" size={24} color={COLORS.primary} />
+          <View style={s.menuIcon}><Ionicons name="pulse-outline" size={18} color={COLORS.primary} /></View>
           <View style={s.menuBody}>
             <Text style={s.menuLabel}>Request log</Text>
             <Text style={s.menuDetail}>Requests, responses and errors on this device</Text>
@@ -251,7 +272,7 @@ export function WayfarerProfileScreen() {
           onPress={confirmForget}
           style={({ pressed }) => [s.supportRow, pressed && { opacity: 0.85 }]}
         >
-          <Ionicons name="trash-outline" size={24} color={COLORS.danger} />
+          <View style={[s.menuIcon, s.menuIconDanger]}><Ionicons name="trash-outline" size={18} color={COLORS.danger} /></View>
           <View style={s.menuBody}>
             <Text style={[s.menuLabel, { color: COLORS.danger }]}>Forget this device</Text>
             <Text style={s.menuDetail}>Remove the session and saved fingerprint credentials</Text>
@@ -280,9 +301,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.lg,
     backgroundColor: COLORS.surface,
-    borderRadius: borderRadius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: COLORS.divider,
+    borderRadius: 24,
     padding: spacing.lg,
     marginBottom: spacing.lg,
     ...shadow.sm,
@@ -291,18 +310,18 @@ const s = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: COLORS.primarySoft,
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
-    fontFamily: fontFamily.serifBold,
+    fontFamily: fontFamily.extraBold,
     fontSize: fontSize.xl,
-    color: COLORS.primary,
+    color: COLORS.onPrimary,
   },
   profileBody: { flex: 1 },
   name: {
-    fontFamily: fontFamily.serifBold,
+    fontFamily: fontFamily.extraBold,
     fontSize: 20,
     color: COLORS.text,
   },
@@ -319,6 +338,24 @@ const s = StyleSheet.create({
     textTransform: 'uppercase',
     color: COLORS.primary,
     marginTop: spacing.xs,
+  },
+  menuIcon: {
+    width: 24,
+    height: 24,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
+  menuIconDanger: {},
+  expandRoles: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingTop: spacing.sm,
+  },
+  expandRolesText: {
+    fontFamily: fontFamily.medium,
+    fontSize: 12,
+    color: COLORS.textSecondary,
   },
   infoRow: {
     flexDirection: 'row',

@@ -4,10 +4,10 @@ import { Screen } from '@/src/core/ui/Screen';
 import { Alert } from '@/src/core/ui/Card';
 import { Button } from '@/src/core/ui/Button';
 import { DecisionChip } from '@/src/core/ui/DecisionChip';
-import { Spinner } from '@/src/core/ui/Spinner';
+import { SkeletonRows } from '@/src/core/ui/SkeletonList';
 import { useToast } from '@/src/core/ui/Toast';
 import { formatDateLong, formatDateRange } from '@/src/core/date';
-import { COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
+import { borderRadius, COLORS, fontFamily, fontSize, shadow, spacing } from '@/src/core/theme';
 import type { AttendanceStatus } from '@/src/tenants/wayfarer/api/attendance-api';
 import { formatDays, formatMoney } from '@/src/tenants/wayfarer/lib/format';
 import { useAttendanceStore } from '@/src/tenants/wayfarer/state/attendance-store';
@@ -138,7 +138,7 @@ export function AttendanceScreen({ eventId, date }: { eventId: string; date: str
       {shownError && shownEvent ? <Alert tone="danger">{shownError}</Alert> : null}
 
       {loading && shownCrew.length === 0 ? (
-        <Spinner label="Loading crew…" />
+        <SkeletonRows count={4} />
       ) : shownCrew.length === 0 ? (
         <Text style={s.muted}>No crew is attached to this event.</Text>
       ) : (
@@ -209,42 +209,49 @@ export function AttendanceScreen({ eventId, date }: { eventId: string; date: str
 }
 
 const s = StyleSheet.create({
-  eventBlock: { marginBottom: spacing.lg },
+  eventBlock: {
+    backgroundColor: COLORS.hero,
+    borderRadius: 24,
+    padding: spacing.lg,
+    marginBottom: spacing.lg,
+    ...shadow.sm,
+  },
   eyebrow: {
     fontFamily: fontFamily.bold,
     fontSize: 10,
     lineHeight: 14,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
-    color: COLORS.textSecondary,
+    color: COLORS.heroAccent,
     marginBottom: 2,
   },
   eventName: {
-    fontFamily: fontFamily.serifBold,
-    fontSize: 22,
+    fontFamily: fontFamily.extraBold,
+    fontSize: 24,
     lineHeight: 28,
-    color: COLORS.text,
+    color: COLORS.heroText,
   },
   eventMeta: {
     fontFamily: fontFamily.regular,
     fontSize: 12,
-    color: COLORS.textSecondary,
+    color: COLORS.heroMuted,
     marginTop: 2,
   },
   attendanceDate: {
-    fontFamily: fontFamily.bold,
+    fontFamily: fontFamily.semiBold,
     fontSize: 11,
-    color: COLORS.primary,
+    color: COLORS.heroAccent,
     marginTop: spacing.sm,
   },
   summary: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.surfaceVariant,
-    borderRadius: 16,
+    backgroundColor: COLORS.surface,
+    borderRadius: 24,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,
     marginBottom: spacing.lg,
+    ...shadow.sm,
   },
   summaryCell: { flex: 1, alignItems: 'center' },
   summaryDivider: {
@@ -261,7 +268,7 @@ const s = StyleSheet.create({
     marginTop: 1,
   },
   summaryValue: {
-    fontFamily: fontFamily.serif,
+    fontFamily: fontFamily.extraBold,
     fontSize: 22,
     lineHeight: 27,
     color: COLORS.text,
@@ -278,12 +285,18 @@ const s = StyleSheet.create({
     fontSize: fontSize.sm,
     color: COLORS.textSecondary,
   },
-  crewList: { marginBottom: spacing.sm },
+  crewList: {
+    backgroundColor: COLORS.surface,
+    borderRadius: borderRadius.xl,
+    paddingHorizontal: 16,
+    marginBottom: spacing.sm,
+    ...shadow.sm,
+  },
   crewRow: { paddingVertical: spacing.md },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: COLORS.divider },
   crewHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   crewBody: { flex: 1 },
-  crewName: { fontFamily: fontFamily.medium, fontSize: 14, color: COLORS.text },
+  crewName: { fontFamily: fontFamily.semiBold, fontSize: 14, color: COLORS.text },
   crewMeta: {
     fontFamily: fontFamily.regular,
     fontSize: 11,

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '@/src/core/auth/store';
 import {
@@ -13,7 +14,7 @@ import {
   spacing,
 } from '@/src/core/theme';
 
-const MARK = require('@/assets/wayfarer-mark.png');
+const APP_ICON = require('@/assets/icon.png');
 
 export default function BiometricLockScreen() {
   const biometricLogin = useAuthStore((s) => s.biometricLogin);
@@ -63,9 +64,14 @@ export default function BiometricLockScreen() {
 
   return (
     <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={['#FBFCF9', '#F5F7F2']}
+        style={StyleSheet.absoluteFill}
+      />
       <View style={s.content}>
         <View style={s.markWrap}>
-          <Image source={MARK} style={s.mark} resizeMode="contain" />
+          <Image source={APP_ICON} style={s.mark} resizeMode="cover" />
         </View>
         <Text style={s.title}>{fullName ?? email ?? 'Welcome back'}</Text>
         <Text style={s.subtitle}>Unlock Wayfarer Field with your fingerprint or face.</Text>
@@ -100,7 +106,7 @@ export default function BiometricLockScreen() {
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.bg },
+  safe: { flex: 1 },
   content: {
     flex: 1,
     alignItems: 'center',
@@ -114,10 +120,10 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  mark: { width: 72, height: 72 },
+  mark: { width: 72, height: 72, borderRadius: 20 },
   title: {
-    fontFamily: fontFamily.serifBold,
-    fontSize: 22,
+    fontFamily: fontFamily.display,
+    fontSize: 24,
     lineHeight: 28,
     color: COLORS.text,
     textAlign: 'center',
