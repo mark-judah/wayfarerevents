@@ -1,13 +1,13 @@
 {
-  "id": "46d0c4c3-ecf6-42f6-acb1-32d7aa073dfe",
-  "createdAt": "2026-12-02T14:08:14.026Z",
+  "id": "535bb3ac-1988-45a6-9da8-902d5d886ec4",
+  "createdAt": "2026-12-02T14:26:43.584Z",
   "runtimeVersion": "1.1",
   "launchAsset": {
-    "hash": "cQF9C6lAw7wPtmZCtsLxaIy_psKHo8IPCu833fMt0bo",
-    "key": "entry-e278a13dc67618c8ba417ab59eb9bd59",
+    "hash": "9ar5RSSqOg34uDMRpm-FmFtQVygLSS0kruwKBZxyptw",
+    "key": "entry-a6f1d44a555323a9bcbdaed0af21ad04",
     "contentType": "application/javascript",
     "fileExtension": ".hbc",
-    "url": "https://mark-judah.github.io/wayfarerevents/ota/android/1.1/_expo/static/js/android/entry-e278a13dc67618c8ba417ab59eb9bd59.hbc"
+    "url": "https://mark-judah.github.io/wayfarerevents/ota/android/1.1/_expo/static/js/android/entry-a6f1d44a555323a9bcbdaed0af21ad04.hbc"
   },
   "assets": [
     {
@@ -605,6 +605,6 @@
       ]
     },
     "appVersion": "1.1.0",
-    "publishedAt": "2026-12-02T14:08:14.042Z"
+    "publishedAt": "2026-12-02T14:26:43.609Z"
   }
 }
