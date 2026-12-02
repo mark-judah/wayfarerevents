@@ -1,9 +1,9 @@
 {
-  "id": "535bb3ac-1988-45a6-9da8-902d5d886ec4",
-  "createdAt": "2026-12-02T14:26:43.584Z",
+  "id": "0e0b90c4-938f-4ffb-8f33-2c47d4ef2a07",
+  "createdAt": "2026-12-02T14:39:41.364Z",
   "runtimeVersion": "1.1",
   "launchAsset": {
-    "hash": "9ar5RSSqOg34uDMRpm-FmFtQVygLSS0kruwKBZxyptw",
+    "hash": "iF6dsy1cbJE1UetAfynIg3vNQGGcEvB-4D6iRorjOU8",
     "key": "entry-a6f1d44a555323a9bcbdaed0af21ad04",
     "contentType": "application/javascript",
     "fileExtension": ".hbc",
@@ -605,6 +605,6 @@
       ]
     },
     "appVersion": "1.1.0",
-    "publishedAt": "2026-12-02T14:26:43.609Z"
+    "publishedAt": "2026-12-02T14:39:41.384Z"
   }
 }
