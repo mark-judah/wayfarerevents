@@ -2,8 +2,8 @@
   "expo": {
     "name": "Wayfarer Field",
     "slug": "wayfarer-field",
-    "version": "1.0.0",
-    "runtimeVersion": "1.0",
+    "version": "1.1.0",
+    "runtimeVersion": "1.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "wayfarer",
@@ -19,7 +19,7 @@
     },
     "android": {
       "package": "com.wayfarerevents.field",
-      "versionCode": 5000,
+      "versionCode": 5100,
       "adaptiveIcon": {
         "backgroundColor": "#FFFBFE",
         "foregroundImage": "./assets/adaptive-icon.png"
@@ -92,10 +92,10 @@
           ]
         },
         "nativeBaseline": {
-          "hash": "bf7a81b47cce",
+          "hash": "966dc8f67709",
           "parts": {
             "@react-native-async-storage/async-storage": "2.2.0",
-            "@upande/mobile-kit (native modules and plugins)": "a4c1127123dc",
+            "@upande/mobile-kit (native modules and plugins)": "aa74c930dfd0",
             "expo": "58.1.0",
             "expo-build-properties": "58.0.12",
             "expo-constants": "58.0.16",
@@ -118,7 +118,8 @@
             "react-native-worklets": "0.13.0",
             "app.json (native fields)": "c20744151b8a"
           }
-        }
+        },
+        "apkTag": "v1.1.0"
       }
     },
     "updates": {
