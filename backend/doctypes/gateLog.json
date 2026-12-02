@@ -1,0 +1,205 @@
+{
+  "doctype": "DocType",
+  "name": "Gate Log",
+  "module": "Custom",
+  "custom": 1,
+  "autoname": "naming_series:",
+  "naming_series": "GATE-.YYYY.-.#####",
+  "engine": "InnoDB",
+  "istable": 0,
+  "issingle": 0,
+  "editable_grid": 1,
+  "track_changes": 1,
+  "title_field": "person_name",
+  "search_fields": "person_name, company, supplier_name, project_name, vehicle_no",
+  "sort_field": "gate_time",
+  "sort_order": "DESC",
+  "fields": [
+    {
+      "fieldname": "naming_series",
+      "label": "Series",
+      "fieldtype": "Select",
+      "options": "GATE-.YYYY.-.#####",
+      "default": "GATE-.YYYY.-.#####",
+      "reqd": 1,
+      "hidden": 1
+    },
+    {
+      "fieldname": "gate_time",
+      "label": "Gate Time",
+      "fieldtype": "Datetime",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1,
+      "search_index": 1
+    },
+    {
+      "fieldname": "direction",
+      "label": "Direction",
+      "fieldtype": "Select",
+      "options": "In\nOut",
+      "default": "In",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "person_type",
+      "label": "Person Type",
+      "fieldtype": "Select",
+      "options": "Visitor\nSupplier\nContractor\nStaff\nCasual\nCompany Vehicle",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "person_name",
+      "label": "Person / Vehicle",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1,
+      "search_index": 1
+    },
+    {
+      "fieldname": "company",
+      "label": "Company",
+      "fieldtype": "Data",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "phone",
+      "label": "Phone",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "id_number",
+      "label": "ID Number",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "section_supplier",
+      "label": "Supplier & Purchase Order",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "supplier",
+      "label": "Supplier",
+      "fieldtype": "Link",
+      "options": "Supplier"
+    },
+    {
+      "fieldname": "supplier_name",
+      "label": "Supplier Name",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "purchase_order",
+      "label": "Purchase Order",
+      "fieldtype": "Link",
+      "options": "Purchase Order"
+    },
+    {
+      "fieldname": "section_vehicle",
+      "label": "Vehicle & Delivery",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "vehicle",
+      "label": "Vehicle",
+      "fieldtype": "Link",
+      "options": "Vehicle"
+    },
+    {
+      "fieldname": "vehicle_no",
+      "label": "Vehicle No",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "delivery_note",
+      "label": "Delivery Note",
+      "fieldtype": "Link",
+      "options": "Delivery Note"
+    },
+    {
+      "fieldname": "delivery_note_name",
+      "label": "Delivery Note Customer",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "project",
+      "label": "Event",
+      "fieldtype": "Link",
+      "options": "Project"
+    },
+    {
+      "fieldname": "project_name",
+      "label": "Event Name",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "section_details",
+      "label": "Details",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "purpose",
+      "label": "Purpose",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "items",
+      "label": "Items / Equipment",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "notes",
+      "label": "Notes",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "security_officer",
+      "label": "Security Officer",
+      "fieldtype": "Link",
+      "options": "User",
+      "reqd": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "client_id",
+      "label": "Client ID",
+      "fieldtype": "Data",
+      "hidden": 1,
+      "search_index": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1,
+      "share": 1,
+      "print": 1,
+      "email": 1
+    },
+    {
+      "role": "Security",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1,
+      "email": 1
+    }
+  ]
+}

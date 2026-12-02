@@ -1,9 +1,18 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# Agent notes
 
-## This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->
+- Expo SDK 58. Read the versioned docs at `https://docs.expo.dev/versions/v58.0.0/`
+  before changing Expo APIs; SDK 58 differs from older examples.
+- Backend contract: [`backend-rules.md`](backend-rules.md). The app calls the
+  deployed Server Script APIs directly with the Frappe session cookie. Never put
+  an API key or the Administrator secret in the app.
+- The Gate Log DocType and `Security` role are created by
+  `python3 backend/deploy_gate_log.py`; Server Scripts must not create doctypes.
+- Biometric passwords are in `expo-secure-store` only, never AsyncStorage or logs.
+- Layering is enforced by ESLint: `src/core/**` is tenant-blind;
+  `src/tenants/wayfarer/**` imports only core and itself; `src/composition/**`
+  is the only tenant-aware layer; route files are thin shims.
+- The server is the authority for permissions. Client role gates are UX only.
+- Verify changes with `npm run lint`, `npm run typecheck`, `npm run test:ci` and
+  `npx expo export --platform android`.
+- `.env.local` is gitignored and contains deploy-only secrets; never commit it or
+  print its values.
