@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Redirect, Tabs, usePathname } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTabs } from '@/src/composition/tab-resolver';
@@ -28,12 +28,12 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: COLORS.primary,
-        tabBarInactiveTintColor: COLORS.textSecondary,
-        tabBarLabelStyle: s.label,
+        tabBarInactiveTintColor: COLORS.onSurfaceVariant,
         tabBarStyle: [
           s.bar,
           { height: 64 + insets.bottom, paddingBottom: Math.max(insets.bottom, 8) },
         ],
+        tabBarLabelPosition: 'below-icon',
         tabBarItemStyle: s.item,
         tabBarHideOnKeyboard: true,
         sceneStyle: { backgroundColor: COLORS.bg },
@@ -48,14 +48,28 @@ export default function TabsLayout() {
             options={{
               title: tab.label,
               href: allowed.has(name) ? undefined : null,
-              tabBarIcon: ({ focused }) => (
-                <View style={[s.iconPill, focused && s.iconPillActive]}>
+              tabBarIcon: ({ color }) => (
+                <View style={s.iconPill}>
                   <Ionicons
-                    name={(focused ? tab.activeIcon : tab.icon) as keyof typeof Ionicons.glyphMap}
+                    name={tab.activeIcon as keyof typeof Ionicons.glyphMap}
                     size={24}
-                    color={focused ? COLORS.onSecondaryContainer : COLORS.textSecondary}
+                    color={typeof color === 'string' ? color : COLORS.onSurfaceVariant}
                   />
                 </View>
+              ),
+              tabBarLabel: ({ focused, color }) => (
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  style={[
+                    s.label,
+                    focused ? s.labelActive : s.labelInactive,
+                    { color: typeof color === 'string' ? color : COLORS.onSurfaceVariant },
+                  ]}
+                >
+                  {tab.label}
+                </Text>
               ),
             }}
           />
@@ -67,23 +81,32 @@ export default function TabsLayout() {
 
 const s = StyleSheet.create({
   bar: {
-    backgroundColor: COLORS.surface,
-    borderTopColor: COLORS.divider,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    borderTopColor: COLORS.border,
+    borderTopWidth: 1,
     paddingTop: 8,
+    elevation: 0,
+    shadowOpacity: 0,
   },
   item: { paddingHorizontal: 0 },
   iconPill: {
-    width: 52,
-    height: 30,
-    borderRadius: 15,
+    width: 32,
+    height: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconPillActive: { backgroundColor: COLORS.secondaryContainer },
   label: {
+    fontSize: 10,
+    lineHeight: 13,
+    textAlign: 'center',
+    maxWidth: 72,
+  },
+  labelActive: {
+    fontFamily: fontFamily.bold,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
+  labelInactive: {
     fontFamily: fontFamily.medium,
-    // Six role-driven tabs; 12px keeps every label readable.
-    fontSize: 12,
   },
 });

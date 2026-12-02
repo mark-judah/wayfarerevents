@@ -78,9 +78,9 @@ export default function BiometricLockScreen() {
           style={({ pressed }) => [s.unlock, { opacity: busy ? 0.6 : pressed ? 0.85 : 1 }]}
         >
           {busy ? (
-            <ActivityIndicator color={COLORS.onPrimaryContainer} />
+            <ActivityIndicator color={COLORS.onPrimary} />
           ) : (
-            <Ionicons name="finger-print" size={40} color={COLORS.onPrimaryContainer} />
+            <Ionicons name="finger-print" size={40} color={COLORS.onPrimary} />
           )}
         </Pressable>
 
@@ -116,16 +116,16 @@ const s = StyleSheet.create({
   },
   mark: { width: 72, height: 72 },
   title: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.xl,
-    lineHeight: 32,
+    fontFamily: fontFamily.serifBold,
+    fontSize: 22,
+    lineHeight: 28,
     color: COLORS.text,
     textAlign: 'center',
   },
   subtitle: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 19,
     color: COLORS.textSecondary,
     textAlign: 'center',
     maxWidth: 300,
@@ -135,7 +135,7 @@ const s = StyleSheet.create({
     width: 96,
     height: 96,
     borderRadius: 48,
-    backgroundColor: COLORS.primaryContainer,
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
     ...shadow.md,
@@ -143,9 +143,11 @@ const s = StyleSheet.create({
   errorBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.sm,
     backgroundColor: COLORS.errorContainer,
-    padding: spacing.lg,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: COLORS.error,
     borderRadius: borderRadius.md,
     maxWidth: 320,
   },
@@ -157,8 +159,8 @@ const s = StyleSheet.create({
   },
   linkBtn: { marginTop: spacing.md, padding: spacing.md },
   linkText: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
+    fontFamily: fontFamily.bold,
+    fontSize: 12,
     color: COLORS.primary,
   },
 });

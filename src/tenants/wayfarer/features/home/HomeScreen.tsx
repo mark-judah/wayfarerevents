@@ -99,7 +99,7 @@ function AppStatRow({
   return (
     <Pressable
       onPress={onPress}
-      android_ripple={{ color: COLORS.surfaceVariant }}
+      android_ripple={{ color: COLORS.primaryContainer }}
       style={({ pressed }) => [s.appStatRow, pressed && { opacity: 0.85 }]}
     >
       <View style={s.appStatIcon}>
@@ -331,7 +331,7 @@ function EventHomeScreen() {
             <Pressable
               key={`${row.eventId}-${row.kind}`}
               onPress={() => router.push({ pathname: '/event/[id]', params: { id: row.eventId } })}
-              android_ripple={{ color: COLORS.surfaceVariant }}
+              android_ripple={{ color: COLORS.primaryContainer }}
               style={({ pressed }) => [s.attentionRow, pressed && { opacity: 0.85 }]}
             >
               <View style={[s.attentionDot, { backgroundColor: TONE_COLOR[row.tone] }]} />
@@ -400,7 +400,7 @@ function FieldHomeScreen({ role }: { role: WayfarerRole }) {
           <Pressable
             key={tab.name}
             onPress={() => router.push(`/(tabs)/${tab.name}`)}
-            android_ripple={{ color: COLORS.surfaceVariant }}
+            android_ripple={{ color: COLORS.primaryContainer }}
             style={({ pressed }) => [s.actionRow, pressed && { opacity: 0.85 }]}
           >
             <Ionicons
@@ -421,7 +421,7 @@ function FieldHomeScreen({ role }: { role: WayfarerRole }) {
         <Card title="Attendance">
           <Pressable
             onPress={() => router.push('/attendance')}
-            android_ripple={{ color: COLORS.surfaceVariant }}
+            android_ripple={{ color: COLORS.primaryContainer }}
             style={({ pressed }) => [s.actionRow, pressed && { opacity: 0.85 }]}
           >
             <Ionicons name="calendar-number-outline" size={24} color={COLORS.primary} />
@@ -446,24 +446,24 @@ const s = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.primaryContainer,
+    backgroundColor: COLORS.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
-    color: COLORS.onPrimaryContainer,
+    fontFamily: fontFamily.bold,
+    fontSize: 12,
+    color: COLORS.primary,
   },
   greeting: {
-    fontFamily: fontFamily.semiBold,
-    fontSize: fontSize.xl,
-    lineHeight: 32,
+    fontFamily: fontFamily.serifBold,
+    fontSize: 24,
+    lineHeight: 30,
     color: COLORS.text,
   },
   date: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
+    fontSize: 12,
     color: COLORS.textSecondary,
     marginTop: 2,
     marginBottom: spacing.lg,
@@ -476,26 +476,29 @@ const s = StyleSheet.create({
   },
   hero: {
     backgroundColor: COLORS.primary,
-    borderRadius: borderRadius.lg,
-    padding: spacing.xl,
+    borderRadius: borderRadius.xl,
+    padding: spacing.lg,
     marginBottom: spacing.lg,
     ...shadow.sm,
   },
   heroLabel: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
+    fontFamily: fontFamily.bold,
+    fontSize: 10,
+    lineHeight: 14,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
     color: COLORS.heroAccent,
   },
   heroNumber: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.display,
-    lineHeight: 40,
+    fontFamily: fontFamily.serif,
+    fontSize: 40,
+    lineHeight: 46,
     color: COLORS.heroText,
     marginTop: spacing.md,
   },
   heroCaption: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.md,
+    fontFamily: fontFamily.medium,
+    fontSize: 14,
     color: COLORS.heroMuted,
     marginTop: 2,
   },
@@ -507,20 +510,20 @@ const s = StyleSheet.create({
   heroFooter: { flexDirection: 'row', justifyContent: 'space-between' },
   heroMeta: {
     fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
+    fontSize: 12,
     color: COLORS.heroMuted,
   },
   fieldHeroTitle: {
-    fontFamily: fontFamily.semiBold,
-    fontSize: fontSize.xl,
-    lineHeight: 32,
+    fontFamily: fontFamily.serifBold,
+    fontSize: 24,
+    lineHeight: 30,
     color: COLORS.heroText,
     marginTop: spacing.sm,
   },
   fieldHeroCaption: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.md,
-    lineHeight: 24,
+    fontSize: 14,
+    lineHeight: 22,
     color: COLORS.heroMuted,
     marginTop: spacing.xs,
   },
@@ -534,20 +537,23 @@ const s = StyleSheet.create({
   },
   metricRule: { height: StyleSheet.hairlineWidth, backgroundColor: COLORS.divider },
   metricLabel: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.xs,
+    fontFamily: fontFamily.bold,
+    fontSize: 10,
+    lineHeight: 14,
+    letterSpacing: 0.7,
+    textTransform: 'uppercase',
     color: COLORS.textSecondary,
   },
   metricValue: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.xl,
-    lineHeight: 30,
+    fontFamily: fontFamily.serif,
+    fontSize: 22,
+    lineHeight: 28,
     color: COLORS.text,
     marginTop: 2,
   },
   metricSub: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
+    fontSize: 11,
     color: COLORS.textSecondary,
     marginTop: 1,
   },
@@ -565,8 +571,8 @@ const s = StyleSheet.create({
     marginTop: spacing.sm,
   },
   sectionCount: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
+    fontFamily: fontFamily.bold,
+    fontSize: 12,
     color: COLORS.primary,
   },
   appStatRow: {
@@ -581,26 +587,26 @@ const s = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.primaryContainer,
+    backgroundColor: COLORS.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   appStatBody: { flex: 1 },
   appStatLabel: {
     fontFamily: fontFamily.medium,
-    fontSize: fontSize.md,
+    fontSize: 14,
     color: COLORS.text,
   },
   appStatSub: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
+    fontSize: 11,
     color: COLORS.textSecondary,
     marginTop: 1,
     lineHeight: 16,
   },
   appStatValue: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.xl,
+    fontFamily: fontFamily.serif,
+    fontSize: 20,
     color: COLORS.text,
     minWidth: 30,
     textAlign: 'right',
@@ -629,7 +635,7 @@ const s = StyleSheet.create({
   attentionBody: { flex: 1 },
   attentionName: {
     fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
+    fontSize: 14,
     color: COLORS.text,
   },
   attentionMsg: {
@@ -638,8 +644,8 @@ const s = StyleSheet.create({
     marginTop: 1,
   },
   link: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
+    fontFamily: fontFamily.bold,
+    fontSize: 12,
     color: COLORS.primary,
   },
   actionRow: {
@@ -654,7 +660,7 @@ const s = StyleSheet.create({
   actionBody: { flex: 1 },
   actionLabel: {
     fontFamily: fontFamily.medium,
-    fontSize: fontSize.md,
+    fontSize: 14,
     color: COLORS.text,
   },
   actionDetail: {
@@ -665,7 +671,7 @@ const s = StyleSheet.create({
   },
   fieldNote: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
+    fontSize: 11,
     color: COLORS.textSecondary,
     marginTop: spacing.lg,
     textAlign: 'center',

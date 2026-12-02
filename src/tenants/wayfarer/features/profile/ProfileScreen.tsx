@@ -143,7 +143,7 @@ export function WayfarerProfileScreen() {
         <Card title="Directory">
           <Pressable
             onPress={() => router.push('/contacts')}
-            android_ripple={{ color: COLORS.surfaceVariant }}
+            android_ripple={{ color: COLORS.primaryContainer }}
             style={({ pressed }) => [s.supportRow, pressed && { opacity: 0.85 }]}
           >
             <Ionicons name="people-outline" size={24} color={COLORS.primary} />
@@ -291,30 +291,32 @@ const s = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: COLORS.primaryContainer,
+    backgroundColor: COLORS.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
-    fontFamily: fontFamily.medium,
+    fontFamily: fontFamily.serifBold,
     fontSize: fontSize.xl,
-    color: COLORS.onPrimaryContainer,
+    color: COLORS.primary,
   },
   profileBody: { flex: 1 },
   name: {
-    fontFamily: fontFamily.semiBold,
-    fontSize: fontSize.xl,
+    fontFamily: fontFamily.serifBold,
+    fontSize: 20,
     color: COLORS.text,
   },
   email: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
+    fontSize: 12,
     color: COLORS.textSecondary,
     marginTop: 1,
   },
   roleText: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.xs,
+    fontFamily: fontFamily.bold,
+    fontSize: 10,
+    letterSpacing: 0.7,
+    textTransform: 'uppercase',
     color: COLORS.primary,
     marginTop: spacing.xs,
   },

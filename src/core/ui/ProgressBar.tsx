@@ -9,7 +9,7 @@ type Props = {
   tone?: 'primary' | 'accent' | 'danger';
 };
 
-export function ProgressBar({ value, exceeded, height = 6, tone = 'primary' }: Props) {
+export function ProgressBar({ value, exceeded, height = 8, tone = 'primary' }: Props) {
   const clamped = Math.max(0, Math.min(value, 1.5));
   const widthPct = (clamped / 1.5) * 100;
   const fillColor = exceeded
@@ -32,6 +32,6 @@ export function ProgressBar({ value, exceeded, height = 6, tone = 'primary' }: P
 }
 
 const s = StyleSheet.create({
-  track: { backgroundColor: COLORS.surfaceAlt, overflow: 'hidden' },
+  track: { backgroundColor: COLORS.surfaceMuted, overflow: 'hidden' },
   fill: { backgroundColor: COLORS.primary },
 });

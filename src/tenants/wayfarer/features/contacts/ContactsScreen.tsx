@@ -169,7 +169,7 @@ export function ContactsScreen() {
                 <Ionicons
                   name={item.icon}
                   size={20}
-                  color={active ? COLORS.onSecondaryContainer : COLORS.primary}
+                  color={COLORS.primary}
                 />
                 <Text
                   style={[s.categoryText, active && s.categoryTextActive]}
@@ -226,8 +226,10 @@ export function ContactsScreen() {
 const s = StyleSheet.create({
   controls: { paddingHorizontal: spacing.gutter, paddingTop: spacing.lg },
   filterLabel: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.xs,
+    fontFamily: fontFamily.bold,
+    fontSize: 10,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
     color: COLORS.textSecondary,
     marginBottom: spacing.sm,
   },
@@ -245,7 +247,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.xs,
     borderWidth: 1,
-    borderColor: COLORS.outline,
+    borderColor: COLORS.border,
     borderRadius: borderRadius.md,
     backgroundColor: COLORS.surface,
     paddingHorizontal: spacing.sm,
@@ -253,17 +255,20 @@ const s = StyleSheet.create({
     overflow: 'hidden',
   },
   categoryActive: {
-    backgroundColor: COLORS.secondaryContainer,
-    borderColor: COLORS.secondaryContainer,
+    backgroundColor: COLORS.primarySoft,
+    borderWidth: 2,
+    borderColor: COLORS.primary,
+    paddingHorizontal: spacing.sm - 1,
+    paddingVertical: spacing.sm - 1,
   },
   categoryText: {
     fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 17,
     color: COLORS.textSecondary,
     textAlign: 'center',
   },
-  categoryTextActive: { color: COLORS.onSecondaryContainer },
+  categoryTextActive: { fontFamily: fontFamily.bold, color: COLORS.primary },
   inlineError: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.xs,
@@ -296,7 +301,7 @@ const s = StyleSheet.create({
     color: COLORS.onPrimaryContainer,
   },
   body: { flex: 1 },
-  name: { fontFamily: fontFamily.medium, fontSize: fontSize.md, color: COLORS.text },
+  name: { fontFamily: fontFamily.serifBold, fontSize: 16, color: COLORS.text },
   detail: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.xs,

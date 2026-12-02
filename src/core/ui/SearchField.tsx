@@ -13,7 +13,7 @@ type Props = {
   showAction?: boolean;
 };
 
-/** Material search bar: tonal surface, rounded ends, clear and submit actions. */
+/** Heritage search field: muted paper fill, green focus ring, clear action. */
 export function SearchField({
   value,
   onChangeText,
@@ -28,7 +28,7 @@ export function SearchField({
     <View style={[s.wrap, focused && s.wrapFocused]}>
       <Ionicons
         name="search"
-        size={24}
+        size={21}
         color={focused ? COLORS.primary : COLORS.textSecondary}
       />
       <TextInput
@@ -52,7 +52,7 @@ export function SearchField({
           accessibilityLabel="Clear search"
           android_ripple={{ color: COLORS.primaryContainer, borderless: true }}
         >
-          <Ionicons name="close-circle" size={24} color={COLORS.textSecondary} />
+          <Ionicons name="close-circle" size={21} color={COLORS.textSecondary} />
         </Pressable>
       ) : null}
       {onSubmit && showAction ? (
@@ -73,25 +73,27 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    minHeight: 52,
-    backgroundColor: COLORS.surfaceVariant,
-    borderRadius: borderRadius.full,
-    borderWidth: 1,
+    minHeight: 48,
+    backgroundColor: COLORS.surfaceMuted,
+    borderRadius: borderRadius.md,
+    borderWidth: 2,
     borderColor: 'transparent',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md - 2,
     marginBottom: spacing.lg,
   },
   wrapFocused: { borderColor: COLORS.primary },
   input: {
     flex: 1,
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.md,
-    color: COLORS.text,
-    paddingVertical: spacing.md,
-  },
-  action: {
     fontFamily: fontFamily.medium,
     fontSize: fontSize.sm,
+    color: COLORS.text,
+    paddingVertical: spacing.sm + 2,
+  },
+  action: {
+    fontFamily: fontFamily.bold,
+    fontSize: 11,
+    letterSpacing: 0.3,
     color: COLORS.primary,
+    textTransform: 'uppercase',
   },
 });

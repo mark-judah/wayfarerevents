@@ -120,9 +120,9 @@ native-only.
 
 ## Status
 
-Working app against the deployed backend. The UI now follows the **Material
-Clean** system: Material 3 purple roles, Roboto type, elevated cards, tonal
-status chips, outlined fields and a Material top app bar and navigation bar.
+Working app against the deployed backend. The UI follows the **Heritage
+Fairway** system: warm paper surfaces, forest-green actions, champagne badges,
+Libre Baskerville headings and serif numerals paired with Inter body copy.
 
 - login, session hydrate, sign-out, optional fingerprint/face unlock
 - role-based tabs (Home, Events, Enquiries, Casuals, Claims, More for

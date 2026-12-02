@@ -10,24 +10,24 @@ type Props = {
   iconColor?: string;
 };
 
-/** A Material tonal icon button for top-app-bar actions. */
+/** Heritage circular icon button on the muted paper fill. */
 export function IconButton({
   icon,
   label,
   onPress,
-  color = COLORS.primaryContainer,
-  iconColor = COLORS.onPrimaryContainer,
+  color = COLORS.surfaceMuted,
+  iconColor = COLORS.onSurface,
 }: Props) {
   return (
     <Pressable
       onPress={onPress}
       hitSlop={4}
-      android_ripple={{ color: COLORS.surfaceVariant, borderless: true }}
+      android_ripple={{ color: COLORS.primaryContainer, borderless: true }}
       style={[s.btn, { backgroundColor: color }]}
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      <Ionicons name={icon} size={24} color={iconColor} />
+      <Ionicons name={icon} size={22} color={iconColor} />
     </Pressable>
   );
 }

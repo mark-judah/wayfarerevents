@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { borderRadius, COLORS, fontFamily, fontSize, shadow, spacing } from '@/src/core/theme';
 
-/** Material 3 elevated card: the unit of grouped content across the app. */
+/** Heritage card: white paper on cream, hairline border and almost-flat lift. */
 export function Card({
   title,
   action,
@@ -60,7 +60,7 @@ export function Alert({ tone = 'info', children }: { tone?: AlertTone; children:
   const colors = TONE[tone];
   return (
     <View style={[s.alert, { backgroundColor: colors.bg }]}>
-      <Ionicons name={colors.icon} size={24} color={colors.fg} style={{ marginTop: 1 }} />
+      <Ionicons name={colors.icon} size={20} color={colors.fg} style={{ marginTop: 1 }} />
       <Text style={[s.alertText, { color: colors.fg }]}>{children}</Text>
     </View>
   );
@@ -70,10 +70,10 @@ const s = StyleSheet.create({
   card: {
     backgroundColor: COLORS.surface,
     borderRadius: borderRadius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: COLORS.divider,
-    padding: spacing.lg,
-    marginBottom: spacing.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: spacing.md,
+    marginBottom: spacing.md,
     ...shadow.sm,
   },
   header: {
@@ -85,24 +85,24 @@ const s = StyleSheet.create({
   },
   title: {
     flexShrink: 1,
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.lg,
-    lineHeight: 26,
+    fontFamily: fontFamily.serifBold,
+    fontSize: 18,
+    lineHeight: 24,
     color: COLORS.text,
   },
   flex: { flex: 1 },
   alert: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: spacing.md,
-    padding: spacing.lg,
+    gap: spacing.sm,
+    padding: spacing.md,
     borderRadius: borderRadius.md,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
   alertText: {
     flex: 1,
     fontFamily: fontFamily.regular,
     fontSize: fontSize.sm,
-    lineHeight: 20,
+    lineHeight: 19,
   },
 });

@@ -44,7 +44,7 @@ function EventRow({
           params: { id: item.event.id, date },
         })
       }
-      android_ripple={{ color: COLORS.surfaceVariant }}
+      android_ripple={{ color: COLORS.primaryContainer }}
       style={({ pressed }) => [s.eventRow, pressed && { opacity: 0.82 }]}
       accessibilityRole="button"
       accessibilityLabel={`Mark attendance for ${item.event.name}`}
@@ -157,7 +157,7 @@ const s = StyleSheet.create({
   summary: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.surfaceVariant,
+    backgroundColor: COLORS.surfaceMuted,
     borderRadius: borderRadius.lg,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,
@@ -165,14 +165,16 @@ const s = StyleSheet.create({
   },
   count: { flex: 1, alignItems: 'center' },
   countValue: {
-    fontFamily: fontFamily.semiBold,
-    fontSize: fontSize.lg,
+    fontFamily: fontFamily.serif,
+    fontSize: 20,
     color: COLORS.text,
-    lineHeight: 26,
+    lineHeight: 25,
   },
   countLabel: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
+    fontFamily: fontFamily.bold,
+    fontSize: 9,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
     color: COLORS.textSecondary,
     marginTop: 1,
   },
@@ -188,19 +190,21 @@ const s = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   sectionTitle: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
+    fontFamily: fontFamily.bold,
+    fontSize: 10,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
     color: COLORS.textSecondary,
   },
   sectionMeta: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
+    fontSize: 11,
     color: COLORS.textMuted,
   },
   eventRow: {
     paddingVertical: spacing.lg,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.divider,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
   },
   eventTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   eventBody: { flex: 1 },
@@ -213,14 +217,14 @@ const s = StyleSheet.create({
   },
   eventName: {
     flex: 1,
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.md,
+    fontFamily: fontFamily.serifBold,
+    fontSize: 17,
     lineHeight: 22,
     color: COLORS.text,
   },
   eventMeta: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
+    fontSize: 11,
     color: COLORS.textSecondary,
     marginTop: 2,
   },
@@ -239,7 +243,7 @@ const s = StyleSheet.create({
   },
   note: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
+    fontSize: 12,
     color: COLORS.textMuted,
     lineHeight: 17,
     marginTop: spacing.lg,

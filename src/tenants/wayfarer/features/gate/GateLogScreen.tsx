@@ -17,7 +17,7 @@ import { SearchField } from '@/src/core/ui/SearchField';
 import { Segmented } from '@/src/core/ui/Segmented';
 import { Spinner } from '@/src/core/ui/Spinner';
 import { useToast } from '@/src/core/ui/Toast';
-import { COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
+import { borderRadius, COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
 import { formatDateTime } from '@/src/core/date';
 import type {
   GateDirectionFilter,
@@ -298,15 +298,17 @@ const s = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   personType: {
     flex: 1,
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
+    fontFamily: fontFamily.bold,
+    fontSize: 10,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
     color: COLORS.textSecondary,
   },
-  time: { fontFamily: fontFamily.regular, fontSize: fontSize.xs, color: COLORS.textSecondary },
+  time: { fontFamily: fontFamily.regular, fontSize: 11, color: COLORS.textSecondary },
   personName: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.lg,
-    lineHeight: 26,
+    fontFamily: fontFamily.serifBold,
+    fontSize: 18,
+    lineHeight: 24,
     color: COLORS.text,
     marginTop: 4,
   },
@@ -320,14 +322,16 @@ const s = StyleSheet.create({
   linkLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 1 },
   linkLabel: {
     width: 72,
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
+    fontFamily: fontFamily.bold,
+    fontSize: 9,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
     color: COLORS.textSecondary,
   },
   linkValue: {
     flex: 1,
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
+    fontSize: 12,
     color: COLORS.textSecondary,
   },
   detail: {
@@ -361,17 +365,21 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    minHeight: 40,
+    minHeight: 38,
     marginTop: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: 999,
-    backgroundColor: COLORS.primaryContainer,
+    paddingHorizontal: spacing.md,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primarySoft,
     overflow: 'hidden',
   },
   checkoutText: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
-    color: COLORS.onPrimaryContainer,
+    fontFamily: fontFamily.bold,
+    fontSize: 11,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+    color: COLORS.primary,
   },
   checkedOut: {
     flexDirection: 'row',
@@ -381,7 +389,7 @@ const s = StyleSheet.create({
   },
   checkedOutText: {
     fontFamily: fontFamily.medium,
-    fontSize: fontSize.xs,
+    fontSize: 11,
     color: COLORS.success,
   },
 });

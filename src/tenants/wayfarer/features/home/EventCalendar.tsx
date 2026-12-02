@@ -179,7 +179,7 @@ export function EventCalendar({ events }: { events: EventSummary[] }) {
             <Pressable
               key={event.id}
               onPress={() => router.push({ pathname: '/event/[id]', params: { id: event.id } })}
-              android_ripple={{ color: COLORS.surfaceVariant }}
+              android_ripple={{ color: COLORS.primaryContainer }}
               style={({ pressed }) => [s.eventRow, pressed && { opacity: 0.85 }]}
               accessibilityRole="button"
               accessibilityLabel={`Open ${event.name}`}
@@ -211,7 +211,7 @@ const s = StyleSheet.create({
     marginBottom: spacing.md,
   },
   headerBody: { flex: 1 },
-  month: { fontFamily: fontFamily.medium, fontSize: fontSize.md, lineHeight: 22, color: COLORS.text },
+  month: { fontFamily: fontFamily.serifBold, fontSize: 20, lineHeight: 25, color: COLORS.text },
   monthMeta: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.xs,
@@ -219,7 +219,7 @@ const s = StyleSheet.create({
     marginTop: 1,
   },
   nav: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  todayLink: { fontFamily: fontFamily.semiBold, fontSize: fontSize.sm, color: COLORS.primary },
+  todayLink: { fontFamily: fontFamily.bold, fontSize: 11, letterSpacing: 0.4, color: COLORS.primary },
   navBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   weekdays: {
     flexDirection: 'row',
@@ -228,8 +228,10 @@ const s = StyleSheet.create({
   weekday: {
     width: '14.2857%',
     textAlign: 'center',
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.xs,
+    fontFamily: fontFamily.bold,
+    fontSize: 10,
+    letterSpacing: 0.7,
+    textTransform: 'uppercase',
     color: COLORS.textSecondary,
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.xs },
@@ -278,7 +280,7 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: spacing.xs,
   },
-  agendaTitle: { fontFamily: fontFamily.medium, fontSize: fontSize.sm, color: COLORS.text },
+  agendaTitle: { fontFamily: fontFamily.serifBold, fontSize: 16, color: COLORS.text },
   agendaCount: { fontFamily: fontFamily.regular, fontSize: fontSize.xs, color: COLORS.textSecondary },
   empty: {
     fontFamily: fontFamily.regular,

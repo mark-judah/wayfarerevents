@@ -75,7 +75,7 @@ export function ClaimsScreen() {
             <Pressable
               key={event.id}
               onPress={() => router.push({ pathname: '/event/[id]', params: { id: event.id } })}
-              android_ripple={{ color: COLORS.surfaceVariant }}
+              android_ripple={{ color: COLORS.primaryContainer }}
               style={({ pressed }) => [s.row, pressed && { opacity: 0.85 }]}
             >
               <View style={s.rowTop}>
@@ -110,20 +110,22 @@ const s = StyleSheet.create({
     ...shadow.sm,
   },
   summaryLabel: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
+    fontFamily: fontFamily.bold,
+    fontSize: 10,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
     color: COLORS.heroAccent,
   },
   summaryValue: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.display,
+    fontFamily: fontFamily.serif,
+    fontSize: 32,
     lineHeight: 40,
     color: COLORS.heroText,
     marginTop: spacing.xs,
   },
   summarySub: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
+    fontSize: 12,
     color: COLORS.heroMuted,
   },
   note: {
@@ -147,9 +149,9 @@ const s = StyleSheet.create({
   rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   rowDate: { fontFamily: fontFamily.regular, fontSize: fontSize.xs, color: COLORS.textSecondary },
   rowName: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.lg,
-    lineHeight: 26,
+    fontFamily: fontFamily.serifBold,
+    fontSize: 18,
+    lineHeight: 24,
     color: COLORS.text,
     marginTop: 4,
   },
@@ -159,7 +161,7 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: spacing.sm,
   },
-  rowAmount: { fontFamily: fontFamily.medium, fontSize: fontSize.md, color: COLORS.text },
+  rowAmount: { fontFamily: fontFamily.serif, fontSize: 18, color: COLORS.text },
   rowLink: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   rowLinkText: {
     fontFamily: fontFamily.medium,

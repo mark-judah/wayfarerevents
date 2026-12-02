@@ -45,7 +45,7 @@ function CasualRow({ casual }: { casual: CasualSummary }) {
     <Pressable
       onPress={() => router.push({ pathname: '/casual/[id]', params: { id: casual.id } })}
       style={({ pressed }) => [s.row, pressed && { opacity: 0.7 }]}
-      android_ripple={{ color: COLORS.surfaceVariant }}
+      android_ripple={{ color: COLORS.primaryContainer }}
       accessibilityRole="button"
       accessibilityLabel={`Open casual ${casual.name}`}
     >
@@ -236,7 +236,7 @@ const s = StyleSheet.create({
     color: COLORS.onPrimaryContainer,
   },
   identityBody: { flex: 1 },
-  name: { fontFamily: fontFamily.medium, fontSize: fontSize.lg, color: COLORS.text },
+  name: { fontFamily: fontFamily.serifBold, fontSize: 18, color: COLORS.text },
   meta: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.xs,
@@ -244,7 +244,7 @@ const s = StyleSheet.create({
     marginTop: 1,
   },
   eventBlock: {
-    backgroundColor: COLORS.surfaceVariant,
+    backgroundColor: COLORS.primaryContainer,
     borderRadius: borderRadius.md,
     padding: spacing.md,
     marginTop: spacing.md,

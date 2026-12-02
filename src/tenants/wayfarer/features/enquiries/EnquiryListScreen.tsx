@@ -43,7 +43,7 @@ function EnquiryRow({ enquiry }: { enquiry: EnquirySummary }) {
     <Pressable
       onPress={() => router.push({ pathname: '/enquiry/[id]', params: { id: enquiry.id } })}
       style={({ pressed }) => [s.card, pressed && { opacity: 0.92 }]}
-      android_ripple={{ color: COLORS.surfaceVariant }}
+      android_ripple={{ color: COLORS.primaryContainer }}
       accessibilityRole="button"
       accessibilityLabel={`Open enquiry ${enquiry.title}`}
     >
@@ -185,9 +185,9 @@ const s = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   date: { fontFamily: fontFamily.regular, fontSize: fontSize.xs, color: COLORS.textSecondary },
   title: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.lg,
-    lineHeight: 26,
+    fontFamily: fontFamily.serifBold,
+    fontSize: 18,
+    lineHeight: 24,
     color: COLORS.text,
     marginTop: 4,
   },

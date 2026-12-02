@@ -97,7 +97,7 @@ export function FAB({
         accessibilityRole="button"
         accessibilityLabel={label}
       >
-        <Ionicons name={icon} size={32} color={iconColor} />
+        <Ionicons name={icon} size={26} color={iconColor} />
       </TouchableOpacity>
     </Animated.View>
   );
@@ -112,9 +112,9 @@ const s = StyleSheet.create({
     borderRadius: FAB_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    ...shadow.md,
+    ...shadow.cta,
     zIndex: 1000,
-    elevation: 12,
+    elevation: 8,
   },
   surfaceLayer: {
     backgroundColor: COLORS.surface,

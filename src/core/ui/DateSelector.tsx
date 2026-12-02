@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { formatDayLabel, shiftISO, todayISO } from '@/src/core/date';
-import { COLORS, borderRadius, fontFamily, fontSize, spacing } from '@/src/core/theme';
+import { COLORS, borderRadius, fontFamily, spacing } from '@/src/core/theme';
 
 /** Day stepper for picking a date. Value/onChange use YYYY-MM-DD. */
 export function DateSelector({
@@ -84,39 +84,45 @@ const s = StyleSheet.create({
   wrap: { marginBottom: spacing.md },
   wrapCompact: { marginBottom: spacing.xs },
   labelInline: {
-    fontFamily: fontFamily.semiBold,
-    fontSize: fontSize.xs,
-    lineHeight: 16,
+    fontFamily: fontFamily.bold,
+    fontSize: 10,
+    lineHeight: 13,
+    letterSpacing: 0.7,
+    textTransform: 'uppercase',
     color: COLORS.textSecondary,
   },
-  dateTextCompact: { fontFamily: fontFamily.medium, fontSize: fontSize.sm, lineHeight: 20, color: COLORS.text },
+  dateTextCompact: { fontFamily: fontFamily.serifBold, fontSize: 16, lineHeight: 21, color: COLORS.text },
   btnCompact: { width: 32, height: 32 },
   btnCompactHeight: { height: 32 },
   label: {
-    fontFamily: fontFamily.medium,
-    fontSize: 12,
+    fontFamily: fontFamily.bold,
+    fontSize: 10,
+    lineHeight: 14,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
     color: COLORS.textSecondary,
     marginBottom: 6,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   btn: {
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
     borderRadius: borderRadius.full,
+    backgroundColor: COLORS.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
   btnDisabled: { opacity: 0.4 },
   center: { flex: 1, alignItems: 'center' },
-  dateText: { fontFamily: fontFamily.semiBold, fontSize: fontSize.md, color: COLORS.text },
-  dateSub: { fontFamily: fontFamily.regular, fontSize: fontSize.xs, color: COLORS.textSecondary, marginTop: 1 },
+  dateText: { fontFamily: fontFamily.serifBold, fontSize: 18, color: COLORS.text },
+  dateSub: { fontFamily: fontFamily.regular, fontSize: 11, color: COLORS.textSecondary, marginTop: 1 },
   todayBtn: {
-    paddingHorizontal: spacing.lg,
-    height: 40,
-    borderRadius: borderRadius.full,
+    paddingHorizontal: spacing.md,
+    height: 36,
+    borderRadius: borderRadius.md,
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  todayText: { fontFamily: fontFamily.medium, fontSize: fontSize.xs, color: COLORS.onPrimary },
+  todayText: { fontFamily: fontFamily.bold, fontSize: 10, letterSpacing: 0.6, textTransform: 'uppercase', color: COLORS.onPrimary },
 });

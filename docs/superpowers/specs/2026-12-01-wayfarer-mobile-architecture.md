@@ -218,11 +218,11 @@ scripts/ plugins/ patches/ assets/
 
 ### Theme and UI
 
-- The implemented direction is **Material Clean**, the Material 3 system supplied on 2026-12-02:
-  - Roboto at the Material type scale (display 32 regular, headline 24 semibold, title 20 medium, body 14–16, label 12–14).
-  - Purple primary `#6750A4`, primary/secondary containers, near-white surfaces, outline/dividers and error roles. Status has semantic tonal extensions (success/warning/info) for field states.
-  - Elevated cards (radius 16, 16 px padding, elevation 1), a standard small top app bar, a Material navigation bar with active indicator pills, tonal status chips, filled/outlined/text buttons with Android ripple, and outlined text fields.
-  - Light scheme is wired throughout. The supplied dark palette is the next theme step (the app remains `userInterfaceStyle: light`).
+- The implemented direction is **Heritage Fairway**, supplied on 2026-12-02:
+  - Libre Baskerville for headings and prominent numerals; Inter for body, labels and controls. Tracked uppercase eyebrows mark form and section starts.
+  - Forest-green primary `#3A7D44`, warm cream page `#FDFCF8`, white cards with taupe `#E6E0D4` hairlines, champagne `#E8DDCB` badges and rare gold `#DCB878` accents.
+  - Near-flat cards (16 px radius, 16 px padding, 1 px border, 4%-tint shadow), a serif top app bar, rectangular option-card chips, green-glow primary CTAs, cream-filled inputs and a translucent white bottom bar with bold active icons.
+  - Light scheme is wired throughout. A dark palette is not part of this direction yet (the app remains `userInterfaceStyle: light`).
 - Components to port/adapt: `Screen`, `Card`, `Button`, `Input`, `Segmented`, `DateSelector`, `Dropdown`, `Toast`, `Dialog`/`DialogHost`, `Skeleton`, `Spinner`, `FAB`, `SideMenu` (or tab bar).
 - Entity lists use divider-based Material list rows; rich records (events, enquiries), dashboard groups and detail/form sections use cards. The calendar, KPIs and attention rows are feature components under `src/tenants/wayfarer/features/...`.
 

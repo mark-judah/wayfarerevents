@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { borderRadius, COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
+import { borderRadius, COLORS, fontFamily, spacing } from '@/src/core/theme';
 
 export type ChipTone =
   | 'live'
@@ -14,57 +14,57 @@ export type ChipTone =
 
 const TONES: Record<ChipTone, { bg: string; fg: string; dot: string }> = {
   live: {
-    bg: COLORS.successContainer,
-    fg: COLORS.onSuccessContainer,
-    dot: COLORS.success,
+    bg: COLORS.primarySoft,
+    fg: COLORS.primary,
+    dot: COLORS.primary,
   },
   open: {
-    bg: COLORS.primaryContainer,
-    fg: COLORS.onPrimaryContainer,
+    bg: COLORS.primarySoft,
+    fg: COLORS.primary,
     dot: COLORS.primary,
   },
   completed: {
-    bg: COLORS.surfaceVariant,
-    fg: COLORS.onSurfaceVariant,
-    dot: COLORS.outline,
+    bg: COLORS.secondary,
+    fg: COLORS.onSecondary,
+    dot: COLORS.onSecondary,
   },
   cancelled: {
     bg: COLORS.errorContainer,
-    fg: COLORS.onErrorContainer,
+    fg: COLORS.error,
     dot: COLORS.error,
   },
   warn: {
     bg: COLORS.warnContainer,
-    fg: COLORS.onWarnContainer,
+    fg: COLORS.warn,
     dot: COLORS.warn,
   },
   info: {
     bg: COLORS.infoContainer,
-    fg: COLORS.onInfoContainer,
+    fg: COLORS.info,
     dot: COLORS.info,
   },
   success: {
-    bg: COLORS.successContainer,
-    fg: COLORS.onSuccessContainer,
-    dot: COLORS.success,
+    bg: COLORS.primarySoft,
+    fg: COLORS.primary,
+    dot: COLORS.primary,
   },
   danger: {
     bg: COLORS.errorContainer,
-    fg: COLORS.onErrorContainer,
+    fg: COLORS.error,
     dot: COLORS.error,
   },
   neutral: {
-    bg: COLORS.surfaceVariant,
-    fg: COLORS.onSurfaceVariant,
-    dot: COLORS.outline,
+    bg: COLORS.secondary,
+    fg: COLORS.onSecondary,
+    dot: COLORS.onSecondary,
   },
 };
 
-/** Material tonal status chip. `inverse` is for the purple hero cards. */
+/** Heritage badge pill: tracked uppercase label, champagne/green tonal fill. */
 export function StatusChip({
   label,
   tone = 'neutral',
-  dot = true,
+  dot = false,
   inverse = false,
 }: {
   label: string;
@@ -99,15 +99,17 @@ const s = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: spacing.sm + 2,
+    gap: 4,
+    paddingHorizontal: spacing.sm,
     paddingVertical: 4,
     borderRadius: borderRadius.sm,
   },
-  dot: { width: 6, height: 6, borderRadius: 3 },
+  dot: { width: 5, height: 5, borderRadius: 3 },
   label: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.xs,
-    lineHeight: 16,
+    fontFamily: fontFamily.bold,
+    fontSize: 10,
+    lineHeight: 13,
+    letterSpacing: 0.7,
+    textTransform: 'uppercase',
   },
 });

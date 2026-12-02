@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { borderRadius, COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
+import { borderRadius, COLORS, fontFamily, spacing } from '@/src/core/theme';
 
 interface SegmentedOption<T extends string> {
   value: T;
@@ -13,11 +13,11 @@ interface SegmentedProps<T extends string> {
   onChange: (next: T) => void;
 }
 
-/** Material 3 segmented button. */
+/** Heritage option cards: rectangular, hairline border, green active frame. */
 export function Segmented<T extends string>({ value, options, onChange }: SegmentedProps<T>) {
   return (
     <View style={s.container}>
-      {options.map((opt, index) => {
+      {options.map((opt) => {
         const active = opt.value === value;
         return (
           <Pressable
@@ -28,7 +28,6 @@ export function Segmented<T extends string>({ value, options, onChange }: Segmen
             accessibilityState={{ selected: active }}
             style={({ pressed }) => [
               s.btn,
-              index > 0 && s.btnDivider,
               active && s.btnActive,
               pressed && { opacity: 0.85 },
             ]}
@@ -46,25 +45,31 @@ export function Segmented<T extends string>({ value, options, onChange }: Segmen
 const s = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    borderWidth: 1,
-    borderColor: COLORS.outline,
-    borderRadius: borderRadius.full,
-    overflow: 'hidden',
+    gap: spacing.sm,
     marginBottom: spacing.lg,
   },
   btn: {
     flex: 1,
-    minHeight: 48,
+    minHeight: 40,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: borderRadius.md,
+    backgroundColor: COLORS.surface,
+    overflow: 'hidden',
   },
-  btnDivider: { borderLeftWidth: 1, borderLeftColor: COLORS.outline },
-  btnActive: { backgroundColor: COLORS.secondaryContainer },
+  btnActive: {
+    borderWidth: 2,
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primarySoft,
+    paddingHorizontal: spacing.sm - 1,
+  },
   label: {
     fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
-    color: COLORS.textSecondary,
+    fontSize: 12,
+    color: COLORS.onSurfaceVariant,
   },
-  labelActive: { color: COLORS.onSecondaryContainer },
+  labelActive: { fontFamily: fontFamily.bold, color: COLORS.primary },
 });

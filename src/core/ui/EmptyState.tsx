@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { borderRadius, COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
+import { borderRadius, COLORS, fontFamily, spacing } from '@/src/core/theme';
 
 type Props = {
   icon: keyof typeof Ionicons.glyphMap;
@@ -12,7 +12,7 @@ export function EmptyState({ icon, title, body }: Props) {
   return (
     <View style={s.wrap}>
       <View style={s.icon}>
-        <Ionicons name={icon} size={32} color={COLORS.primary} />
+        <Ionicons name={icon} size={28} color={COLORS.primary} />
       </View>
       <Text style={s.title}>{title}</Text>
       <Text style={s.body}>{body}</Text>
@@ -30,21 +30,21 @@ const s = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: borderRadius.full,
-    backgroundColor: COLORS.primaryContainer,
+    backgroundColor: COLORS.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.lg,
   },
   title: {
-    fontFamily: fontFamily.semiBold,
-    fontSize: fontSize.lg,
-    lineHeight: 26,
+    fontFamily: fontFamily.serifBold,
+    fontSize: 18,
+    lineHeight: 24,
     color: COLORS.text,
   },
   body: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 19,
     color: COLORS.textSecondary,
     textAlign: 'center',
     marginTop: spacing.xs,

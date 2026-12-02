@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { borderRadius, COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
+import { borderRadius, COLORS, fontFamily, spacing } from '@/src/core/theme';
 
 type Props = {
   label: string;
@@ -8,7 +8,7 @@ type Props = {
   onPress?: () => void;
 };
 
-/** Material filter chip used for attendance decisions. */
+/** Heritage option card used for attendance decisions. */
 export function DecisionChip({ label, selected, disabled, onPress }: Props) {
   return (
     <Pressable
@@ -30,9 +30,9 @@ const s = StyleSheet.create({
   chip: {
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.sm,
+    borderRadius: borderRadius.md,
     borderWidth: 1,
-    borderColor: COLORS.outline,
+    borderColor: COLORS.border,
     backgroundColor: COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -41,14 +41,17 @@ const s = StyleSheet.create({
     overflow: 'hidden',
   },
   chipSelected: {
-    borderColor: COLORS.secondaryContainer,
-    backgroundColor: COLORS.secondaryContainer,
+    borderWidth: 2,
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primarySoft,
+    paddingVertical: spacing.md - 1,
+    paddingHorizontal: spacing.md - 1,
   },
   chipDisabled: { opacity: 0.38 },
   label: {
     fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
-    color: COLORS.textSecondary,
+    fontSize: 13,
+    color: COLORS.onSurface,
   },
-  labelSelected: { color: COLORS.onSecondaryContainer },
+  labelSelected: { fontFamily: fontFamily.bold, color: COLORS.primary },
 });

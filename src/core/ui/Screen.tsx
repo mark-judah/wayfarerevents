@@ -132,8 +132,12 @@ export function Screen({
               <Ionicons name="chevron-back" size={24} color={COLORS.text} />
             </Pressable>
           ) : null}
-          <Text style={s.title} numberOfLines={1}>{title}</Text>
-          {headerRight ? <View style={s.headerRight}>{headerRight}</View> : null}
+          <Text style={[s.title, back && s.titleCentered]} numberOfLines={1}>{title}</Text>
+          {headerRight ? (
+            <View style={s.headerRight}>{headerRight}</View>
+          ) : back ? (
+            <View style={s.headerSpacer} />
+          ) : null}
         </View>
       ) : null}
       <KeyboardAvoidingView
@@ -155,30 +159,40 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    height: 64,
-    paddingHorizontal: spacing.lg,
+    minHeight: 72,
+    paddingHorizontal: spacing.gutter,
     backgroundColor: COLORS.surface,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.divider,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
   },
-  backBtn: { width: 48, height: 48, justifyContent: 'center' },
-  headerRight: { height: 48, justifyContent: 'center' },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  headerRight: { height: 40, justifyContent: 'center' },
+  headerSpacer: { width: 40, height: 40 },
+  titleCentered: { textAlign: 'center' },
   title: {
     flex: 1,
     textAlign: 'left',
-    fontFamily: fontFamily.medium,
-    fontSize: 22,
-    lineHeight: 28,
+    fontFamily: fontFamily.serifBold,
+    fontSize: 20,
+    lineHeight: 26,
     color: COLORS.text,
   },
   content: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.gutter,
     paddingTop: spacing.lg,
     paddingBottom: spacing.xxl,
   },
   contentWithFab: { paddingBottom: 96 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.sm },
-  errorTitle: { fontFamily: fontFamily.semiBold, fontSize: fontSize.lg, color: COLORS.danger },
+  errorTitle: { fontFamily: fontFamily.serifBold, fontSize: 18, color: COLORS.danger },
   errorMsg: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.sm,
@@ -186,10 +200,10 @@ const s = StyleSheet.create({
     textAlign: 'center',
   },
   footer: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.gutter,
     paddingVertical: spacing.md,
     backgroundColor: COLORS.surface,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: COLORS.divider,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
   },
 });
