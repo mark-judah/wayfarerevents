@@ -50,6 +50,8 @@ export type RawEventClaim = {
   status: string;
   approvalStatus: string | null;
   date: string | null;
+  createdAt?: string | null;
+  approvedBy?: string | null;
   claimed: number;
   sanctioned: number;
   reimbursed: number;
@@ -59,6 +61,7 @@ export type RawEventClaim = {
   paymentDate?: string | null;
   paymentReference?: string | null;
   paymentEntry?: string | null;
+  modeOfPayment?: string | null;
 };
 
 export type RawEventDetail = {

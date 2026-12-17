@@ -6,10 +6,12 @@ import { Screen } from '@/src/core/ui/Screen';
 import { Button } from '@/src/core/ui/Button';
 import { useToast } from '@/src/core/ui/Toast';
 import { ProgressBar } from '@/src/core/ui/ProgressBar';
+import { MilestoneTracker } from '@/src/core/ui/MilestoneTracker';
 import { formatDateShort, todayISO } from '@/src/core/date';
 import { mapAxiosError } from '@/src/core/api/client';
 import { COLORS, fontFamily, spacing, borderRadius } from '@/src/core/theme';
 import { formatDays, formatMoney, formatPercent } from '@/src/tenants/wayfarer/lib/format';
+import { eventMilestones } from '@/src/tenants/wayfarer/lib/milestones';
 import { useAuthStore } from '@/src/core/auth/store';
 import {
   canCreateEvents,
@@ -83,6 +85,22 @@ export function EventDetailScreen() {
   const retry = () => load(id);
   const event = detail?.event;
   const money = detail?.money;
+  const progress =
+    event && money
+      ? eventMilestones({
+          status: event.status,
+          live: event.live,
+          startDate: event.startDate,
+          endDate: event.endDate,
+          enquiry: event.enquiry,
+          quotation: enquiry?.quotation,
+          salesOrder: event.salesOrder ?? enquiry?.salesOrder,
+          orderValue: money.orderValue,
+          invoiced: money.invoiced,
+          received: money.received,
+          balanceDue: money.balanceDue,
+        })
+      : null;
 
   const assignLeader = async (employee: string, name: string) => {
     setLeaderBusy(employee);
@@ -175,6 +193,10 @@ export function EventDetailScreen() {
               <SummaryMetric label="Claims" value={formatMoney(money.claimsTotal)} />
             </View>
           </SummaryCard>
+
+          {progress ? (
+            <MilestoneTracker steps={progress.steps} style={{ marginBottom: spacing.md }} />
+          ) : null}
 
           {enquiryId && canViewEnquiries(role) ? (
             <LinkedEnquiry

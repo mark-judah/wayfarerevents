@@ -7,6 +7,8 @@ export type CostClaim = {
   project: string | null;
   projectName: string | null;
   date: string | null;
+  createdAt?: string | null;
+  approvedBy?: string | null;
   status: string | null;
   displayStatus: string;
   approvalStatus: string | null;

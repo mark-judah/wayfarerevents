@@ -69,9 +69,9 @@ crew_sql = (
 crew = frappe.db.sql(crew_sql, {"id": event_id}, as_dict=True)
 
 claims = frappe.db.sql("""
-SELECT name, employee, employee_name, status, approval_status, posting_date,
-       total_claimed_amount, total_sanctioned_amount, total_amount_reimbursed, docstatus,
-       custom_shift, custom_attendance
+SELECT name, employee, employee_name, status, approval_status, posting_date, creation,
+       expense_approver, total_claimed_amount, total_sanctioned_amount,
+       total_amount_reimbursed, docstatus, custom_shift, custom_attendance
 FROM `tabExpense Claim`
 WHERE project = %(id)s
 ORDER BY posting_date DESC, name DESC
@@ -189,6 +189,11 @@ for row in claims:
     if docstatus != 2:
         claims_total = claims_total + claimed
 
+    payment_info = payments_by_claim.get(row.get("name"), {})
+    approver_id = row.get("expense_approver")
+    approver_name = None
+    if approver_id:
+        approver_name = frappe.get_fullname(approver_id) or approver_id
     claim_data.append({
         "id": row.get("name"),
         "employee": row.get("employee"),
@@ -196,17 +201,20 @@ for row in claims:
         "status": claim_status,
         "approvalStatus": row.get("approval_status"),
         "date": str(row.get("posting_date")) if row.get("posting_date") else None,
+        "createdAt": str(row.get("creation")) if row.get("creation") else None,
+        "approvedBy": approver_name,
         "claimed": claimed,
         "sanctioned": sanctioned,
         "reimbursed": frappe.utils.flt(row.get("total_amount_reimbursed")),
         "docstatus": docstatus,
         "shift": row.get("custom_shift"),
         "attendance": row.get("custom_attendance"),
-        "paymentDate": str(payments_by_claim.get(row.get("name"), {}).get("posting_date"))
-        if payments_by_claim.get(row.get("name"), {}).get("posting_date")
+        "paymentDate": str(payment_info.get("posting_date"))
+        if payment_info.get("posting_date")
         else None,
-        "paymentReference": payments_by_claim.get(row.get("name"), {}).get("reference_no"),
-        "paymentEntry": payments_by_claim.get(row.get("name"), {}).get("name"),
+        "paymentReference": payment_info.get("reference_no"),
+        "paymentEntry": payment_info.get("name"),
+        "modeOfPayment": payment_info.get("mode_of_payment"),
     })
 
 start_text = str(event.get("expected_start_date")) if event.get("expected_start_date") else None

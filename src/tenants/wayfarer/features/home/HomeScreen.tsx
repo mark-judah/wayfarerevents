@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, fontFamily, radius, spacing } from '@/src/core/theme';
 import { Screen } from '@/src/core/ui/Screen';
+import { MilestoneStrip } from '@/src/core/ui/MilestoneTracker';
 import { Button } from '@/src/core/ui/Button';
 import { StatusChip } from '../shared/StatusChip';
 import { ListCard, ListRow } from '../shared/List';
@@ -12,6 +13,7 @@ import { displayName } from '@/src/core/auth/helpers';
 import { formatDateShort } from '@/src/core/date';
 import { formatCompactMoney, formatMoney, initials } from '@/src/tenants/wayfarer/lib/format';
 import { summariseEvents } from '@/src/tenants/wayfarer/lib/summary';
+import { eventMilestones } from '@/src/tenants/wayfarer/lib/milestones';
 import {
   canViewAttendance,
   canViewCosts,
@@ -383,7 +385,20 @@ function EventHomeScreen({ role }: { role: WayfarerRole }) {
             <Text style={s.emptyText}>No live or upcoming events today.</Text>
           </View>
         ) : (
-          todayEvents.map((event) => (
+          todayEvents.map((event) => {
+            const progress = eventMilestones({
+              status: event.status,
+              live: event.live,
+              startDate: event.startDate,
+              endDate: event.endDate,
+              enquiry: event.enquiry,
+              salesOrder: event.salesOrder,
+              orderValue: event.orderValue,
+              invoiced: event.invoiced,
+              received: event.received,
+              balanceDue: event.balanceDue,
+            });
+            return (
             <Pressable
               key={event.id}
               onPress={() => router.push({ pathname: '/event/[id]', params: { id: event.id } })}
@@ -405,6 +420,9 @@ function EventHomeScreen({ role }: { role: WayfarerRole }) {
                   dot={event.live}
                 />
               </View>
+              <View style={s.progressBox}>
+                <MilestoneStrip steps={progress.steps} caption={progress.caption} />
+              </View>
               <View style={s.eventStrip}>
                 <Text style={s.eventStripLeft} numberOfLines={1}>
                   {event.crewCount} crew · {formatMoney(event.balanceDue > 0 ? event.balanceDue : event.orderValue)}
@@ -416,7 +434,8 @@ function EventHomeScreen({ role }: { role: WayfarerRole }) {
                 </Text>
               </View>
             </Pressable>
-          ))
+            );
+          })
         )}
       </View>
 
@@ -596,6 +615,12 @@ const s = StyleSheet.create({
   eventTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
   eventName: { color: COLORS.ink, fontFamily: fontFamily.bold, fontSize: 16, lineHeight: 22 },
   eventMeta: { color: COLORS.textSecondary, fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, marginTop: 2 },
+  progressBox: {
+    backgroundColor: COLORS.surface,
+    borderRadius: radius.md,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
   eventStrip: {
     backgroundColor: COLORS.surface,
     borderRadius: radius.md,

@@ -14,6 +14,8 @@ claims = frappe.get_all(
         "name",
         "project",
         "posting_date",
+        "creation",
+        "expense_approver",
         "status",
         "approval_status",
         "docstatus",
@@ -76,12 +78,19 @@ if claim_names:
 rows = []
 for claim in claims:
     project = claim.get("project")
+    payment = payments_by_claim.get(claim.get("name"), {})
+    approver_id = claim.get("expense_approver")
+    approver_name = None
+    if approver_id:
+        approver_name = frappe.get_fullname(approver_id) or approver_id
     rows.append(
         {
             "id": claim.get("name"),
             "project": project,
             "projectName": project_names.get(project) or project,
             "date": str(claim.get("posting_date")) if claim.get("posting_date") else None,
+            "createdAt": str(claim.get("creation")) if claim.get("creation") else None,
+            "approvedBy": approver_name,
             "status": claim.get("status"),
             "approvalStatus": claim.get("approval_status"),
             "docstatus": frappe.utils.cint(claim.get("docstatus")),
@@ -90,11 +99,10 @@ for claim in claims:
             "reimbursed": frappe.utils.flt(claim.get("total_amount_reimbursed")),
             "shift": claim.get("custom_shift"),
             "attendance": claim.get("custom_attendance"),
-            "paymentDate": str(payments_by_claim.get(claim.get("name"), {}).get("posting_date"))
-            if payments_by_claim.get(claim.get("name"), {}).get("posting_date")
-            else None,
-            "paymentReference": payments_by_claim.get(claim.get("name"), {}).get("reference_no"),
-            "paymentEntry": payments_by_claim.get(claim.get("name"), {}).get("name"),
+            "paymentDate": str(payment.get("posting_date")) if payment.get("posting_date") else None,
+            "paymentReference": payment.get("reference_no"),
+            "paymentEntry": payment.get("name"),
+            "modeOfPayment": payment.get("mode_of_payment"),
         }
     )
 

@@ -2,8 +2,10 @@ import { useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Screen } from '@/src/core/ui/Screen';
+import { MilestoneTracker } from '@/src/core/ui/MilestoneTracker';
 import { COLORS, fontFamily, spacing } from '@/src/core/theme';
 import { formatMoney } from '@/src/tenants/wayfarer/lib/format';
+import { enquiryMilestones } from '@/src/tenants/wayfarer/lib/milestones';
 import { useEnquiryDetailStore } from '@/src/tenants/wayfarer/state/enquiry-detail-store';
 import { StatusChip } from '../shared/StatusChip';
 import { DetailHero, DetailNote, DetailRow, Section, SummaryCard } from '../shared/Detail';
@@ -32,6 +34,7 @@ export function EnquiryDetailScreen() {
   }
 
   const enquiry = detail?.enquiry;
+  const progress = enquiry ? enquiryMilestones(enquiry) : null;
 
   return (
     <Screen
@@ -76,6 +79,10 @@ export function EnquiryDetailScreen() {
               {enquiry.links.length ? ` · ${enquiry.links.join(' · ')}` : ''}
             </Text>
           </SummaryCard>
+
+          {progress ? (
+            <MilestoneTracker steps={progress.steps} style={{ marginBottom: spacing.md }} />
+          ) : null}
 
           <Section title="Linked documents">
             <DetailRow label="Quotation" value={enquiry.quotation ?? '—'} />

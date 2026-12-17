@@ -47,6 +47,8 @@ rows = frappe.get_all(
         "employee_name",
         "project",
         "posting_date",
+        "creation",
+        "expense_approver",
         "status",
         "approval_status",
         "is_paid",
@@ -155,6 +157,10 @@ for row in rows:
             continue
 
     payment = payments_by_claim.get(row.get("name"), {})
+    approver_id = row.get("expense_approver")
+    approver_name = None
+    if approver_id:
+        approver_name = frappe.get_fullname(approver_id) or approver_id
     data.append(
         {
             "id": row.get("name"),
@@ -163,6 +169,8 @@ for row in rows:
             "project": project_id,
             "projectName": project_name,
             "date": str(row.get("posting_date")) if row.get("posting_date") else None,
+            "createdAt": str(row.get("creation")) if row.get("creation") else None,
+            "approvedBy": approver_name,
             "status": row.get("status"),
             "displayStatus": display_status,
             "approvalStatus": row.get("approval_status"),

@@ -66,6 +66,7 @@ else:
             expense.sanctioned_amount = frappe.utils.flt(expense.get("amount"))
 
     doc.approval_status = "Approved"
+    doc.expense_approver = frappe.session.user
     doc.submit()
 
     summary = frappe.db.get_value(

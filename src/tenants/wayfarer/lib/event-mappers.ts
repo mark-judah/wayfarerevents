@@ -107,6 +107,8 @@ export type EventClaim = {
   status: string;
   approvalStatus: string | null;
   date: string | null;
+  createdAt: string | null;
+  approvedBy: string | null;
   claimed: number;
   sanctioned: number;
   reimbursed: number;
@@ -115,6 +117,7 @@ export type EventClaim = {
   paymentDate: string | null;
   paymentReference: string | null;
   paymentEntry: string | null;
+  modeOfPayment: string | null;
   statusTone: ClaimTone;
 };
 
@@ -216,6 +219,8 @@ function mapClaim(raw: RawEventClaim): EventClaim {
     status,
     approvalStatus: nullableText(raw.approvalStatus),
     date: nullableText(raw.date),
+    createdAt: nullableText(raw.createdAt),
+    approvedBy: nullableText(raw.approvedBy),
     claimed: num(raw.claimed),
     sanctioned: num(raw.sanctioned),
     reimbursed: num(raw.reimbursed),
@@ -224,6 +229,7 @@ function mapClaim(raw: RawEventClaim): EventClaim {
     paymentDate: nullableText(raw.paymentDate),
     paymentReference: nullableText(raw.paymentReference),
     paymentEntry: nullableText(raw.paymentEntry),
+    modeOfPayment: nullableText(raw.modeOfPayment),
     statusTone: CLAIM_TONES[status.toLowerCase()] ?? 'info',
   };
 }

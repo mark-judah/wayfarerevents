@@ -513,3 +513,11 @@ enabled System Users to System Managers only. The app stores the administrator's
 cookie locally and restores it through "Return to admin" without a password. The
 Administrator role remains the server-authorised impersonator; the menu is only
 rendered when the signed-in account holds the `System Manager` role.
+
+**Milestone trackers (2026-12-17).** `getEvent`, `listAllClaims` and
+`listMyClaims` now include claim `createdAt`, `approvedBy` and payment
+`modeOfPayment` (alongside payment date/reference) so the app's vertical
+milestone tracker shows timestamps and payment details. `approveClaim` records
+the approving user in `expense_approver` for new approvals. Trackers are used
+for claims (Submitted → Approved → Awaiting payment → Paid), events (Enquiry →
+Quotation → Sales order → Event → Invoiced → Paid), enquiries, and breakages.

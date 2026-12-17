@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Screen } from '@/src/core/ui/Screen';
+import { MilestoneTracker } from '@/src/core/ui/MilestoneTracker';
 import { Button } from '@/src/core/ui/Button';
 import { showDialog } from '@/src/core/ui/DialogHost';
 import { useToast } from '@/src/core/ui/Toast';
@@ -11,6 +12,7 @@ import { formatDateLong } from '@/src/core/date';
 import { COLORS, fontFamily, spacing } from '@/src/core/theme';
 import { approveClaim } from '@/src/tenants/wayfarer/api/claims-api';
 import { formatMoney } from '@/src/tenants/wayfarer/lib/format';
+import { claimMilestones } from '@/src/tenants/wayfarer/lib/milestones';
 import { canApproveClaims, resolveRole } from '@/src/tenants/wayfarer/navigation';
 import { useEventDetailStore } from '@/src/tenants/wayfarer/state/event-detail-store';
 import { StatusChip } from '../shared/StatusChip';
@@ -84,6 +86,7 @@ export function ClaimDetailScreen() {
 
   const canApproveThis = !!claim && claim.docstatus === 0 && canApprove;
   const difference = claim ? claim.claimed - claim.sanctioned : 0;
+  const progress = claim ? claimMilestones(claim) : null;
 
   return (
     <Screen
@@ -128,6 +131,10 @@ export function ClaimDetailScreen() {
               <Metric label="Difference" value={formatMoney(difference)} />
             </View>
           </SummaryCard>
+
+          {progress ? (
+            <MilestoneTracker steps={progress.steps} style={{ marginBottom: spacing.md }} />
+          ) : null}
 
           {claim.paymentDate || claim.paymentReference ? (
             <Section title="Payment">

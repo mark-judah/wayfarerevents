@@ -9,6 +9,7 @@ import {
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/src/core/ui/Screen';
+import { MilestoneStrip } from '@/src/core/ui/MilestoneTracker';
 import { SkeletonRows } from '@/src/core/ui/SkeletonList';
 import { EmptyState } from '@/src/core/ui/EmptyState';
 import { Button } from '@/src/core/ui/Button';
@@ -16,6 +17,7 @@ import { SearchField } from '@/src/core/ui/SearchField';
 import { Spinner } from '@/src/core/ui/Spinner';
 import { COLORS, fontFamily, spacing } from '@/src/core/theme';
 import { formatCompactMoney } from '@/src/tenants/wayfarer/lib/format';
+import { enquiryMilestones } from '@/src/tenants/wayfarer/lib/milestones';
 import {
   filterEnquiries,
   type EnquirySummary,
@@ -40,6 +42,7 @@ function EnquiryRow({ enquiry }: { enquiry: EnquirySummary }) {
     enquiry.guests != null ? `${enquiry.guests} guests` : null,
     enquiry.venue,
   ].filter(Boolean);
+  const progress = enquiryMilestones(enquiry);
 
   return (
     <ListCard
@@ -53,6 +56,10 @@ function EnquiryRow({ enquiry }: { enquiry: EnquirySummary }) {
       <ListTitle>{enquiry.title}</ListTitle>
       <ListMeta>{enquiry.customer}</ListMeta>
       {facts.length ? <ListMeta>{facts.join(' · ')}</ListMeta> : null}
+
+      <View style={s.progressBox}>
+        <MilestoneStrip steps={progress.steps} caption={progress.caption} />
+      </View>
 
       <ListFooter>
         <ListStat label="Estimate" value={formatCompactMoney(enquiry.estimatedValue)} />
@@ -182,6 +189,13 @@ const s = StyleSheet.create({
   },
   list: { flex: 1 },
   listContent: { paddingHorizontal: spacing.gutter, paddingBottom: 120 },
+  progressBox: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginTop: spacing.sm,
+  },
   date: {
     fontFamily: fontFamily.mono,
     fontSize: 12,

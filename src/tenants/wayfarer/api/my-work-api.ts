@@ -55,6 +55,8 @@ export type MyClaim = {
   project: string | null;
   projectName: string | null;
   date: string | null;
+  createdAt?: string | null;
+  approvedBy?: string | null;
   status: string | null;
   approvalStatus: string | null;
   docstatus: number;
@@ -66,6 +68,7 @@ export type MyClaim = {
   paymentDate?: string | null;
   paymentReference?: string | null;
   paymentEntry?: string | null;
+  modeOfPayment?: string | null;
 };
 
 export type MyClaims = {

@@ -1,12 +1,26 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { COLORS, fontFamily, radius } from '@/src/core/theme';
+import { COLORS, fontFamily, radius, spacing } from '@/src/core/theme';
+import { MilestoneStrip } from '@/src/core/ui/MilestoneTracker';
 import { formatMoney, formatPercent } from '@/src/tenants/wayfarer/lib/format';
+import { eventMilestones } from '@/src/tenants/wayfarer/lib/milestones';
 import type { EventSummary } from '@/src/tenants/wayfarer/lib/event-mappers';
 import { StatusChip } from '../shared/StatusChip';
 
 /** Unified interactive event card: soft tonal container with a white fact strip. */
 export function EventCard({ event }: { event: EventSummary }) {
+  const progress = eventMilestones({
+    status: event.status,
+    live: event.live,
+    startDate: event.startDate,
+    endDate: event.endDate,
+    enquiry: event.enquiry,
+    salesOrder: event.salesOrder,
+    orderValue: event.orderValue,
+    invoiced: event.invoiced,
+    received: event.received,
+    balanceDue: event.balanceDue,
+  });
   const open = () => {
     router.push({ pathname: '/event/[id]', params: { id: event.id } });
   };
@@ -35,6 +49,10 @@ export function EventCard({ event }: { event: EventSummary }) {
             {event.venue ? ` · ${event.venue}` : ''}
           </Text>
         </View>
+      </View>
+
+      <View style={s.progressBox}>
+        <MilestoneStrip steps={progress.steps} caption={progress.caption} />
       </View>
 
       <View style={s.strip}>
@@ -72,6 +90,12 @@ const s = StyleSheet.create({
     lineHeight: 20,
     color: COLORS.textSecondary,
     marginTop: 2,
+  },
+  progressBox: {
+    backgroundColor: COLORS.surface,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
   strip: {
     backgroundColor: COLORS.surface,

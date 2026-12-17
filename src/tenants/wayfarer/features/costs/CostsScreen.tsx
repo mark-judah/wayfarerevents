@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Screen } from '@/src/core/ui/Screen';
+import { MilestoneStrip } from '@/src/core/ui/MilestoneTracker';
 import { Alert } from '@/src/core/ui/Card';
 import { Button } from '@/src/core/ui/Button';
 import { DateRangeFilter } from '@/src/core/ui/DateRangeFilter';
@@ -30,6 +31,7 @@ import {
   type PurchaseOrder,
 } from '@/src/tenants/wayfarer/api/costs-api';
 import { formatMoney } from '@/src/tenants/wayfarer/lib/format';
+import { breakageMilestones, claimMilestones } from '@/src/tenants/wayfarer/lib/milestones';
 import { StatusChip, type ChipTone } from '../shared/StatusChip';
 import { useAuthStore } from '@/src/core/auth/store';
 import { canApproveClaims, canPayClaims, resolveRole } from '@/src/tenants/wayfarer/navigation';
@@ -170,6 +172,7 @@ function ClaimsSection({
       ) : (
         items.map((claim) => {
           const amount = claim.sanctioned > 0 ? claim.sanctioned : claim.claimed;
+          const progress = claimMilestones(claim);
           return (
             <View key={claim.id} style={s.card}>
               <View style={s.rowTop}>
@@ -194,6 +197,9 @@ function ClaimsSection({
                   {claim.paymentReference ? ` · ref ${claim.paymentReference}` : ''}
                 </Text>
               ) : null}
+              <View style={s.progressBox}>
+                <MilestoneStrip steps={progress.steps} caption={progress.caption} />
+              </View>
               <View style={s.strip}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={s.amount}>{formatMoney(amount)}</Text>
@@ -595,7 +601,9 @@ function BreakagesSection({
           body="Team leaders record breakages; approved internal breakages are deducted from payroll."
         />
       ) : (
-        items.map((item) => (
+        items.map((item) => {
+          const progress = breakageMilestones(item);
+          return (
           <View key={item.id} style={s.card}>
             <View style={s.rowTop}>
               <Text style={s.title} numberOfLines={1}>
@@ -615,6 +623,9 @@ function BreakagesSection({
             {item.description ? (
               <Text style={s.meta} numberOfLines={2}>{item.description}</Text>
             ) : null}
+            <View style={s.progressBox}>
+              <MilestoneStrip steps={progress.steps} caption={progress.caption} />
+            </View>
             <View style={s.amountRow}>
               <Text style={s.amount}>{formatMoney(item.amount)}</Text>
               {item.deductedAmount > 0 ? (
@@ -664,7 +675,8 @@ function BreakagesSection({
               </View>
             ) : null}
           </View>
-        ))
+          );
+        })
       )}
     </>
   );
@@ -784,6 +796,12 @@ const s = StyleSheet.create({
     lineHeight: 16,
     color: COLORS.textSecondary,
     marginTop: 2,
+  },
+  progressBox: {
+    backgroundColor: COLORS.surface,
+    borderRadius: borderRadius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
   strip: {
     backgroundColor: COLORS.surface,

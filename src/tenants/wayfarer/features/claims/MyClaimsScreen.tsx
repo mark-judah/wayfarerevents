@@ -2,12 +2,14 @@ import { useCallback, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Screen } from '@/src/core/ui/Screen';
+import { MilestoneStrip } from '@/src/core/ui/MilestoneTracker';
 import { Button } from '@/src/core/ui/Button';
 import { EmptyState } from '@/src/core/ui/EmptyState';
 import { formatDateShort } from '@/src/core/date';
 import { COLORS, fontFamily, radius, spacing } from '@/src/core/theme';
 import type { MyClaim } from '@/src/tenants/wayfarer/api/my-work-api';
 import { formatMoney } from '@/src/tenants/wayfarer/lib/format';
+import { claimMilestones } from '@/src/tenants/wayfarer/lib/milestones';
 import { useMyClaimsStore } from '@/src/tenants/wayfarer/state/my-claims-store';
 import { StatusChip, type ChipTone } from '../shared/StatusChip';
 import { SettingsButton } from '../shared/HeaderIconButton';
@@ -27,6 +29,7 @@ function claimState(claim: MyClaim): { label: string; tone: ChipTone } {
 function ClaimCard({ claim }: { claim: MyClaim }) {
   const state = claimState(claim);
   const amount = claim.sanctioned > 0 ? claim.sanctioned : claim.claimed;
+  const progress = claimMilestones(claim);
 
   return (
     <View style={s.card}>
@@ -41,6 +44,10 @@ function ClaimCard({ claim }: { claim: MyClaim }) {
           </Text>
         </View>
         <StatusChip label={state.label} tone={state.tone} dot={false} />
+      </View>
+
+      <View style={s.progressBox}>
+        <MilestoneStrip steps={progress.steps} caption={progress.caption} />
       </View>
 
       <View style={s.strip}>
@@ -157,6 +164,12 @@ const s = StyleSheet.create({
     lineHeight: 20,
     color: COLORS.textSecondary,
     marginTop: 2,
+  },
+  progressBox: {
+    backgroundColor: COLORS.surface,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
   strip: {
     backgroundColor: COLORS.surface,
