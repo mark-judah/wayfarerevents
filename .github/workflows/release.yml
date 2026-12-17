@@ -1,5 +1,8 @@
 name: Release
 
+# APK signing uses the repository Actions secrets ANDROID_KEYSTORE_BASE64,
+# ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD and
+# ANDROID_KEY_SHA256 (see @upande/mobile-kit docs/setup.md).
 # Calls the shared release workflow of @upande/mobile-kit (pinned to the kit version that wrote this file).
 # Every push to the branch below is a release. The kit decides APK or OTA itself (native dependencies, the kit's
 # native modules and plugins, patches, and the folders listed under expo.extra.mobileKit.release in app.json),
