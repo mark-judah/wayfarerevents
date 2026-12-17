@@ -1,9 +1,9 @@
 {
-  "id": "27f71bad-6a2b-463e-b899-abe27bfc5a87",
-  "createdAt": "2026-12-17T19:05:56.317Z",
+  "id": "877bebd8-d86d-442c-876b-b542d6931c1e",
+  "createdAt": "2026-12-17T19:53:51.239Z",
   "runtimeVersion": "1.5",
   "launchAsset": {
-    "hash": "UYh8DVA1UaW4apWAajR1CinYqkHeOK1OwaXyyUNC2iw",
+    "hash": "S2MN5BJ7GsHj-ABjFgaRvfiCqRDZHa1XaFrfo8yGwxY",
     "key": "entry-e54676643ec67d5714901b1ef9164da9",
     "contentType": "application/javascript",
     "fileExtension": ".hbc",
@@ -464,7 +464,7 @@
     "expoClient": {
       "name": "Wayfarer Field",
       "slug": "wayfarer-field",
-      "version": "1.5.0",
+      "version": "1.5.1",
       "runtimeVersion": "1.5",
       "orientation": "portrait",
       "icon": "./assets/icon.png",
@@ -481,7 +481,7 @@
       },
       "android": {
         "package": "com.wayfarerevents.field",
-        "versionCode": 5500,
+        "versionCode": 5501,
         "adaptiveIcon": {
           "backgroundColor": "#0B0F0C",
           "foregroundImage": "./assets/adaptive-icon.png"
@@ -610,7 +610,7 @@
               "app.json (native fields)": "eede18a2599e"
             }
           },
-          "apkTag": "v1.5.0"
+          "apkTag": "v1.5.1"
         }
       },
       "updates": {
@@ -626,7 +626,7 @@
         "web"
       ]
     },
-    "appVersion": "1.5.0",
-    "publishedAt": "2026-12-17T19:05:56.346Z"
+    "appVersion": "1.5.1",
+    "publishedAt": "2026-12-17T19:53:51.256Z"
   }
 }
