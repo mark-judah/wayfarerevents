@@ -1,22 +1,32 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { Screen } from '@/src/core/ui/Screen';
 import { Alert } from '@/src/core/ui/Card';
 import { Button } from '@/src/core/ui/Button';
 import { DecisionChip } from '@/src/core/ui/DecisionChip';
+import { DateSelector } from '@/src/core/ui/DateSelector';
+import { Segmented } from '@/src/core/ui/Segmented';
 import { SkeletonRows } from '@/src/core/ui/SkeletonList';
 import { useToast } from '@/src/core/ui/Toast';
-import { formatDateLong, formatDateRange } from '@/src/core/date';
-import { borderRadius, COLORS, fontFamily, fontSize, shadow, spacing } from '@/src/core/theme';
-import type { AttendanceStatus } from '@/src/tenants/wayfarer/api/attendance-api';
+import { formatDateLong, formatDateRange, todayISO } from '@/src/core/date';
+import { borderRadius, COLORS, fontFamily, spacing } from '@/src/core/theme';
+import type { AttendanceShift, AttendanceStatus } from '@/src/tenants/wayfarer/api/attendance-api';
 import { formatDays, formatMoney } from '@/src/tenants/wayfarer/lib/format';
 import { useAttendanceStore } from '@/src/tenants/wayfarer/state/attendance-store';
 import { StatusChip } from '../shared/StatusChip';
+import { EmploymentChip, NoPhotoChip, TeamLeaderChip } from '../shared/PersonChips';
+import { PersonPhoto } from '../shared/PersonPhoto';
 
 const STATUS_OPTIONS: { value: AttendanceStatus; label: string }[] = [
   { value: 'Present', label: 'Present' },
   { value: 'Half Day', label: 'Half' },
   { value: 'Absent', label: 'Absent' },
+];
+
+const SHIFT_OPTIONS: { value: AttendanceShift; label: string }[] = [
+  { value: 'Day', label: 'Day shift' },
+  { value: 'Night', label: 'Night shift' },
 ];
 
 const STATUS_TONE = {
@@ -44,9 +54,12 @@ function SummaryCell({
 
 export function AttendanceScreen({ eventId, date }: { eventId: string; date: string }) {
   const toast = useToast();
+  const [shift, setShift] = useState<AttendanceShift>('Day');
+  const [selectedDate, setSelectedDate] = useState(date);
   const event = useAttendanceStore((s) => s.event);
   const storeEventId = useAttendanceStore((s) => s.eventId);
   const storeDate = useAttendanceStore((s) => s.date);
+  const storeShift = useAttendanceStore((s) => s.shift);
   const crew = useAttendanceStore((s) => s.crew);
   const marks = useAttendanceStore((s) => s.marks);
   const loading = useAttendanceStore((s) => s.loading);
@@ -59,12 +72,12 @@ export function AttendanceScreen({ eventId, date }: { eventId: string; date: str
   const save = useAttendanceStore((s) => s.save);
 
   useEffect(() => {
-    if (eventId) load(eventId, date);
-  }, [date, eventId, load]);
+    if (eventId) load(eventId, selectedDate, shift);
+  }, [eventId, load, selectedDate, shift]);
 
   // The store is shared between event screens; never show the previous event's
   // crew or error for a frame while the new one loads.
-  const sameTarget = storeEventId === eventId && storeDate === date;
+  const sameTarget = storeEventId === eventId && storeDate === selectedDate && storeShift === shift;
   const shownEvent = sameTarget ? event : null;
   const shownCrew = sameTarget ? crew : [];
   const shownMarks = sameTarget ? marks : {};
@@ -79,7 +92,9 @@ export function AttendanceScreen({ eventId, date }: { eventId: string; date: str
     else summary.unmarked += 1;
   }
 
-  const markableCrew = shownCrew.filter((member) => !member.conflictProject);
+  const markableCrew = shownCrew.filter(
+    (member) => !member.conflictProject && member.hasPhoto !== false,
+  );
   const allPresent =
     markableCrew.length > 0 &&
     markableCrew.every((member) => shownMarks[member.employee] === 'Present');
@@ -105,8 +120,8 @@ export function AttendanceScreen({ eventId, date }: { eventId: string; date: str
       back
       loading={!shownEvent && !shownError}
       error={!shownEvent && shownError ? shownError : null}
-      onRetry={() => load(eventId, date)}
-      onRefresh={() => load(eventId, date)}
+      onRetry={() => load(eventId, selectedDate, shift)}
+      onRefresh={() => load(eventId, selectedDate, shift)}
       footer={
         <Button
           label={dirty ? 'Save attendance' : 'No changes'}
@@ -122,8 +137,22 @@ export function AttendanceScreen({ eventId, date }: { eventId: string; date: str
         <Text style={s.eventMeta} numberOfLines={1}>
           {formatDateRange(shownEvent?.startDate, shownEvent?.endDate)}
         </Text>
-        <Text style={s.attendanceDate}>Attendance for {formatDateLong(date)}</Text>
+        <Text style={s.attendanceDate}>Attendance for {formatDateLong(selectedDate)}</Text>
       </View>
+
+      <DateSelector
+        label="Attendance date"
+        value={selectedDate}
+        onChange={setSelectedDate}
+        maxDate={todayISO()}
+        compact
+      />
+
+      <Segmented<AttendanceShift>
+        value={shift}
+        options={SHIFT_OPTIONS}
+        onChange={setShift}
+      />
 
       <View style={s.summary}>
         <SummaryCell label="Present" value={summary.present} tone={COLORS.success} />
@@ -140,19 +169,21 @@ export function AttendanceScreen({ eventId, date }: { eventId: string; date: str
       {loading && shownCrew.length === 0 ? (
         <SkeletonRows count={4} />
       ) : shownCrew.length === 0 ? (
-        <Text style={s.muted}>No crew is attached to this event.</Text>
+        <Text style={s.muted}>
+          No one is assigned to the {shift.toLowerCase()} shift on this event team.
+        </Text>
       ) : (
         <>
           <View style={s.crewToolbar}>
             <Text style={s.crewTitle}>
-              Crew ({shownCrew.length})
+              Team ({shownCrew.length})
             </Text>
             <Button
               label={allPresent ? 'All present' : 'Mark all present'}
               variant="outline"
               size="sm"
               iconLeft="checkmark-done-outline"
-              disabled={allPresent || loading}
+              disabled={allPresent || loading || markableCrew.length === 0}
               onPress={() => setAllMarks('Present')}
             />
           </View>
@@ -160,14 +191,30 @@ export function AttendanceScreen({ eventId, date }: { eventId: string; date: str
           <View style={s.crewList}>
             {shownCrew.map((member, index) => {
               const status = shownMarks[member.employee];
+              const missingPhoto = member.hasPhoto === false;
+              const metaParts = [
+                member.role,
+                member.employmentType ? `${member.employmentType}` : null,
+                member.rate != null
+                  ? `${formatDays(member.days)} / ${formatMoney(member.rate)}/day`
+                  : null,
+              ].filter(Boolean);
               return (
                 <View key={member.employee} style={[s.crewRow, index > 0 && s.divider]}>
                   <View style={s.crewHeader}>
+                    <PersonPhoto photo={member.photo} name={member.name} size={44} />
                     <View style={s.crewBody}>
                       <Text style={s.crewName} numberOfLines={1}>{member.name}</Text>
+                      <View style={s.badgeRow}>
+                        <EmploymentChip employmentType={member.employmentType} />
+                        {member.shift === 'Both' ? (
+                          <StatusChip label="Day + Night" tone="info" dot={false} />
+                        ) : null}
+                        {member.isTeamLeader ? <TeamLeaderChip /> : null}
+                        {missingPhoto ? <NoPhotoChip /> : null}
+                      </View>
                       <Text style={s.crewMeta} numberOfLines={1}>
-                        {member.role ?? 'Crew'} / {formatDays(member.days)} /{' '}
-                        {formatMoney(member.rate)}/day
+                        {metaParts.join(' / ') || member.employee}
                       </Text>
                     </View>
                     {member.conflictProject ? (
@@ -182,13 +229,32 @@ export function AttendanceScreen({ eventId, date }: { eventId: string; date: str
                       again from this event.
                     </Text>
                   ) : null}
+                  {missingPhoto ? (
+                    <View style={s.photoMissing}>
+                      <Text style={s.conflict}>
+                        Add a photo for {member.name} before marking attendance.
+                      </Text>
+                      <Button
+                        label="Add photo"
+                        size="sm"
+                        variant="outline"
+                        iconLeft="camera-outline"
+                        onPress={() =>
+                          router.push({
+                            pathname: '/crew/edit',
+                            params: { id: member.employee, event: eventId },
+                          })
+                        }
+                      />
+                    </View>
+                  ) : null}
                   <View style={s.chips}>
                     {STATUS_OPTIONS.map((option) => (
                       <DecisionChip
                         key={option.value}
                         label={option.label}
                         selected={status === option.value}
-                        disabled={!!member.conflictProject}
+                        disabled={!!member.conflictProject || missingPhoto}
                         onPress={() => setMark(member.employee, option.value)}
                       />
                     ))}
@@ -201,8 +267,9 @@ export function AttendanceScreen({ eventId, date }: { eventId: string; date: str
       )}
 
       <Text style={s.note}>
-        Attendance is saved per person per day with this event in
-        Attendance.custom_project. Changing a submitted day cancels and re-submits it.
+        Attendance is saved per person, day and shift with this event. A photo is required
+        for every person before attendance can be saved. A person assigned to Both gets a
+        Day record and a Night record. Changing a submitted day cancels and re-submits it.
       </Text>
     </Screen>
   );
@@ -210,48 +277,46 @@ export function AttendanceScreen({ eventId, date }: { eventId: string; date: str
 
 const s = StyleSheet.create({
   eventBlock: {
-    backgroundColor: COLORS.hero,
-    borderRadius: 24,
-    padding: spacing.lg,
-    marginBottom: spacing.lg,
-    ...shadow.sm,
+    paddingTop: spacing.sm,
+    marginBottom: spacing.md,
   },
   eyebrow: {
-    fontFamily: fontFamily.bold,
-    fontSize: 10,
-    lineHeight: 14,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    color: COLORS.heroAccent,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.textSecondary,
     marginBottom: 2,
   },
   eventName: {
-    fontFamily: fontFamily.extraBold,
-    fontSize: 24,
-    lineHeight: 28,
-    color: COLORS.heroText,
+    fontFamily: fontFamily.bold,
+    fontSize: 20,
+    lineHeight: 26,
+    letterSpacing: -0.2,
+    color: COLORS.ink,
   },
   eventMeta: {
     fontFamily: fontFamily.regular,
-    fontSize: 12,
-    color: COLORS.heroMuted,
-    marginTop: 2,
+    fontSize: 14,
+    lineHeight: 20,
+    color: COLORS.textSecondary,
+    marginTop: spacing.xs,
   },
   attendanceDate: {
-    fontFamily: fontFamily.semiBold,
-    fontSize: 11,
-    color: COLORS.heroAccent,
+    fontFamily: fontFamily.mono,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.textSecondary,
     marginTop: spacing.sm,
   },
+  shiftTools: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: -spacing.xs, marginBottom: spacing.md },
   summary: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.surface,
-    borderRadius: 24,
+    backgroundColor: COLORS.surfaceVariant,
+    borderRadius: borderRadius.xl,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,
-    marginBottom: spacing.lg,
-    ...shadow.sm,
+    marginBottom: spacing.md,
   },
   summaryCell: { flex: 1, alignItems: 'center' },
   summaryDivider: {
@@ -260,18 +325,17 @@ const s = StyleSheet.create({
     backgroundColor: COLORS.divider,
   },
   summaryLabel: {
-    fontFamily: fontFamily.bold,
-    fontSize: 10,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    fontFamily: fontFamily.regular,
+    fontSize: 12,
+    lineHeight: 16,
     color: COLORS.textSecondary,
     marginTop: 1,
   },
   summaryValue: {
-    fontFamily: fontFamily.extraBold,
-    fontSize: 22,
-    lineHeight: 27,
-    color: COLORS.text,
+    fontFamily: fontFamily.monoBold,
+    fontSize: 20,
+    lineHeight: 26,
+    color: COLORS.ink,
   },
   crewToolbar: {
     flexDirection: 'row',
@@ -281,45 +345,48 @@ const s = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   crewTitle: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 12,
+    lineHeight: 16,
     color: COLORS.textSecondary,
   },
   crewList: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.soft,
     borderRadius: borderRadius.xl,
-    paddingHorizontal: 16,
-    marginBottom: spacing.sm,
-    ...shadow.sm,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.md,
   },
   crewRow: { paddingVertical: spacing.md },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: COLORS.divider },
   crewHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   crewBody: { flex: 1 },
-  crewName: { fontFamily: fontFamily.semiBold, fontSize: 14, color: COLORS.text },
+  crewName: { fontFamily: fontFamily.bold, fontSize: 16, lineHeight: 22, color: COLORS.ink },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4, marginBottom: 2 },
+  photoMissing: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
   crewMeta: {
     fontFamily: fontFamily.regular,
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 16,
     color: COLORS.textSecondary,
-    marginTop: 1,
+    marginTop: 2,
   },
   chips: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
   conflict: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
+    fontSize: 12,
     color: COLORS.warn,
     lineHeight: 16,
     marginTop: spacing.xs,
   },
   muted: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
+    fontSize: 14,
     color: COLORS.textSecondary,
     paddingVertical: spacing.md,
   },
   note: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
+    fontSize: 12,
     color: COLORS.textSecondary,
     lineHeight: 17,
     marginTop: spacing.lg,

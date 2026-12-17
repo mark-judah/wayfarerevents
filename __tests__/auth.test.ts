@@ -1,4 +1,10 @@
-import { extractSidCookie, loginError, parseRoles, parseFullName } from '@/src/core/auth/helpers';
+import {
+  extractSidCookie,
+  extractSidPair,
+  loginError,
+  parseRoles,
+  parseFullName,
+} from '@/src/core/auth/helpers';
 
 describe('extractSidCookie', () => {
   it('keeps the whole Set-Cookie line when it carries sid', () => {
@@ -15,6 +21,25 @@ describe('extractSidCookie', () => {
     expect(extractSidCookie('preferred_language=en; Path=/')).toBeNull();
     expect(extractSidCookie(undefined)).toBeNull();
     expect(extractSidCookie([])).toBeNull();
+  });
+});
+
+describe('extractSidPair', () => {
+  it('keeps only the sid name/value pair for impersonation cookies', () => {
+    const header =
+      'sid=abc123; Expires=Wed, 02 Dec 2026 10:00:00 GMT; Path=/; HttpOnly; SameSite=Lax';
+    expect(extractSidPair(header)).toBe('sid=abc123');
+  });
+
+  it('finds sid among several cookies in one joined header', () => {
+    const header = 'sid=xyz987; Path=/; full_name=Amani; Path=/; user_id=42; Path=/';
+    expect(extractSidPair(header)).toBe('sid=xyz987');
+  });
+
+  it('returns null when there is no sid cookie', () => {
+    expect(extractSidPair('full_name=Amani; Path=/')).toBeNull();
+    expect(extractSidPair(undefined)).toBeNull();
+    expect(extractSidPair([])).toBeNull();
   });
 });
 
@@ -46,7 +71,7 @@ describe('parseFullName', () => {
 
 describe('loginError', () => {
   it('turns 401 into a friendly credential message', () => {
-    expect(loginError(401, {})).toBe('Email or password is incorrect.');
+    expect(loginError(401, {})).toBe('Phone/email or password is incorrect.');
   });
 
   it('uses a server message when there is one', () => {

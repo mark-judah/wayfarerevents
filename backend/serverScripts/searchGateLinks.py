@@ -3,6 +3,10 @@ ALLOWED_ROLES = (
     "System Manager",
     "Director",
     "Wayfarer Director",
+    "Projects Manager",
+    "Projects User",
+    "Project Manager",
+    "Wayfarer Project Manager",
     "Security",
     "Wayfarer Security",
     "Guard",
@@ -58,7 +62,7 @@ if doctype == "Supplier":
     fields = ["name", "supplier_name", "supplier_group"]
     search_fields = ["supplier_name", "name"]
 elif doctype == "Employee":
-    fields = ["name", "employee_name", "employment_type", "designation", "cell_number"]
+    fields = ["name", "employee_name", "employment_type", "designation", "cell_number", "image", "custom_id_number"]
     search_fields = ["employee_name", "name", "cell_number"]
 elif doctype == "Purchase Order":
     fields = ["name", "supplier", "transaction_date"]
@@ -123,7 +127,12 @@ for row in rows:
         detail = " ".join(
             [part for part in [row.get("make"), row.get("model")] if part]
         )
-    options.append({"id": name, "label": label, "detail": detail})
+    option = {"id": name, "label": label, "detail": detail}
+    if doctype == "Employee":
+        option["photo"] = row.get("image") or None
+        option["idNumber"] = row.get("custom_id_number") or None
+        option["employmentType"] = row.get("employment_type") or None
+    options.append(option)
 
 frappe.flags.result = {
     "ok": True,

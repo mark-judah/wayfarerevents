@@ -49,7 +49,7 @@ export function Skeleton({
           width,
           height,
           borderRadius: radius,
-          backgroundColor: dark ? 'rgba(255, 255, 255, 0.11)' : '#E9EEE1',
+          backgroundColor: dark ? 'rgba(255, 255, 255, 0.11)' : '#EAEFE7',
           overflow: 'hidden',
         },
         style,

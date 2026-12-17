@@ -1,14 +1,7 @@
 import React from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, borderRadius, fontFamily, shadow, spacing } from '@/src/core/theme';
+import { COLORS, fontFamily, radius } from '@/src/core/theme';
 
 type Props = {
   label: string;
@@ -16,13 +9,15 @@ type Props = {
   color?: string;
   disabled?: boolean;
   loading?: boolean;
-  variant?: 'primary' | 'outline' | 'ghost' | 'gold';
+  variant?: 'primary' | 'outline' | 'ghost' | 'gold' | 'ink';
   iconLeft?: keyof typeof Ionicons.glyphMap;
-  style?: ViewStyle;
+  style?: object;
   size?: 'md' | 'sm';
+  fullWidth?: boolean;
   singleLine?: boolean;
 };
 
+/** Ink & Spring pill button. */
 export function Button({
   label,
   onPress,
@@ -33,21 +28,36 @@ export function Button({
   iconLeft,
   style,
   size = 'md',
-  singleLine,
+  fullWidth = false,
 }: Props) {
   const sm = size === 'sm';
   const isDisabled = !!disabled || !!loading;
+  const danger = color === COLORS.danger || color === COLORS.error;
   const isOutline = variant === 'outline';
   const isGhost = variant === 'ghost';
   const isGold = variant === 'gold';
-  const base = color ?? (isGold ? COLORS.secondary : COLORS.hero);
-  const fg = isOutline
-    ? (color ?? COLORS.text)
+  const isInk = variant === 'ink';
+  const bg = isOutline
+    ? COLORS.surface
     : isGhost
-      ? (color ?? COLORS.primary)
+      ? 'transparent'
+      : isInk
+        ? COLORS.ink
+        : isGold
+        ? COLORS.warnContainer
+        : danger
+          ? COLORS.error
+          : COLORS.forest;
+  const fg = isOutline
+    ? (danger ? COLORS.error : COLORS.text)
+    : isGhost
+      ? (danger ? COLORS.error : COLORS.forest)
+      : isInk
+        ? COLORS.onPrimary
       : isGold
-        ? COLORS.onSecondary
+        ? COLORS.warn
         : COLORS.onPrimary;
+  const minHeight = sm ? 44 : 48;
 
   return (
     <Pressable
@@ -55,21 +65,18 @@ export function Button({
       disabled={isDisabled}
       accessibilityRole="button"
       accessibilityState={{ disabled: isDisabled }}
-      android_ripple={{
-        color: isOutline || isGhost ? COLORS.primaryContainer : 'rgba(255, 255, 255, 0.22)',
-        borderless: false,
-      }}
       style={({ pressed }) => [
         s.btn,
-        sm ? s.btnSm : null,
-        isOutline ? s.outline : null,
-        isGhost ? s.ghost : null,
-        isGold ? s.gold : null,
-        !isOutline && !isGhost && !sm ? s.lift : null,
         {
-          backgroundColor: isOutline ? COLORS.surface : isGhost ? 'transparent' : base,
-          borderColor: isOutline ? (color ?? COLORS.border) : 'transparent',
-          opacity: isDisabled ? 0.4 : pressed ? 0.92 : 1,
+          minHeight,
+          paddingHorizontal: sm ? 14 : 20,
+          backgroundColor: bg,
+          borderColor: isOutline ? (danger ? COLORS.error : COLORS.border) : 'transparent',
+          borderWidth: isOutline ? 1 : 0,
+          alignSelf: fullWidth ? 'stretch' : undefined,
+          width: fullWidth ? '100%' : undefined,
+          opacity: isDisabled ? 0.36 : pressed ? 0.85 : 1,
+          transform: [{ scale: pressed && !isDisabled ? 0.97 : 1 }],
         },
         style,
       ]}
@@ -77,17 +84,17 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={fg} />
       ) : (
-        <View style={s.inner}>
-          {iconLeft ? <Ionicons name={iconLeft} size={sm ? 18 : 22} color={fg} /> : null}
+        <View style={[s.inner, { gap: sm ? 6 : 8 }]}>
+          {iconLeft ? <Ionicons name={iconLeft} size={sm ? 16 : 18} color={fg} /> : null}
           <Text
-            style={[
-              s.label,
-              sm ? s.labelSm : isOutline ? s.labelOutline : isGhost ? s.labelGhost : null,
-              { color: fg },
-            ]}
-            numberOfLines={singleLine || sm ? 1 : undefined}
-            adjustsFontSizeToFit={singleLine || sm}
-            minimumFontScale={0.75}
+            numberOfLines={1}
+            style={{
+              fontFamily: fontFamily.bold,
+              fontSize: sm ? 12 : 14,
+              lineHeight: sm ? 16 : 20,
+              color: fg,
+              flexShrink: 1,
+            }}
           >
             {label}
           </Text>
@@ -99,35 +106,9 @@ export function Button({
 
 const s = StyleSheet.create({
   btn: {
-    borderRadius: borderRadius.full,
-    borderWidth: 1,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    minHeight: 54,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
-  btnSm: {
-    borderRadius: borderRadius.full,
-    paddingVertical: 8,
-    paddingHorizontal: spacing.md,
-    minHeight: 38,
-    height: 38,
-  },
-  lift: shadow.sm,
-  outline: { backgroundColor: COLORS.surface },
-  ghost: { minHeight: 38, borderWidth: 0, paddingHorizontal: spacing.sm },
-  gold: { borderWidth: 0 },
-  inner: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, maxWidth: '100%' },
-  label: {
-    fontFamily: fontFamily.bold,
-    fontSize: 14,
-    lineHeight: 19,
-    flexShrink: 1,
-    textAlign: 'center',
-  },
-  labelSm: { fontFamily: fontFamily.bold, fontSize: 12, lineHeight: 16 },
-  labelOutline: { fontFamily: fontFamily.bold, fontSize: 13, lineHeight: 18 },
-  labelGhost: { fontFamily: fontFamily.bold, fontSize: 12, lineHeight: 16 },
+  inner: { flexDirection: 'row', alignItems: 'center', maxWidth: '100%' },
 });

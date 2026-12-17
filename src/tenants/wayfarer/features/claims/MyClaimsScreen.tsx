@@ -1,17 +1,16 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Screen } from '@/src/core/ui/Screen';
-import { Card } from '@/src/core/ui/Card';
 import { Button } from '@/src/core/ui/Button';
 import { EmptyState } from '@/src/core/ui/EmptyState';
-import { FAB } from '@/src/core/ui/FAB';
 import { formatDateShort } from '@/src/core/date';
-import { COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
+import { COLORS, fontFamily, radius, spacing } from '@/src/core/theme';
 import type { MyClaim } from '@/src/tenants/wayfarer/api/my-work-api';
 import { formatMoney } from '@/src/tenants/wayfarer/lib/format';
 import { useMyClaimsStore } from '@/src/tenants/wayfarer/state/my-claims-store';
 import { StatusChip, type ChipTone } from '../shared/StatusChip';
+import { SettingsButton } from '../shared/HeaderIconButton';
 
 function claimState(claim: MyClaim): { label: string; tone: ChipTone } {
   if (claim.docstatus === 2) return { label: 'Cancelled', tone: 'cancelled' };
@@ -19,43 +18,44 @@ function claimState(claim: MyClaim): { label: string; tone: ChipTone } {
     return { label: 'Rejected', tone: 'danger' };
   }
   if (claim.docstatus === 1) {
-    return { label: claim.status === 'Paid' ? 'Paid' : 'Approved', tone: 'success' };
+    if (claim.status === 'Paid') return { label: 'Paid', tone: 'success' };
+    return { label: 'Awaiting payment', tone: 'warn' };
   }
   return { label: 'Pending', tone: 'warn' };
 }
 
 function ClaimCard({ claim }: { claim: MyClaim }) {
   const state = claimState(claim);
+  const amount = claim.sanctioned > 0 ? claim.sanctioned : claim.claimed;
 
   return (
-    <Card>
+    <View style={s.card}>
       <View style={s.topRow}>
-        <StatusChip label={state.label} tone={state.tone} />
-        <Text style={s.date}>{formatDateShort(claim.date)}</Text>
-      </View>
-      <Text style={s.projectLabel}>Project</Text>
-      <Text style={s.project} numberOfLines={2}>
-        {claim.projectName ?? 'No project linked'}
-      </Text>
-      <View style={s.amountRow}>
-        <View>
-          <Text style={s.amountLabel}>Claimed</Text>
-          <Text style={s.amount}>{formatMoney(claim.claimed)}</Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={s.title} numberOfLines={1}>
+            {claim.projectName ?? 'No project linked'}
+          </Text>
+          <Text style={s.meta} numberOfLines={1}>
+            {claim.date ? formatDateShort(claim.date) : 'No date'}
+            {claim.shift ? ` · ${claim.shift} shift` : ''}
+          </Text>
         </View>
-        {claim.sanctioned > 0 ? (
-          <View style={s.sanctioned}>
-            <Text style={s.amountLabel}>Sanctioned</Text>
-            <Text style={s.sanctionedValue}>{formatMoney(claim.sanctioned)}</Text>
-          </View>
-        ) : null}
+        <StatusChip label={state.label} tone={state.tone} dot={false} />
       </View>
-      <View style={s.footer}>
-        <Text style={s.id}>{claim.id}</Text>
-        {claim.reimbursed > 0 ? (
-          <Text style={s.reimbursed}>{formatMoney(claim.reimbursed)} reimbursed</Text>
-        ) : null}
+
+      <View style={s.strip}>
+        <Text style={s.stripLeft} numberOfLines={1}>
+          {claim.status === 'Paid' && claim.paymentDate
+            ? `${formatDateShort(claim.paymentDate)}${claim.paymentReference ? ` · ${claim.paymentReference}` : ''}`
+            : claim.sanctioned > 0
+              ? `Claimed ${formatMoney(claim.claimed)}`
+              : claim.id}
+        </Text>
+        <Text style={[s.stripValue, claim.status === 'Paid' ? { color: COLORS.forest } : null]}>
+          {formatMoney(amount)}
+        </Text>
       </View>
-    </Card>
+    </View>
   );
 }
 
@@ -72,14 +72,32 @@ export function MyClaimsScreen() {
     }, [load]),
   );
 
+  const awaiting = useMemo(() => {
+    const rows = (data?.claims ?? []).filter((claim) => claimState(claim).label === 'Awaiting payment');
+    return {
+      count: rows.length,
+      amount: rows.reduce((sum, claim) => sum + (claim.sanctioned > 0 ? claim.sanctioned : claim.claimed), 0),
+    };
+  }, [data]);
+
   return (
     <Screen
-      title="Claims"
-      fab={
-        <FAB
-          label="New expense claim"
-          onPress={() => router.push('/claim/new')}
-        />
+      title="My claims"
+      subtitle={
+        awaiting.count > 0
+          ? `${awaiting.count} awaiting payment · ${formatMoney(awaiting.amount)}`
+          : `${data?.claims.length ?? 0} claims filed`
+      }
+      headerRight={
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <SettingsButton />
+          <Button
+            label="New claim"
+            iconLeft="add"
+            size="sm"
+            onPress={() => router.push('/claim/new')}
+          />
+        </View>
       }
       loading={loading && !data}
       error={!data ? error : null}
@@ -88,30 +106,18 @@ export function MyClaimsScreen() {
     >
       {data ? (
         <>
-          <Text style={s.lead}>
-            Claims you have filed against your events. Draft claims go to the Director
-            for approval.
-          </Text>
           {error ? <Text style={s.inlineError}>{error}</Text> : null}
           {data.claims.length === 0 ? (
-            <>
-              <EmptyState
-                icon="document-text-outline"
-                title="No expense claims"
-                body="File a claim for transport, meals or other costs on an event you are assigned to."
-              />
-              <Button
-                label="New claim"
-                iconLeft="add"
-                onPress={() => router.push('/claim/new')}
-                style={s.emptyAction}
-              />
-            </>
+            <EmptyState
+              icon="document-text-outline"
+              title="No expense claims"
+              body="File a claim for transport, meals or other costs on an event you are assigned to."
+            />
           ) : (
             data.claims.map((claim) => <ClaimCard key={claim.id} claim={claim} />)
           )}
           <Text style={s.note}>
-            Payment stays in ERPNext after approval. This list shows your own claims only.
+            Approved claims wait for payment. Once the Project Manager pays, the claim shows Paid with the payment date and reference. This list shows your own claims only.
           </Text>
         </>
       ) : null}
@@ -120,78 +126,66 @@ export function MyClaimsScreen() {
 }
 
 const s = StyleSheet.create({
-  lead: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
-    color: COLORS.textSecondary,
-    lineHeight: 20,
-    marginBottom: spacing.lg,
-  },
   inlineError: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
+    fontSize: 12,
     color: COLORS.danger,
     marginBottom: spacing.md,
   },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  date: { fontFamily: fontFamily.regular, fontSize: 12, color: COLORS.textSecondary },
-  projectLabel: {
-    fontFamily: fontFamily.bold,
-    fontSize: 10,
-    letterSpacing: 0.7,
-    textTransform: 'uppercase',
-    color: COLORS.textSecondary,
-    marginTop: spacing.sm,
+  card: {
+    backgroundColor: COLORS.soft,
+    borderRadius: radius.xl,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    gap: spacing.sm,
   },
-  project: {
-    fontFamily: fontFamily.extraBold,
-    fontSize: 18,
-    lineHeight: 24,
-    color: COLORS.text,
-    marginTop: 1,
-  },
-  amountRow: {
+  topRow: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
-    gap: spacing.md,
-    marginTop: spacing.md,
+    gap: spacing.sm,
   },
-  amountLabel: {
+  title: {
+    fontFamily: fontFamily.bold,
+    fontSize: 16,
+    lineHeight: 22,
+    color: COLORS.ink,
+  },
+  meta: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
+    fontSize: 14,
+    lineHeight: 20,
     color: COLORS.textSecondary,
+    marginTop: 2,
   },
-  amount: {
-    fontFamily: fontFamily.extraBold,
-    fontSize: 24,
-    lineHeight: 30,
-    color: COLORS.text,
-  },
-  sanctioned: { alignItems: 'flex-end' },
-  sanctionedValue: { fontFamily: fontFamily.extraBold, fontSize: 16, color: COLORS.text },
-  footer: {
+  strip: {
+    backgroundColor: COLORS.surface,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: COLORS.divider,
-    paddingTop: spacing.sm,
-    marginTop: spacing.md,
   },
-  id: { fontFamily: fontFamily.regular, fontSize: fontSize.xs, color: COLORS.textSecondary },
-  reimbursed: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
+  stripLeft: {
+    flex: 1,
+    fontFamily: fontFamily.mono,
+    fontSize: 12,
+    lineHeight: 16,
     color: COLORS.textSecondary,
   },
-  emptyAction: { marginTop: spacing.lg, marginBottom: spacing.lg },
+  stripValue: {
+    fontFamily: fontFamily.monoBold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: COLORS.ink,
+  },
   note: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
-    color: COLORS.textSecondary,
-    lineHeight: 17,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.textMuted,
     marginTop: spacing.sm,
   },
 });

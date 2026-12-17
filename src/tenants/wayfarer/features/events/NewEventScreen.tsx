@@ -230,7 +230,7 @@ export function NewEventScreen() {
 
       <Text style={s.note}>
         The event is created with Open status and linked back to the selected
-        enquiry. Crew and claims can be added afterwards.
+        enquiry. Team and claims can be added afterwards.
       </Text>
     </Screen>
   );

@@ -1,4 +1,5 @@
 import { dateOnly, formatDateLong, formatDateRange } from '@/src/core/date';
+import { employmentTypeLabel } from './people-rules';
 import type {
   RawAttendanceSummary,
   RawCasualAttendanceRow,
@@ -50,6 +51,10 @@ export type CasualSummary = {
   location: string | null;
   nextOfKin: string | null;
   nextOfKinPhone: string | null;
+  employmentType: string;
+  photo: string | null;
+  hasAccount: boolean;
+  isTeamLeader: boolean;
   hasEvent: boolean;
   eventCount: number;
   currentEvent: CasualEvent | null;
@@ -72,6 +77,10 @@ export type CasualEmployee = {
   nextOfKinPhone: string | null;
   dateOfJoining: string | null;
   dateOfJoiningLabel: string;
+  employmentType: string;
+  photo: string | null;
+  hasAccount: boolean;
+  isTeamLeader: boolean;
 };
 
 export type CasualAttendanceRow = {
@@ -160,7 +169,7 @@ function mapEvent(raw: RawCasualEvent | null | undefined): CasualEvent | null {
     endDate: dateOnly(raw.endDate),
     dateRange: formatDateRange(raw.startDate, raw.endDate),
     venue: nullableText(raw.venue),
-    role: text(raw.role, 'Crew'),
+    role: text(raw.role, 'Team member'),
     days: num(raw.days),
     rate: num(raw.rate),
     amount: num(raw.amount),
@@ -184,6 +193,10 @@ export function mapCasualSummary(raw: RawCasualListItem): CasualSummary {
     location: nullableText(raw.location),
     nextOfKin: nullableText(raw.nextOfKin),
     nextOfKinPhone: nullableText(raw.nextOfKinPhone),
+    employmentType: employmentTypeLabel(raw.employmentType),
+    photo: nullableText(raw.photo),
+    hasAccount: raw.hasAccount === true,
+    isTeamLeader: raw.isTeamLeader === true,
     hasEvent: raw.hasEvent === true,
     eventCount: num(raw.eventCount),
     currentEvent: mapEvent(raw.event),
@@ -226,6 +239,10 @@ export function mapCasualDetail(raw: RawCasualDetail): CasualDetail {
       nextOfKinPhone: nullableText(employee.nextOfKinPhone),
       dateOfJoining: joined,
       dateOfJoiningLabel: joined ? formatDateLong(joined) : '—',
+      employmentType: employmentTypeLabel(employee.employmentType),
+      photo: nullableText(employee.photo),
+      hasAccount: employee.hasAccount === true,
+      isTeamLeader: employee.isTeamLeader === true,
     },
     eventCount: num(raw.eventCount),
     assignments: Array.isArray(raw.assignments)
@@ -247,6 +264,9 @@ export function filterCasuals(items: CasualSummary[], query: string): CasualSumm
       item.designation ?? '',
       item.idNumber ?? '',
       item.location ?? '',
+      item.phone ?? '',
+      item.employmentType,
+      item.isTeamLeader ? 'team leader' : '',
       item.currentEvent?.name ?? '',
     ].some((value) => value.toLowerCase().includes(needle)),
   );

@@ -1,13 +1,14 @@
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/src/core/ui/Screen';
 import { DateSelector } from '@/src/core/ui/DateSelector';
+import { Button } from '@/src/core/ui/Button';
 import { EmptyState } from '@/src/core/ui/EmptyState';
 import { SkeletonRows } from '@/src/core/ui/SkeletonList';
 import { formatDateRange, todayISO } from '@/src/core/date';
-import { borderRadius, COLORS, fontFamily, fontSize, shadow, spacing } from '@/src/core/theme';
+import { borderRadius, COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
 import type { AttendanceOverviewItem } from '@/src/tenants/wayfarer/api/attendance-api';
 import { useAttendanceOverviewStore } from '@/src/tenants/wayfarer/state/attendance-overview-store';
 import { StatusChip } from '../shared/StatusChip';
@@ -58,7 +59,7 @@ function EventRow({
           <Text style={s.eventMeta} numberOfLines={1}>
             {formatDateRange(item.event.startDate, item.event.endDate)}
             {' / '}
-            {item.crewCount} {item.crewCount === 1 ? 'crew member' : 'crew members'}
+            {item.crewCount} {item.crewCount === 1 ? 'team member' : 'team members'}
           </Text>
         </View>
         <StatusChip label={statusLabel} tone={tone} />
@@ -78,7 +79,7 @@ function EventRow({
   );
 }
 
-export function AttendanceOverviewScreen() {
+export function AttendanceOverviewScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const date = useAttendanceOverviewStore((s) => s.date);
   const items = useAttendanceOverviewStore((s) => s.items);
   const summary = useAttendanceOverviewStore((s) => s.summary);
@@ -88,6 +89,7 @@ export function AttendanceOverviewScreen() {
   const refresh = useAttendanceOverviewStore((s) => s.refresh);
 
   const [selectedDate, setSelectedDate] = useState(todayISO());
+  const [refreshing, setRefreshing] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -97,29 +99,43 @@ export function AttendanceOverviewScreen() {
 
   const showLoading = loading && items.length === 0;
 
-  return (
-    <Screen
-      title="Attendance"
-      back
-      onRefresh={refresh}
-      error={error && items.length === 0 ? error : null}
-      onRetry={() => load(selectedDate)}
-    >
+  const body = (
+    <>
       <DateSelector
         label="Attendance date"
         value={selectedDate}
         onChange={setSelectedDate}
         maxDate={todayISO()}
+        compact
       />
 
-      <View style={s.summary}>
-        <Count label="Present" value={summary.present} tone={COLORS.success} />
-        <View style={s.countDivider} />
-        <Count label="Half day" value={summary.half} tone={COLORS.warn} />
-        <View style={s.countDivider} />
-        <Count label="Absent" value={summary.absent} tone={COLORS.danger} />
-        <View style={s.countDivider} />
-        <Count label="Unmarked" value={summary.unmarked} tone={COLORS.textSecondary} />
+      <View style={s.hero}>
+        <Text style={s.heroLabel}>
+          Present today across {items.length} {items.length === 1 ? 'site' : 'sites'}
+        </Text>
+        <Text style={s.heroValue}>
+          {summary.present} / {summary.present + summary.half + summary.absent + summary.unmarked}
+        </Text>
+        <Text style={s.heroSub}>
+          {summary.unmarked > 0
+            ? `${summary.unmarked} crew still unmarked · Tap a site to mark`
+            : 'Every crew member is marked'}
+        </Text>
+        <View style={s.heroMetaRow}>
+          <Text style={s.heroMeta}>Half {summary.half}</Text>
+          <Text style={s.heroMeta}>Absent {summary.absent}</Text>
+          <Text style={s.heroMeta}>Unmarked {summary.unmarked}</Text>
+        </View>
+      </View>
+
+      <View style={s.linksRow}>
+        <Button
+          label="Breakdown"
+          iconLeft="bar-chart-outline"
+          size="sm"
+          variant="outline"
+          onPress={() => router.push('/attendance/breakdown')}
+        />
       </View>
 
       {error && items.length > 0 ? <Text style={s.inlineError}>{error}</Text> : null}
@@ -137,7 +153,7 @@ export function AttendanceOverviewScreen() {
         <EmptyState
           icon="calendar-clear-outline"
           title="No events on this date"
-          body="Pick another date, or add crew to an event that is running that day."
+          body="Pick another date, or add people to an event that is running that day."
         />
       ) : (
         items.map((item) => (
@@ -146,34 +162,90 @@ export function AttendanceOverviewScreen() {
       )}
 
       <Text style={s.note}>
-        Counts cover everyone on each event&apos;s crew. Tap an event to mark its
-        crew, or mark everyone present in one action.
+        Counts cover everyone on each event&apos;s team. Tap an event to mark its
+        team, or mark everyone present in one action.
       </Text>
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: spacing.gutter, paddingBottom: 120 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={async () => {
+              setRefreshing(true);
+              try {
+                await refresh();
+              } finally {
+                setRefreshing(false);
+              }
+            }}
+            tintColor={COLORS.primary}
+            colors={[COLORS.primary]}
+          />
+        }
+        showsVerticalScrollIndicator={false}
+      >
+        {error && items.length === 0 ? (
+          <View style={{ paddingTop: 12, alignItems: 'flex-start', gap: 8 }}>
+            <Text style={s.inlineError}>{error}</Text>
+            <Button label="Retry" size="sm" onPress={() => void load(selectedDate)} />
+          </View>
+        ) : (
+          body
+        )}
+      </ScrollView>
+    );
+  }
+
+  return (
+    <Screen
+      title="Attendance"
+      back
+      onRefresh={refresh}
+      error={error && items.length === 0 ? error : null}
+      onRetry={() => load(selectedDate)}
+    >
+      {body}
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  summary: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.surface,
+  linksRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
+  hero: {
+    backgroundColor: COLORS.ink,
     borderRadius: borderRadius.xl,
-    paddingVertical: 16,
-    paddingHorizontal: spacing.sm,
-    marginBottom: spacing.lg,
-    ...shadow.sm,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
   },
+  heroLabel: { fontFamily: fontFamily.semiBold, fontSize: 12, lineHeight: 16, color: COLORS.heroMuted },
+  heroValue: {
+    fontFamily: fontFamily.monoBold,
+    fontSize: 30,
+    lineHeight: 36,
+    letterSpacing: -0.5,
+    color: COLORS.heroText,
+    marginTop: 4,
+  },
+  heroSub: { fontFamily: fontFamily.semiBold, fontSize: 12, lineHeight: 16, color: COLORS.spring, marginTop: 4 },
+  heroMetaRow: { flexDirection: 'row', gap: 12, marginTop: 12 },
+  heroMeta: { fontFamily: fontFamily.mono, fontSize: 12, lineHeight: 16, color: COLORS.heroMuted },
   count: { flex: 1, alignItems: 'center' },
   countValue: {
-    fontFamily: fontFamily.extraBold,
-    fontSize: 20,
-    color: COLORS.text,
-    lineHeight: 25,
+    fontFamily: fontFamily.monoBold,
+    fontSize: 16,
+    lineHeight: 22,
+    color: COLORS.ink,
   },
   countLabel: {
-    fontFamily: fontFamily.semiBold,
-    fontSize: 10,
+    fontFamily: fontFamily.regular,
+    fontSize: 12,
+    lineHeight: 16,
     color: COLORS.textSecondary,
     marginTop: 1,
   },
@@ -189,10 +261,10 @@ const s = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   sectionTitle: {
-    fontFamily: fontFamily.extraBold,
-    fontSize: 18,
-    letterSpacing: -0.2,
-    color: COLORS.text,
+    fontFamily: fontFamily.bold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: COLORS.ink,
   },
   sectionMeta: {
     fontFamily: fontFamily.medium,
@@ -200,11 +272,10 @@ const s = StyleSheet.create({
     color: COLORS.textMuted,
   },
   eventRow: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.soft,
     borderRadius: borderRadius.xl,
-    padding: 18,
-    marginBottom: 10,
-    ...shadow.sm,
+    padding: spacing.md,
+    marginBottom: spacing.md,
   },
   eventTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   eventBody: { flex: 1 },
@@ -217,14 +288,15 @@ const s = StyleSheet.create({
   },
   eventName: {
     flex: 1,
-    fontFamily: fontFamily.extraBold,
-    fontSize: 17,
+    fontFamily: fontFamily.bold,
+    fontSize: 16,
     lineHeight: 22,
-    color: COLORS.text,
+    color: COLORS.ink,
   },
   eventMeta: {
     fontFamily: fontFamily.regular,
-    fontSize: 11,
+    fontSize: 14,
+    lineHeight: 20,
     color: COLORS.textSecondary,
     marginTop: 2,
   },

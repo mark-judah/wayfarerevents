@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { requireApiUrl } from '@/src/core/config';
 import { api } from '@/src/core/api/client';
+import { storage, StorageKeys } from '@/src/core/storage';
 import { recordNetwork } from '@/src/core/debug/debugLogStore';
 import { callScript } from '@/src/core/api/script-result';
 import { attachStartTime, elapsed, logError, logRequest, logResponse, type LoggableConfig } from '@/src/core/api/log';
@@ -65,10 +66,59 @@ export async function loginRequest(email: string, password: string): Promise<Log
   }
 }
 
+
+export type ImpersonationUser = {
+  id: string;
+  fullName: string;
+  email: string;
+  isCurrent: boolean;
+};
+
+/** Enabled System Users available for the impersonation menu. */
+export async function listImpersonationUsers(query?: string): Promise<ImpersonationUser[]> {
+  const { data } = await callScript<ImpersonationUser[]>({
+    method: 'GET',
+    url: '/api/method/listImpersonationUsers',
+    params: query && query.trim() ? { q: query.trim() } : {},
+  });
+  return Array.isArray(data) ? data : [];
+}
+
+/** Sign in as another user through Frappe's built-in impersonation endpoint.
+ *  The response carries a fresh session cookie for that user; the caller saves
+ *  the current administrator cookie first so it can return later. */
+export async function impersonateRequest(
+  user: string,
+  reason: string,
+): Promise<LoginRawResponse> {
+  const baseUrl = requireApiUrl();
+  const cookie = await storage.get(StorageKeys.cookie);
+  if (!cookie) return { status: 401, body: { message: 'Not signed in.' }, setCookie: null };
+  try {
+    const res = await axios.post(
+      `${baseUrl}/api/method/frappe.core.doctype.user.user.impersonate`,
+      { user, reason },
+      {
+        headers: { 'Content-Type': 'application/json', Cookie: cookie },
+        timeout: 30000,
+        validateStatus: () => true,
+      },
+    );
+    const rawCookie =
+      (res.headers['set-cookie'] as string[] | string | undefined) ?? null;
+    const setCookie = Array.isArray(rawCookie) ? rawCookie.join('; ') : rawCookie;
+    return { status: res.status, body: res.data ?? {}, setCookie };
+  } catch (err) {
+    const e = err as { message?: string };
+    return { status: 0, body: { message: e.message ?? 'Network error' }, setCookie: null };
+  }
+}
+
 export type RolesPayload = {
   user: string;
   fullName: string;
   roles: string[];
+  mustChangePassword?: boolean;
 };
 
 /** Session roles from the deployed getCurrentUserRoles Server Script. */

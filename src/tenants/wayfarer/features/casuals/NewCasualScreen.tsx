@@ -111,7 +111,7 @@ export function NewCasualScreen() {
       }
     >
       <Text style={s.lead}>
-        Add a casual employee to the crew directory. Tick the account option if they
+        Add a casual employee to the People directory. Tick the account option if they
         also need to sign in to the app.
       </Text>
 

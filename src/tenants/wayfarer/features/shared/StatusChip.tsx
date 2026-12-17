@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { borderRadius, COLORS, fontFamily } from '@/src/core/theme';
+import { COLORS, fontFamily, radius } from '@/src/core/theme';
 
 export type ChipTone =
   | 'live'
@@ -12,55 +12,19 @@ export type ChipTone =
   | 'danger'
   | 'neutral';
 
-const TONES: Record<ChipTone, { bg: string; fg: string; dot: string }> = {
-  live: {
-    bg: COLORS.successContainer,
-    fg: COLORS.onSuccessContainer,
-    dot: COLORS.primary,
-  },
-  open: {
-    bg: COLORS.primarySoft,
-    fg: COLORS.onPrimaryContainer,
-    dot: COLORS.primary,
-  },
-  completed: {
-    bg: COLORS.surfaceVariant,
-    fg: COLORS.onSurfaceVariant,
-    dot: COLORS.textMuted,
-  },
-  cancelled: {
-    bg: COLORS.errorContainer,
-    fg: COLORS.error,
-    dot: COLORS.error,
-  },
-  warn: {
-    bg: COLORS.warnContainer,
-    fg: COLORS.warn,
-    dot: COLORS.warn,
-  },
-  info: {
-    bg: COLORS.infoContainer,
-    fg: COLORS.info,
-    dot: COLORS.info,
-  },
-  success: {
-    bg: COLORS.successContainer,
-    fg: COLORS.onSuccessContainer,
-    dot: COLORS.primary,
-  },
-  danger: {
-    bg: COLORS.errorContainer,
-    fg: COLORS.error,
-    dot: COLORS.error,
-  },
-  neutral: {
-    bg: COLORS.surfaceVariant,
-    fg: COLORS.onSurfaceVariant,
-    dot: COLORS.textMuted,
-  },
+const TONES: Record<ChipTone, { bg: string; fg: string; dot?: string }> = {
+  live: { bg: COLORS.successContainer, fg: COLORS.forest, dot: COLORS.spring },
+  open: { bg: COLORS.softMid, fg: COLORS.textSecondary },
+  completed: { bg: COLORS.soft, fg: COLORS.textSecondary },
+  cancelled: { bg: COLORS.errorContainer, fg: COLORS.onErrorContainer },
+  warn: { bg: COLORS.warnContainer, fg: COLORS.warn },
+  info: { bg: COLORS.softMid, fg: COLORS.textSecondary },
+  success: { bg: COLORS.successContainer, fg: COLORS.forest },
+  danger: { bg: COLORS.errorContainer, fg: COLORS.onErrorContainer },
+  neutral: { bg: COLORS.soft, fg: COLORS.textSecondary },
 };
 
-/** Mellow pastel status pill with a leading colour dot. */
+/** Ink & Spring status pill. */
 export function StatusChip({
   label,
   tone = 'neutral',
@@ -72,25 +36,11 @@ export function StatusChip({
   dot?: boolean;
   inverse?: boolean;
 }) {
-  const colors = TONES[tone];
+  const c = TONES[tone];
   return (
-    <View
-      style={[
-        s.chip,
-        { backgroundColor: inverse ? 'rgba(255, 255, 255, 0.16)' : colors.bg },
-      ]}
-    >
-      {dot ? (
-        <View
-          style={[s.dot, { backgroundColor: inverse ? COLORS.onPrimary : colors.dot }]}
-        />
-      ) : null}
-      <Text
-        style={[s.label, { color: inverse ? COLORS.onPrimary : colors.fg }]}
-        numberOfLines={1}
-      >
-        {label}
-      </Text>
+    <View style={[s.chip, { backgroundColor: inverse ? 'rgba(255,255,255,0.16)' : c.bg }]}>
+      {dot ? <View style={[s.dot, { backgroundColor: inverse ? COLORS.heroText : (c.dot ?? c.fg) }]} /> : null}
+      <Text style={[s.label, { color: inverse ? COLORS.heroText : c.fg }]}>{label}</Text>
     </View>
   );
 }
@@ -99,15 +49,12 @@ const s = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: borderRadius.full,
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+    alignSelf: 'flex-start',
   },
-  dot: { width: 6, height: 6, borderRadius: 3 },
-  label: {
-    fontFamily: fontFamily.semiBold,
-    fontSize: 11,
-    lineHeight: 14,
-  },
+  dot: { width: 6, height: 6, borderRadius: radius.full },
+  label: { fontFamily: fontFamily.semiBold, fontSize: 12, lineHeight: 16 },
 });

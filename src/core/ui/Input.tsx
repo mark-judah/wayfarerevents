@@ -7,7 +7,7 @@ import {
   type TextInputInstance,
   type TextInputProps,
 } from 'react-native';
-import { COLORS, fontFamily, spacing } from '@/src/core/theme';
+import { COLORS, fontFamily, radius } from '@/src/core/theme';
 
 type Props = TextInputProps & {
   label?: string;
@@ -15,7 +15,7 @@ type Props = TextInputProps & {
 };
 
 export const Input = forwardRef<TextInputInstance, Props>(function Input(
-  { label, error, style, onFocus, onBlur, ...rest },
+  { label, error, style, onFocus, onBlur, multiline, ...rest },
   ref,
 ) {
   const [focused, setFocused] = useState(false);
@@ -27,8 +27,10 @@ export const Input = forwardRef<TextInputInstance, Props>(function Input(
         ref={ref}
         placeholderTextColor={COLORS.textMuted}
         underlineColorAndroid="transparent"
+        multiline={multiline}
         style={[
           s.input,
+          multiline ? s.area : null,
           focused ? s.inputFocused : null,
           error ? s.inputError : null,
           style,
@@ -49,31 +51,34 @@ export const Input = forwardRef<TextInputInstance, Props>(function Input(
 });
 
 const s = StyleSheet.create({
-  wrap: { marginBottom: spacing.lg },
+  wrap: { marginBottom: 16 },
   label: {
-    fontFamily: fontFamily.medium,
+    fontFamily: fontFamily.semiBold,
     fontSize: 12,
     lineHeight: 16,
     color: COLORS.textSecondary,
-    marginBottom: 6,
+    marginBottom: 4,
   },
   input: {
-    minHeight: 52,
+    minHeight: 48,
     borderWidth: 1,
-    borderColor: 'transparent',
-    borderRadius: 16,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md - 2,
+    borderColor: COLORS.border,
+    borderRadius: radius.md,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     fontFamily: fontFamily.regular,
-    fontSize: 15,
+    fontSize: 14,
+    lineHeight: 20,
     color: COLORS.text,
-    backgroundColor: COLORS.surfaceAlt,
+    backgroundColor: COLORS.soft,
   },
-  inputFocused: { borderColor: COLORS.text, backgroundColor: COLORS.surface },
+  area: { minHeight: 96, textAlignVertical: 'top' },
+  inputFocused: { borderColor: COLORS.ink, backgroundColor: COLORS.surface },
   inputError: { borderColor: COLORS.error },
   error: {
     fontFamily: fontFamily.regular,
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 16,
     color: COLORS.error,
     marginTop: 4,
   },

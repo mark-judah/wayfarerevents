@@ -1,4 +1,13 @@
-ALLOWED_ROLES = ("Administrator", "System Manager", "Director", "Wayfarer Director")
+ALLOWED_ROLES = (
+    "Administrator",
+    "System Manager",
+    "Director",
+    "Wayfarer Director",
+    "Projects Manager",
+    "Projects User",
+    "Project Manager",
+    "Wayfarer Project Manager",
+)
 
 user = frappe.session.user
 allowed = user == "Administrator"

@@ -3,7 +3,7 @@ import * as Biometric from '@/src/core/biometric';
 import { useServerFeatures } from '@/src/core/api/server-features';
 import { storage, StorageKeys } from '@/src/core/storage';
 import { biometricCredentials } from '@/src/core/storage/secure';
-import { authRepository } from './repository';
+import { authRepository, type ImpersonationOutcome } from './repository';
 
 export type BiometricOutcome =
   | { ok: true }
@@ -21,11 +21,17 @@ type AuthState = {
   hasSession: boolean;
   hydrated: boolean;
   roles: string[];
+  mustChangePassword: boolean;
   biometricEnabled: boolean;
   biometricLocked: boolean;
+  /** True while a System Manager is viewing the app as another user. */
+  impersonating: boolean;
+  impersonatedBy: string | null;
 
   hydrate: () => Promise<void>;
   login: (email: string, password: string) => Promise<boolean>;
+  impersonate: (userId: string) => Promise<ImpersonationOutcome>;
+  stopImpersonation: () => Promise<ImpersonationOutcome>;
   biometricLogin: () => Promise<BiometricOutcome>;
   setBiometricEnabled: (on: boolean, password?: string) => Promise<void>;
   unlock: () => void;
@@ -33,6 +39,7 @@ type AuthState = {
   forgetDevice: () => Promise<void>;
   clearError: () => void;
   hasRole: (role: string) => boolean;
+  markPasswordChanged: () => Promise<void>;
 };
 
 const initial = {
@@ -47,8 +54,11 @@ const initial = {
 export const useAuthStore = create<AuthState>((set, get) => ({
   ...initial,
   hydrated: false,
+  mustChangePassword: false,
   biometricEnabled: false,
   biometricLocked: false,
+  impersonating: false,
+  impersonatedBy: null,
 
   hydrate: async () => {
     const session = await authRepository.loadSession();
@@ -75,11 +85,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       roles: session.roles,
       fullName: session.fullName,
       email: session.email,
+      mustChangePassword: session.mustChangePassword,
       hydrated: true,
       biometricEnabled: enabled,
       // Lock even if the hardware is temporarily unavailable: the lock screen
       // then offers the password path instead of silently opening the session.
       biometricLocked: session.hasSession && enabled,
+      impersonating: Boolean(session.impersonatingBy),
+      impersonatedBy: session.impersonatingBy,
     });
   },
 
@@ -113,9 +126,50 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       fullName: result.fullName,
       hasSession: true,
       roles: result.roles,
+      mustChangePassword: result.mustChangePassword,
       biometricLocked: false,
+      impersonating: false,
+      impersonatedBy: null,
     });
     return true;
+  },
+
+  impersonate: async (userId) => {
+    const result = await authRepository.impersonate(userId);
+    if (!result.ok) return result;
+    useServerFeatures.getState().reset();
+    set({
+      status: 'success',
+      error: null,
+      email: result.email,
+      fullName: result.fullName,
+      hasSession: true,
+      roles: result.roles,
+      mustChangePassword: result.mustChangePassword,
+      biometricLocked: false,
+      impersonating: true,
+      impersonatedBy: result.impersonatedBy ?? get().fullName ?? 'Administrator',
+    });
+    return result;
+  },
+
+  stopImpersonation: async () => {
+    const result = await authRepository.stopImpersonation();
+    if (!result.ok) return result;
+    useServerFeatures.getState().reset();
+    set({
+      status: 'success',
+      error: null,
+      email: result.email,
+      fullName: result.fullName,
+      hasSession: true,
+      roles: result.roles,
+      mustChangePassword: result.mustChangePassword,
+      biometricLocked: false,
+      impersonating: false,
+      impersonatedBy: null,
+    });
+    return result;
   },
 
   biometricLogin: async () => {
@@ -148,6 +202,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       fullName: result.fullName,
       hasSession: true,
       roles: result.roles,
+      mustChangePassword: result.mustChangePassword,
       hydrated: true,
       biometricLocked: false,
     });
@@ -177,7 +232,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     useServerFeatures.getState().reset();
     // A soft sign-out keeps the biometric key so the same device can sign back
     // in with fingerprint; "Forget this device" removes it.
-    set({ ...initial, hydrated: true, biometricEnabled, biometricLocked: false });
+    set({
+      ...initial,
+      hydrated: true,
+      mustChangePassword: false,
+      biometricEnabled,
+      biometricLocked: false,
+      impersonating: false,
+      impersonatedBy: null,
+    });
   },
 
   forgetDevice: async () => {
@@ -185,10 +248,23 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     await biometricCredentials.clear();
     await storage.remove(StorageKeys.biometricEnabled);
     useServerFeatures.getState().reset();
-    set({ ...initial, hydrated: true, biometricEnabled: false, biometricLocked: false });
+    set({
+      ...initial,
+      hydrated: true,
+      mustChangePassword: false,
+      biometricEnabled: false,
+      biometricLocked: false,
+      impersonating: false,
+      impersonatedBy: null,
+    });
   },
 
   clearError: () => set({ error: null, status: 'idle' }),
 
   hasRole: (role) => get().roles.includes(role) || get().roles.includes('Administrator'),
+
+  markPasswordChanged: async () => {
+    await storage.set(StorageKeys.mustChangePassword, '0');
+    set({ mustChangePassword: false });
+  },
 }));

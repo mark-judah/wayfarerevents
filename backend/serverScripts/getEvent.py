@@ -53,16 +53,25 @@ WHERE g.is_cancelled = 0 AND g.project = %(id)s
 """, {"id": event_id}, as_dict=True)
 profit = profit_rows[0] if profit_rows else {}
 
-crew = frappe.db.sql("""
-SELECT employee, employee_name, role, days, rate, amount
-FROM `tabEvent Crew Member`
-WHERE parent = %(id)s AND parenttype = 'Project'
-ORDER BY idx
-""", {"id": event_id}, as_dict=True)
+crew_meta = frappe.get_meta("Event Crew Member")
+has_leader_field = False
+for field in crew_meta.fields:
+    if field.fieldname == "is_team_leader":
+        has_leader_field = True
+crew_sql = "SELECT employee, employee_name, role, days, rate, amount"
+if has_leader_field:
+    crew_sql = crew_sql + ", is_team_leader"
+crew_sql = (
+    crew_sql
+    + " FROM `tabEvent Crew Member`"
+    + " WHERE parent = %(id)s AND parenttype = 'Project' ORDER BY idx"
+)
+crew = frappe.db.sql(crew_sql, {"id": event_id}, as_dict=True)
 
 claims = frappe.db.sql("""
 SELECT name, employee, employee_name, status, approval_status, posting_date,
-       total_claimed_amount, total_sanctioned_amount, total_amount_reimbursed, docstatus
+       total_claimed_amount, total_sanctioned_amount, total_amount_reimbursed, docstatus,
+       custom_shift, custom_attendance
 FROM `tabExpense Claim`
 WHERE project = %(id)s
 ORDER BY posting_date DESC, name DESC
@@ -94,20 +103,73 @@ for row in attendance_rows:
     attendance_by_employee[row.get("employee")] = item
     attendance_data.append(item)
 
+crew_employee_info = {}
+crew_employee_ids = []
+for row in crew:
+    employee = row.get("employee")
+    if employee and employee not in crew_employee_ids:
+        crew_employee_ids.append(employee)
+if crew_employee_ids:
+    employee_rows = frappe.get_all(
+        "Employee",
+        filters={"name": ["in", crew_employee_ids]},
+        fields=["name", "employment_type", "image", "user_id"],
+        limit_page_length=0,
+    )
+    for item in employee_rows:
+        crew_employee_info[item.get("name")] = item
+
 crew_data = []
 for row in crew:
     employee = row.get("employee")
     attendance = attendance_by_employee.get(employee) or {}
+    info = crew_employee_info.get(employee) or {}
+    photo = info.get("image") or None
     crew_data.append({
         "employee": employee,
         "name": row.get("employee_name"),
         "role": row.get("role"),
+        "employmentType": info.get("employment_type") or "Casual",
+        "photo": photo,
+        "hasPhoto": bool(photo),
+        "hasAccount": bool(info.get("user_id")),
+        "isTeamLeader": bool(row.get("is_team_leader")) if has_leader_field else False,
         "days": frappe.utils.flt(row.get("days")),
         "rate": frappe.utils.flt(row.get("rate")),
         "amount": frappe.utils.flt(row.get("amount")),
         "presentDays": frappe.utils.flt(attendance.get("presentDays")),
         "absentDays": frappe.utils.cint(attendance.get("absentDays")),
     })
+
+claim_names = [row.get("name") for row in claims]
+payments_by_claim = {}
+if claim_names:
+    refs = frappe.get_all(
+        "Payment Entry Reference",
+        filters={
+            "reference_doctype": "Expense Claim",
+            "reference_name": ["in", claim_names],
+        },
+        fields=["reference_name", "parent"],
+    )
+    parent_names = []
+    for ref in refs:
+        parent = ref.get("parent")
+        if parent and parent not in parent_names:
+            parent_names.append(parent)
+    entry_by_name = {}
+    if parent_names:
+        entries = frappe.get_all(
+            "Payment Entry",
+            filters={"name": ["in", parent_names], "docstatus": 1},
+            fields=["name", "posting_date", "reference_no", "paid_amount", "mode_of_payment"],
+        )
+        for entry in entries:
+            entry_by_name[entry.get("name")] = entry
+    for ref in refs:
+        entry = entry_by_name.get(ref.get("parent"))
+        if entry:
+            payments_by_claim[ref.get("reference_name")] = entry
 
 claim_data = []
 claims_total = 0
@@ -120,7 +182,7 @@ for row in claims:
     elif row.get("status") == "Paid":
         claim_status = "Paid"
     else:
-        claim_status = "Approved"
+        claim_status = "Awaiting payment"
 
     claimed = frappe.utils.flt(row.get("total_claimed_amount"))
     sanctioned = frappe.utils.flt(row.get("total_sanctioned_amount"))
@@ -138,6 +200,13 @@ for row in claims:
         "sanctioned": sanctioned,
         "reimbursed": frappe.utils.flt(row.get("total_amount_reimbursed")),
         "docstatus": docstatus,
+        "shift": row.get("custom_shift"),
+        "attendance": row.get("custom_attendance"),
+        "paymentDate": str(payments_by_claim.get(row.get("name"), {}).get("posting_date"))
+        if payments_by_claim.get(row.get("name"), {}).get("posting_date")
+        else None,
+        "paymentReference": payments_by_claim.get(row.get("name"), {}).get("reference_no"),
+        "paymentEntry": payments_by_claim.get(row.get("name"), {}).get("name"),
     })
 
 start_text = str(event.get("expected_start_date")) if event.get("expected_start_date") else None

@@ -1,5 +1,11 @@
 import { callScript } from '@/src/core/api/script-result';
 
+export type GateTool = {
+  name: string;
+  quantity: number;
+  returned?: boolean;
+};
+
 export type GateDirectionFilter = 'All' | 'In' | 'Out';
 export type GateDirection = 'In' | 'Out';
 
@@ -12,6 +18,9 @@ export type GateLogEntry = {
   company: string | null;
   phone: string | null;
   idNumber: string | null;
+  idType: string | null;
+  visitor: string | null;
+  duplicateFlag: string | null;
   employee: string | null;
   employeeName: string | null;
   visitPurpose: string | null;
@@ -26,6 +35,7 @@ export type GateLogEntry = {
   project: string | null;
   projectName: string | null;
   vehicle: string | null;
+  vehicleType: string | null;
   vehicleNo: string | null;
   vehicleRegistration: string | null;
   driverName: string | null;
@@ -33,6 +43,7 @@ export type GateLogEntry = {
   mileage: number;
   purpose: string | null;
   items: string | null;
+  tools: GateTool[];
   notes: string | null;
   securityOfficer: string | null;
   createdAt: string | null;
@@ -81,7 +92,14 @@ export type GateLinkDoctype =
   | 'Vehicle'
   | 'Employee';
 
-export type GateLinkOption = { id: string; label: string; detail: string };
+export type GateLinkOption = {
+  id: string;
+  label: string;
+  detail: string;
+  photo?: string | null;
+  idNumber?: string | null;
+  employmentType?: string | null;
+};
 
 export async function searchGateLinks(params: {
   doctype: GateLinkDoctype;
@@ -109,6 +127,7 @@ export type SaveGateLogInput = {
   company?: string;
   phone?: string;
   idNumber?: string;
+  idType?: string;
   employee?: string;
   visitPurpose?: string;
   supplier?: string;
@@ -119,12 +138,15 @@ export type SaveGateLogInput = {
   deliveryNote?: string;
   project?: string;
   vehicle?: string;
+  vehicleType?: string;
   vehicleRegistration?: string;
   driverName?: string;
   destination?: string;
   mileage?: number;
   purpose?: string;
   items?: string;
+  tools?: { item_name: string; quantity: number; returned?: boolean }[];
+  toolsReturned?: boolean;
   notes?: string;
   clientId: string;
 };
@@ -135,6 +157,8 @@ export type SaveGateLogResult = {
   direction: string;
   personType: string;
   personName: string;
+  duplicateFlag?: string | null;
+  warnings?: string[];
   alreadyRecorded: boolean;
 };
 
@@ -149,6 +173,7 @@ export async function saveGateLog(input: SaveGateLogInput): Promise<SaveGateLogR
       company: input.company ?? '',
       phone: input.phone ?? '',
       id_number: input.idNumber ?? '',
+      id_type: input.idType ?? '',
       employee: input.employee ?? '',
       visit_purpose: input.visitPurpose ?? '',
       supplier: input.supplier ?? '',
@@ -159,12 +184,15 @@ export async function saveGateLog(input: SaveGateLogInput): Promise<SaveGateLogR
       delivery_note: input.deliveryNote ?? '',
       project: input.project ?? '',
       vehicle: input.vehicle ?? '',
+      vehicle_type: input.vehicleType ?? '',
       vehicle_registration: input.vehicleRegistration ?? '',
       driver_name: input.driverName ?? '',
       destination: input.destination ?? '',
       mileage: input.mileage ?? 0,
       purpose: input.purpose ?? '',
       items: input.items ?? '',
+      tools: input.tools ?? [],
+      tools_returned: input.toolsReturned ? 1 : 0,
       notes: input.notes ?? '',
       client_id: input.clientId,
     },
@@ -177,21 +205,124 @@ export type GateOptions = {
   contractorServices: string[];
   supplierActivities: string[];
   paymentModes: string[];
+  vehicleTypes: string[];
+  personTypes: string[];
+  tools: string[];
+  eventTypes: string[];
+  vehiclePurposes: string[];
 };
+
+export type PlateLookup = {
+  plate: string | null;
+  valid: boolean;
+  format: string | null;
+  vehicle: { id: string; plate: string; vehicleType: string | null } | null;
+};
+
+export async function lookupPlate(plate: string): Promise<PlateLookup> {
+  const payload = await callScript<PlateLookup>({
+    method: 'GET',
+    url: '/api/method/lookupPlate',
+    params: { plate },
+  });
+  return payload.data;
+}
+
+export type VisitorMatch = {
+  visitor: {
+    id: string;
+    name: string;
+    idType: string | null;
+    idNumber: string | null;
+    phone: string | null;
+    company: string | null;
+  } | null;
+  matchedBy: string;
+  flagged: boolean;
+  flagReason: string | null;
+  lastVisit: {
+    id: string;
+    gateTime: string | null;
+    direction: string | null;
+    personType: string | null;
+    personName: string | null;
+    company: string | null;
+    phone: string | null;
+    idNumber: string | null;
+    idType: string | null;
+    employee: string | null;
+    employeeName: string | null;
+    visitPurpose: string | null;
+    purpose: string | null;
+    supplier: string | null;
+    supplierName: string | null;
+    contractorService: string | null;
+    supplierActivity: string | null;
+    paymentMode: string | null;
+    purchaseOrder: string | null;
+    deliveryNote: string | null;
+    deliveryNoteName: string | null;
+    project: string | null;
+    projectName: string | null;
+    vehicle: string | null;
+    vehicleType: string | null;
+    vehicleRegistration: string | null;
+    driverName: string | null;
+    destination: string | null;
+    items: string | null;
+    notes: string | null;
+  } | null;
+};
+
+export async function lookupVisitor(params: {
+  idNumber?: string;
+  idType?: string;
+  name?: string;
+  phone?: string;
+  plate?: string;
+}): Promise<VisitorMatch | null> {
+  const payload = await callScript<{ match: VisitorMatch | null }>({
+    method: 'GET',
+    url: '/api/method/lookupVisitor',
+    params: {
+      id_number: params.idNumber ?? '',
+      id_type: params.idType ?? '',
+      name: params.name ?? '',
+      phone: params.phone ?? '',
+      plate: params.plate ?? '',
+    },
+  });
+  return payload.data.match;
+}
 
 export async function fetchGateOptions(): Promise<GateOptions> {
   const payload = await callScript<GateOptions>({
     method: 'GET',
     url: '/api/method/getGateOptions',
   });
-  return payload.data;
+  const data = payload.data ?? ({} as GateOptions);
+  return {
+    purposes: Array.isArray(data.purposes) ? data.purposes : [],
+    contractorServices: Array.isArray(data.contractorServices) ? data.contractorServices : [],
+    supplierActivities: Array.isArray(data.supplierActivities) ? data.supplierActivities : [],
+    paymentModes: Array.isArray(data.paymentModes) ? data.paymentModes : [],
+    vehicleTypes: Array.isArray(data.vehicleTypes) ? data.vehicleTypes : [],
+    personTypes: Array.isArray(data.personTypes) ? data.personTypes : [],
+    tools: Array.isArray(data.tools) ? data.tools : [],
+    eventTypes: Array.isArray(data.eventTypes) ? data.eventTypes : [],
+    vehiclePurposes: Array.isArray(data.vehiclePurposes) ? data.vehiclePurposes : [],
+  };
 }
 
 export type GateOptionKind =
   | 'purpose'
   | 'contractor_service'
   | 'supplier_activity'
-  | 'payment_mode';
+  | 'payment_mode'
+  | 'person_type'
+  | 'tool'
+  | 'event_type'
+  | 'vehicle_purpose';
 
 export async function createGateOption(
   kind: GateOptionKind,
@@ -201,6 +332,74 @@ export async function createGateOption(
     method: 'POST',
     url: '/api/method/createGateOption',
     data: { kind, value },
+  });
+  return payload.data;
+}
+
+export type VehiclePlan = {
+  id: string;
+  date: string;
+  vehicle: string;
+  plate: string;
+  vehicleType: string | null;
+  project: string | null;
+  projectName: string | null;
+  driverName: string | null;
+  destination: string | null;
+  purpose: string | null;
+  notes: string | null;
+  status: string;
+};
+
+export type VehiclePlanVehicle = {
+  id: string;
+  plate: string;
+  vehicleType: string | null;
+};
+
+export type VehiclePlanDay = {
+  date: string;
+  plans: VehiclePlan[];
+  vehicles: VehiclePlanVehicle[];
+  purposes: string[];
+};
+
+export async function fetchVehiclePlans(date?: string): Promise<VehiclePlanDay> {
+  const payload = await callScript<VehiclePlanDay>({
+    method: 'GET',
+    url: '/api/method/getVehiclePlans',
+    params: date ? { date } : {},
+  });
+  const data = payload.data;
+  return {
+    date: data?.date ?? date ?? '',
+    plans: Array.isArray(data?.plans) ? data.plans : [],
+    vehicles: Array.isArray(data?.vehicles) ? data.vehicles : [],
+    purposes: Array.isArray(data?.purposes) ? data.purposes : [],
+  };
+}
+
+export async function saveVehiclePlan(input: {
+  vehicle: string;
+  project?: string | null;
+  planDate: string;
+  driverName?: string;
+  destination?: string;
+  purpose?: string;
+  notes?: string;
+}): Promise<VehiclePlan> {
+  const payload = await callScript<VehiclePlan>({
+    method: 'POST',
+    url: '/api/method/saveVehiclePlan',
+    data: {
+      vehicle: input.vehicle,
+      project: input.project ?? '',
+      plan_date: input.planDate,
+      driver_name: input.driverName ?? '',
+      destination: input.destination ?? '',
+      purpose: input.purpose ?? '',
+      notes: input.notes ?? '',
+    },
   });
   return payload.data;
 }

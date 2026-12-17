@@ -1,3 +1,4 @@
-import { PayScreen } from '@/src/tenants/wayfarer/features/placeholders/PlaceholderScreens';
+import { serverScreen } from '@/src/composition/server-screen';
+import { PayTabScreen } from '@/src/tenants/wayfarer/features/costs/PayTabScreen';
 
-export default PayScreen;
+export default serverScreen('Pay', PayTabScreen);

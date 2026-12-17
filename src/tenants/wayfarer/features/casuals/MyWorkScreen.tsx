@@ -1,11 +1,12 @@
 import { useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Screen } from '@/src/core/ui/Screen';
 import { Card } from '@/src/core/ui/Card';
+import { Button } from '@/src/core/ui/Button';
 import { EmptyState } from '@/src/core/ui/EmptyState';
 import { Spinner } from '@/src/core/ui/Spinner';
-import { formatDateRange } from '@/src/core/date';
+import { formatDateRange, todayISO } from '@/src/core/date';
 import {
   borderRadius,
   COLORS,
@@ -17,6 +18,8 @@ import type { MyAssignment } from '@/src/tenants/wayfarer/api/my-work-api';
 import { formatDays, formatMoney } from '@/src/tenants/wayfarer/lib/format';
 import { useMyWorkStore } from '@/src/tenants/wayfarer/state/my-work-store';
 import { StatusChip, type ChipTone } from '../shared/StatusChip';
+import { EmploymentChip, TeamLeaderChip } from '../shared/PersonChips';
+import { SettingsButton } from '../shared/HeaderIconButton';
 
 function statusTone(status: string | null): ChipTone {
   const value = (status ?? '').toLowerCase();
@@ -26,14 +29,25 @@ function statusTone(status: string | null): ChipTone {
   return 'neutral';
 }
 
-function AssignmentCard({ assignment }: { assignment: MyAssignment }) {
+function AssignmentCard({
+  assignment,
+  employmentType,
+}: {
+  assignment: MyAssignment;
+  employmentType?: string | null;
+}) {
   const attendance = assignment.attendance;
   const marked = attendance.presentDays + attendance.halfDays + attendance.absentDays > 0;
+  const isLeader = assignment.isTeamLeader === true;
 
   return (
     <Card>
       <View style={s.topRow}>
-        <StatusChip label={assignment.status ?? 'Assigned'} tone={statusTone(assignment.status)} />
+        <View style={s.chips}>
+          <StatusChip label={assignment.status ?? 'Assigned'} tone={statusTone(assignment.status)} />
+          <EmploymentChip employmentType={employmentType} />
+          {isLeader ? <TeamLeaderChip /> : null}
+        </View>
         <Text style={s.date}>{formatDateRange(assignment.startDate, assignment.endDate)}</Text>
       </View>
       <Text style={s.name} numberOfLines={2}>{assignment.name}</Text>
@@ -42,7 +56,7 @@ function AssignmentCard({ assignment }: { assignment: MyAssignment }) {
       ) : null}
 
       <View style={s.facts}>
-        <Text style={s.fact}>{assignment.role ?? 'Crew'}</Text>
+        <Text style={s.fact}>{assignment.role ?? 'Team member'}</Text>
         <Text style={s.fact}>{formatDays(assignment.days)}</Text>
         <Text style={s.fact}>{formatMoney(assignment.rate)}/day</Text>
       </View>
@@ -63,6 +77,38 @@ function AssignmentCard({ assignment }: { assignment: MyAssignment }) {
         </View>
         <Text style={s.amount}>{formatMoney(assignment.amount)}</Text>
       </View>
+
+      {isLeader ? (
+        <View style={s.leaderActions}>
+          <Button
+            label="Team"
+            size="sm"
+            onPress={() => router.push({ pathname: '/team/[id]', params: { id: assignment.id } })}
+            style={s.leaderAction}
+          />
+          <Button
+            label="Register crew"
+            size="sm"
+            variant="outline"
+            onPress={() =>
+              router.push({ pathname: '/crew/edit', params: { event: assignment.id } })
+            }
+            style={s.leaderAction}
+          />
+          <Button
+            label="Mark attendance"
+            size="sm"
+            variant="outline"
+            onPress={() =>
+              router.push({
+                pathname: '/attendance/[id]',
+                params: { id: assignment.id, date: todayISO() },
+              })
+            }
+            style={s.leaderAction}
+          />
+        </View>
+      ) : null}
     </Card>
   );
 }
@@ -83,6 +129,7 @@ export function MyWorkScreen() {
   return (
     <Screen
       title="My events"
+      headerRight={<SettingsButton />}
       loading={loading && !data}
       error={!data ? error : null}
       onRetry={load}
@@ -91,22 +138,27 @@ export function MyWorkScreen() {
       {data ? (
         <>
           <Text style={s.lead}>
-            Events where <Text style={s.leadStrong}>{data.employee.name}</Text> is on the crew.
+            Events where <Text style={s.leadStrong}>{data.employee.name}</Text> is on the team.
           </Text>
           {error ? <Text style={s.inlineError}>{error}</Text> : null}
           {data.assignments.length === 0 ? (
             <EmptyState
               icon="calendar-outline"
               title="No events assigned"
-              body="Your crew assignments will appear here once an event manager adds you to an event."
+              body="Your event assignments will appear here once a Project Manager adds you to an event."
             />
           ) : (
             data.assignments.map((assignment) => (
-              <AssignmentCard key={assignment.id} assignment={assignment} />
+              <AssignmentCard
+                key={assignment.id}
+                assignment={assignment}
+                employmentType={data.employee.employmentType}
+              />
             ))
           )}
           <Text style={s.note}>
-            Your role, days and rate come from the event crew table. This list is read-only.
+            Team leaders can open their event team, register crew and mark attendance with
+            photos for events they lead.
           </Text>
         </>
       ) : loading ? (
@@ -131,7 +183,10 @@ const s = StyleSheet.create({
     color: COLORS.danger,
     marginBottom: spacing.md,
   },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, flex: 1 },
+  leaderActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
+  leaderAction: { flexGrow: 1, flexBasis: 140 },
   date: {
     flexShrink: 1,
     fontFamily: fontFamily.regular,

@@ -87,12 +87,25 @@ describe('attendance store', () => {
     expect(mockedSave).toHaveBeenCalledWith({
       eventId: 'PROJ-1',
       date: '2026-12-02',
+      shift: 'Day',
       entries: [
         { employee: 'HR-1', status: 'Present' },
         { employee: 'HR-2', status: 'Absent' },
       ],
     });
     expect(mockedFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('loads and saves a Night shift separately', async () => {
+    mockedFetch.mockResolvedValueOnce(data({ shift: 'Night' })).mockResolvedValueOnce(data({ shift: 'Night' }));
+    mockedSave.mockResolvedValue({ event: 'PROJ-1', date: '2026-12-02', shift: 'Night', saved: 1 });
+    await useAttendanceStore.getState().load('PROJ-1', '2026-12-02', 'Night');
+    expect(mockedFetch).toHaveBeenCalledWith('PROJ-1', '2026-12-02', 'Night');
+    useAttendanceStore.getState().setMark('HR-2', 'Present');
+    await useAttendanceStore.getState().save();
+    expect(mockedSave).toHaveBeenCalledWith(
+      expect.objectContaining({ shift: 'Night' }),
+    );
   });
 
   it('reports a save failure and keeps the marks', async () => {

@@ -14,12 +14,22 @@ for row in rows:
     if role:
         roles.append(role)
 
+must_change = False
+for field in frappe.get_meta("User").fields:
+    if field.fieldname == "custom_must_change_password":
+        must_change = bool(
+            frappe.utils.cint(
+                frappe.db.get_value("User", user, "custom_must_change_password")
+            )
+        )
+
 frappe.flags.result = {
     "ok": True,
     "data": {
         "user": user,
         "fullName": frappe.get_fullname(user),
         "roles": roles,
+        "mustChangePassword": must_change,
     },
     "meta": {"serverTime": frappe.utils.now_datetime().isoformat()},
 }

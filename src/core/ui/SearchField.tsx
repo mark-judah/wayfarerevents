@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { borderRadius, COLORS, fontFamily, fontSize, shadow, spacing } from '@/src/core/theme';
+import { useTokens } from '@/src/core/theme';
 
 type Props = {
   value: string;
@@ -11,9 +11,10 @@ type Props = {
   actionLabel?: string;
   /** The list filters as you type; hide the redundant action button. */
   showAction?: boolean;
+  style?: StyleProp<ViewStyle>;
 };
 
-/** Mellow search field: floating white pill with a lime focus ring. */
+/** White pill search bar with ink focus border. */
 export function SearchField({
   value,
   onChangeText,
@@ -21,21 +22,39 @@ export function SearchField({
   onSubmit,
   actionLabel = 'Search',
   showAction = true,
+  style,
 }: Props) {
   const [focused, setFocused] = useState(false);
+  const t = useTokens();
 
   return (
-    <View style={[s.wrap, focused && s.wrapFocused]}>
+    <View
+      style={[
+        s.wrap,
+        {
+          gap: t.spacing[2],
+          minHeight: 48,
+          backgroundColor: t.colors.surface,
+          borderRadius: t.radii.full,
+          paddingLeft: t.spacing[4],
+          paddingRight: t.spacing[2],
+          marginBottom: t.spacing[4],
+          borderWidth: 1,
+          borderColor: focused ? t.colors.borderFocus : t.colors.borderPrimary,
+        },
+        style,
+      ]}
+    >
       <Ionicons
         name="search"
-        size={21}
-        color={focused ? COLORS.text : COLORS.textSecondary}
+        size={18}
+        color={t.colors.textMuted}
       />
       <TextInput
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={COLORS.textMuted}
+        placeholderTextColor={t.colors.textMuted}
         underlineColorAndroid="transparent"
         autoCapitalize="none"
         autoCorrect={false}
@@ -43,25 +62,25 @@ export function SearchField({
         onSubmitEditing={onSubmit}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={s.input}
+        style={[s.input, { color: t.colors.textPrimary, fontFamily: t.fontFamilies.sans, fontSize: 14 }]}
       />
       {value ? (
         <Pressable
           onPress={() => onChangeText('')}
           hitSlop={10}
           accessibilityLabel="Clear search"
-          android_ripple={{ color: COLORS.primaryContainer, borderless: true }}
+          
         >
-          <Ionicons name="close-circle" size={21} color={COLORS.textSecondary} />
+          <Ionicons name="close-circle" size={21} color={t.colors.textSecondary} />
         </Pressable>
       ) : null}
       {onSubmit && showAction ? (
         <Pressable
           onPress={onSubmit}
           hitSlop={10}
-          android_ripple={{ color: COLORS.primaryContainer, borderless: true }}
+          
         >
-          <Text style={s.action}>{actionLabel}</Text>
+          <Text style={{ color: t.colors.textPrimary, fontFamily: t.fontFamilies.sans600, fontSize: 12 }}>{actionLabel}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -69,32 +88,6 @@ export function SearchField({
 }
 
 const s = StyleSheet.create({
-  wrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: 50,
-    backgroundColor: COLORS.surface,
-    borderRadius: borderRadius.lg,
-    borderWidth: 2,
-    borderColor: 'transparent',
-    paddingHorizontal: spacing.md,
-    marginBottom: spacing.lg,
-    ...shadow.sm,
-  },
-  wrapFocused: { borderColor: COLORS.text },
-  input: {
-    flex: 1,
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
-    color: COLORS.text,
-    paddingVertical: spacing.sm + 2,
-  },
-  action: {
-    fontFamily: fontFamily.bold,
-    fontSize: 11,
-    letterSpacing: 0.3,
-    color: COLORS.text,
-    textTransform: 'uppercase',
-  },
+  wrap: { flexDirection: 'row', alignItems: 'center' },
+  input: { flex: 1, paddingVertical: 8 },
 });

@@ -49,16 +49,35 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#F7F8F5"
+          "backgroundColor": "#FFFFFF"
         }
       ],
-      "expo-font",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "node_modules/@expo-google-fonts/plus-jakarta-sans/400Regular/PlusJakartaSans_400Regular.ttf",
+            "node_modules/@expo-google-fonts/plus-jakarta-sans/600SemiBold/PlusJakartaSans_600SemiBold.ttf",
+            "node_modules/@expo-google-fonts/plus-jakarta-sans/700Bold/PlusJakartaSans_700Bold.ttf",
+            "node_modules/@expo-google-fonts/space-mono/400Regular/SpaceMono_400Regular.ttf",
+            "node_modules/@expo-google-fonts/space-mono/700Bold/SpaceMono_700Bold.ttf"
+          ]
+        }
+      ],
       "expo-system-ui",
       "expo-secure-store",
       [
         "expo-local-authentication",
         {
           "faceIDPermission": "Allow Wayfarer Field to use Face ID to unlock the app."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Wayfarer Field to choose a crew member photo.",
+          "cameraPermission": "Allow Wayfarer Field to take crew member photos.",
+          "microphonePermission": false
         }
       ]
     ],

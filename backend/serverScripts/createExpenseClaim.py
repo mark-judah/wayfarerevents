@@ -46,6 +46,61 @@ else:
 if expense_date > today:
     frappe.throw("Expense date cannot be in the future.")
 
+shift = (frappe.form_dict.get("shift") or "Day").strip()
+if shift not in ("Day", "Night", "Both"):
+    frappe.throw("Choose Day, Night or Both for the shift.")
+
+requires_attendance = expense_type in ("Food", "Meals")
+type_meta = frappe.get_meta("Expense Claim Type")
+has_flag_field = False
+for field in type_meta.fields:
+    if field.fieldname == "requires_attendance":
+        has_flag_field = True
+if has_flag_field:
+    requires_attendance = bool(
+        frappe.utils.cint(
+            frappe.db.get_value("Expense Claim Type", expense_type, "requires_attendance")
+        )
+    )
+
+attendance_refs = []
+if requires_attendance:
+    attendance_rows = frappe.get_all(
+        "Attendance",
+        filters={
+            "employee": employee.get("name"),
+            "custom_project": project,
+            "attendance_date": expense_date,
+            "docstatus": 1,
+        },
+        fields=["name", "shift", "status"],
+    )
+    day_rows = []
+    night_rows = []
+    for row in attendance_rows:
+        if row.get("status") not in ("Present", "Half Day"):
+            continue
+        row_shift = row.get("shift") or "Day"
+        if row_shift == "Day":
+            day_rows.append(row.get("name"))
+        elif row_shift == "Night":
+            night_rows.append(row.get("name"))
+    if shift == "Day" and day_rows:
+        attendance_refs = [day_rows[0]]
+    elif shift == "Night" and night_rows:
+        attendance_refs = [night_rows[0]]
+    elif shift == "Both" and day_rows and night_rows:
+        attendance_refs = [day_rows[0], night_rows[0]]
+    if not attendance_refs:
+        shift_label = "Both (Day and Night)" if shift == "Both" else shift
+        frappe.throw(
+            "No attendance was found for you on this event on "
+            + expense_date
+            + " for the "
+            + shift_label
+            + " shift. If you believe this is a mistake, confirm with your team leader."
+        )
+
 company = employee.get("company")
 if not company:
     frappe.throw("Your employee record has no company.")
@@ -59,6 +114,9 @@ doc.posting_date = expense_date
 doc.company = company
 doc.currency = currency
 doc.project = project
+doc.custom_shift = shift
+if attendance_refs:
+    doc.custom_attendance = ", ".join(attendance_refs)
 if project_cost_center:
     doc.cost_center = project_cost_center
 if employee.get("expense_approver"):
@@ -88,6 +146,8 @@ frappe.flags.result = {
         "approvalStatus": doc.get("approval_status"),
         "docstatus": frappe.utils.cint(doc.docstatus),
         "claimed": frappe.utils.flt(doc.get("total_claimed_amount")),
+        "shift": shift,
+        "attendance": attendance_refs,
     },
     "meta": {"serverTime": frappe.utils.now_datetime().isoformat()},
 }

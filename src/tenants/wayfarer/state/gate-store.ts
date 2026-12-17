@@ -30,12 +30,12 @@ type GateState = {
   loadMore: () => Promise<void>;
   setDirection: (direction: GateDirectionFilter) => Promise<void>;
   search: (query: string) => Promise<void>;
-  checkout: (entry: GateLogEntry) => Promise<boolean>;
+  checkout: (entry: GateLogEntry, toolsReturned?: boolean) => Promise<boolean>;
   reset: () => void;
 };
 
 /** The same visit details, recorded as the matching Out movement. */
-function checkoutInput(entry: GateLogEntry): SaveGateLogInput {
+function checkoutInput(entry: GateLogEntry, toolsReturned = false): SaveGateLogInput {
   return {
     direction: 'Out',
     personType: entry.personType,
@@ -43,6 +43,7 @@ function checkoutInput(entry: GateLogEntry): SaveGateLogInput {
     company: entry.company ?? undefined,
     phone: entry.phone ?? undefined,
     idNumber: entry.idNumber ?? undefined,
+    idType: entry.idType ?? undefined,
     employee: entry.employee ?? undefined,
     visitPurpose: entry.visitPurpose ?? undefined,
     supplier: entry.supplier ?? undefined,
@@ -53,12 +54,21 @@ function checkoutInput(entry: GateLogEntry): SaveGateLogInput {
     deliveryNote: entry.deliveryNote ?? undefined,
     project: entry.project ?? undefined,
     vehicle: entry.vehicle ?? undefined,
+    vehicleType: entry.vehicleType ?? undefined,
     vehicleRegistration: entry.vehicleRegistration ?? entry.vehicleNo ?? undefined,
     driverName: entry.driverName ?? undefined,
     destination: entry.destination ?? undefined,
     mileage: entry.mileage,
     purpose: entry.purpose ?? undefined,
     items: entry.items ?? undefined,
+    tools: entry.tools && entry.tools.length
+      ? entry.tools.map((tool) => ({
+          item_name: tool.name,
+          quantity: tool.quantity,
+          returned: true,
+        }))
+      : undefined,
+    toolsReturned,
     notes: entry.notes ?? undefined,
     clientId: `checkout-${entry.id}`,
   };
@@ -188,11 +198,11 @@ export const useGateStore = create<GateState>((set, get) => ({
     await get().load();
   },
 
-  checkout: async (entry) => {
+  checkout: async (entry, toolsReturned = false) => {
     if (entry.direction !== 'In' || entry.checkedOut) return false;
     set({ checkingOutId: entry.id, error: null });
     try {
-      await saveGateLog(checkoutInput(entry));
+      await saveGateLog(checkoutInput(entry, toolsReturned));
       set({ checkingOutId: null });
       await get().load();
       return true;

@@ -3,7 +3,7 @@
 Living document. The source of truth for how the Wayfarer mobile backend is built.
 Update it with every backend change and append to the change log at the bottom.
 
-Last updated: 2026-12-01
+Last updated: 2026-12-16
 
 ---
 
@@ -312,6 +312,47 @@ attendance write path was tested end to end and the test Attendance row was
 cancelled and deleted. Role checks in `listEvents`/`getEvent` are still to be
 added.
 
+### People, accounts and team leaders (2026-12-16)
+
+`backend/deploy_people_schema.py` is the idempotent Stream 1 schema script:
+creates the `Permanent` Employment Type (Employee.employment_type is a Link),
+adds `Event Crew Member.is_team_leader` (Check) and
+`User.custom_must_change_password` (Check), and enables
+`System Settings.allow_login_using_user_name` so casuals can sign in with their
+phone number as the username.
+
+- **Projects Manager is the app's admin.** The app maps Frappe `Projects
+  Manager`/`Projects User` (and legacy Event Manager names) to the Project
+  Manager profile before Finance/HR. Project Manager endpoints now also include
+  `approveClaim`, `getHomeStats`, `getAttendanceOverview`, `getEventAttendance`,
+  `saveAttendance`, `listCasuals`, `getCasual`, and the new people endpoints.
+- **Phone accounts.** New casuals get a User with username `2547XXXXXXXX`,
+  email `2547XXXXXXXX@wayfarer.co.ke`, initial password `2547XXXXXXXX` and
+  `custom_must_change_password = 1`; `backend/provision_casual_accounts.py`
+  bulk-provisions existing casuals (idempotent; malformed/missing phones are
+  skipped and reported). The app normalises Kenyan phone input and the initial
+  phone password before `/api/method/login`. Frappe throttles User creation to
+  60/minute; the provisioning script retries after the window.
+- **Endpoints added:** `findCrewById` (duplicate Kenyan ID lookup with existing
+  photo, 7–8 digits), `registerCrewMember` (PM/HR or the event's team leader;
+  name ≥2 words, phone, ID, photo, event; defaults gender "Prefer not to say",
+  DOB 1900-01-01, joining today, company; creates Employee + User + crew row),
+  `getCrewProfile`, `updateCrewProfile` (name/phone/ID/photo; duplicate ID and
+  phone checks; creates a missing login; keeps the phone password in sync while
+  the change prompt is armed), `resetCrewPassword` (sets password to phone and
+  re-arms the prompt), `getEventTeam` (manager or the event's team leader; strips
+  rate/amount for team leaders), `addEventCrew` (team leader can add Casual crew
+  only) and `updateEventCrew` (Project Manager only: days, rate, role, single
+  team leader flag). `ackPasswordChanged` clears the must-change flag.
+- **Photos.** `Employee.image` stores the uploaded file URL; team leaders and
+  managers can capture/replace photos in the app. `saveAttendance` refuses to
+  mark any employee without a photo. `getEvent`/`getEventAttendance`/
+  `getEventTeam`/`listCasuals`/`getCasual` return photo, employment type,
+  team-leader and account flags.
+- **Names.** Person names require at least two words; `listCasuals` returns
+  Casual and Permanent people (optional `type=all|casual|permanent` and `q`
+  search).
+
 ## 10. Known gaps and open items
 
 - Casuals added in the app can optionally get a login in the same form; if the account option is left off, an Employee is created without a User and a login can be provisioned separately. Staff gate search currently has no active non-casual Employee records on this site.
@@ -345,3 +386,130 @@ added.
 - **2026-12-02** — Role capabilities and test accounts: added `getMyAssignments`, `getClaimOptions`, `listMyClaims` and `createExpenseClaim` for Employee/Casual self-service; `createCasual` for HR; `createEvent` and `createEnquiry` for project managers. Extended enquiry reads to event/project managers, casual directory reads to HR, and attendance to HR Manager. Provisioned the `Casual` and `Security` Role Profiles and test users `casual@wayfarer.co.ke` / `security@wayfarer.co.ke` with linked Employee `HR-EMP-00725` assigned to `PROJ-0008`. Live-verified both logins, casual event list/claim creation (temporary draft deleted), security gate write (temporary entry deleted), gate link searches (Supplier/Project populated; no POs or Delivery Notes on the site), and event/enquiry/casual creation (temporary records deleted). Users and roles were left in place.
 - **2026-12-02** — Attendance overview and mobile UX: added `getAttendanceOverview` (all events on a date with attendance counts) and extended `getEventAttendance` with `conflictProject`. The Attendance screen now opens on an all-events overview and drills into per-event marking with a **Mark all present** shortcut. Create actions moved to bottom-right FABs, list spacing clears the FAB, keyboard-aware screen footers/dialogs/sheets keep inputs visible, and dropdown/link search sheets dismiss on backdrop taps and clear their filters on close. Backend deployed; overview verified live against `PROJ-0014` (2 crew, 1 absent, 1 unmarked).
 - **2026-12-02** — Live search and gate checkout: all search fields now filter on every keystroke; gate-log and link-picker searches are debounced and keep the previous rows visible while loading. Lists and detail screens reload on focus, so create/edit/approve transactions appear without pull-to-refresh. The gate form records arrivals only; `listGateLogs` returns `checkedOut` for open visits and the app records the exit from a single **Check out** action using the existing idempotent `saveGateLog` (`client_id = checkout-<in id>`). Checkout pairing verified with temporary Company Vehicle entries (In, Out, `checkedOut` true) and both records deleted.
+
+- **2026-12-16** — Stream 1 (People, accounts, team leaders): deployed `deploy_people_schema.py` (Permanent Employment Type, `is_team_leader`, `custom_must_change_password`, username login); new endpoints `findCrewById`, `registerCrewMember`, `getCrewProfile`, `updateCrewProfile`, `resetCrewPassword`, `getEventTeam`, `addEventCrew`, `updateEventCrew`, `ackPasswordChanged`; extended `getCurrentUserRoles`, `getMyAssignments`, `getEvent`, `getEventAttendance`, `saveAttendance`, `getAttendanceOverview`, `approveClaim`, `getHomeStats`, `listCasuals`, `getCasual`. Live-verified phone login (`username` + phone password), must-change flag, duplicate ID blocking, profile edit and phone change, crew add/update/team-leader flag, and attendance with/without photo using temporary records (cleaned up). Bulk casual account provisioning started; 4 malformed/missing phone records are skipped pending profile fixes.
+
+### Streams 2–4, sales and master data (2026-12-16)
+
+**Stream 2 — gate identity.** `backend/deploy_gate_schema.py` is idempotent and
+creates the `Vehicle Type` doctype (Car, Motorbike, Pickup, Lorry, Bus, Other),
+`Plate Format` doctype (Kenyan new `LLLNNNL` KDA 123A, old `LLLNNN` KAA 123,
+motorcycle `LLLNNNL`, special `PREFIX:CD,UN,GK,KDF`) and `Gate Log Item` child
+table for declared tools, adds `Vehicle.custom_vehicle_type` and Gate Log
+`id_type`, `visitor`, `vehicle_type`, `tools`, `duplicate_flag`. Rewritten
+`saveGateLog` accepts vehicle type + plate (normalises plates, creates a Vehicle
+with required defaults for a valid unknown plate), mandatory Kenyan ID for
+non-employees, two-word names, itemised tools and requires `tools_returned` on
+checkout when the arrival declared tools. `lookupPlate`, `lookupVisitor`,
+`listGateLogs`, `getGateOptions` and `searchGateLinks` were extended; existing
+casuals missing an ID/photo are allowed with a warning. Live-verified with
+temporary Gate Logs/Visitor/Vehicle and cleaned up.
+
+**Stream 3 — shifts and attendance.** `backend/deploy_shifts_schema.py` seeds
+Shift Types Day 08:00–17:00 and Night 17:00–08:00, enables
+`allow_multiple_shift_assignments`, adds `Event Crew Member.shift`
+(Day/Night/Both, default Day) and `Expense Claim.custom_shift`,
+`custom_attendance`, and seeds `Expense Claim Type.requires_attendance` on Food
+and Meals. New endpoints: `getShiftSettings`/`updateShiftSettings` (PM and team
+leaders; HH:MM validation and non-overlap check), `getAttendanceBreakdown`
+(date range and event/category/shift filters). `saveAttendance` takes a Day or
+Night `shift`, checks the crew member's assigned shift, requires a photo, marks
+Attendance rows per shift and creates/extends a submitted `Shift Assignment`
+for the employee/date/shift (`custom_project`). Live-verified with a temporary
+employee/project: Day marking blocked for a Night-assigned crew member, Night
+marking created Attendance `HR-ATT-2026-00066` and Shift Assignment
+`HR-SHA-26-12-00001`, and all temporary records were removed. `updateEventCrew`
+accepts shift, `getEventTeam`/`getEventAttendance`/`getAttendanceOverview`
+return shift, employment type and team-leader fields. `createExpenseClaim`
+requires Present/Half Day attendance on the event/date/shift for Food and Meals
+(Both requires both shifts) and otherwise throws the message telling the user
+to confirm with their team leader; other claim types keep crew validation.
+`listMyClaims`/`getEvent` return `Awaiting payment`/`Paid` plus payment date,
+reference and entry (via Payment Entry References). The live claim rule was
+not exercised because every casual account with an Employee needs a photo and
+new User creation is currently throttled; the script compiles and validates
+input.
+
+**Stream 4 — costs, breakages, payroll and payments.**
+`backend/deploy_costs_schema.py` creates Salary Component `Breakages`
+(Deduction, abbr BRK), the `Breakage` doctype (Internal/External, employee or
+outsider, event, amount, description, photo, Pending→Approved/Partially
+Deducted/Deducted/Rejected, salary slip/payroll entry links), `Journal Entry`
+custom fields (`custom_payment_kind`, `custom_event`, `custom_amount`) and the
+generic `OUTSOURCING` item. `Casual Daily Wage` Salary Structure is submitted
+and cannot be edited through REST (`UpdateAfterSubmitError`); breakages are
+therefore applied as an Additional Salary with
+`overwrite_salary_structure_amount=1` during `runEventPayroll`, capped at wages
+and carried forward FIFO. New endpoints: `listCostCenters`, `createCostCenter`,
+`payExpenseClaim`, `listPayments` (Payment Entries + crew-wage Journal Entries,
+direction/category/date filters), `getEventPayroll`, `runEventPayroll`,
+`payCrewWages`, `listMyPayments`, `listAllClaims`, `listBreakages`,
+`createBreakage`, `decideBreakage`, plus master-data `listSuppliers`,
+`saveSupplier`, `listCustomers`, `saveCustomer`, `listItems`, `saveItem`,
+`listPurchaseOrders`, `createPurchaseOrder`. Live-verified with temporary
+records and cleaned up: cost centre creation, supplier save, PO creation/list
+and cancellation/deletion, external breakage create/list/reject/delete, and
+master-data reads. Validation-only calls confirmed `payExpenseClaim`,
+`runEventPayroll`, `payCrewWages`, `createBreakage` compile and role/input
+check; their accounting write paths were not run against live records.
+
+**Sales and customer receipts.** New endpoints: `listQuotations`,
+`createQuotation`, `listSalesOrders`, `createSalesOrder` (direct or from a
+submitted quotation; quotation items are linked so the quotation becomes
+`Ordered` and cannot be ordered twice), `listSalesInvoices`,
+`createSalesInvoice` (direct or from an uninvoiced sales order; no stock
+movement, `update_stock=0`), `listReceivables`, `listCustomerReceipts`,
+`createCustomerReceipt` (Payment Entry Receive: against a chosen invoice or
+FIFO across open invoices, remainder as customer advance; Money in on
+`listPayments`). `listItems` accepts `sales_only=1` and exact `code=`.
+Live-verified end-to-end with temporary customer/item/quotation/order/invoice/
+receipts: quotation→order, order→invoice, auto-allocated and invoice-specific
+receipts, receivable clearing, and double-order blocking. Accounting documents
+that were submitted during that test were cancelled (Frappe blocks deletion of
+cancelled accounting docs linked to GL Entries); the temporary customer/item
+are disabled.
+
+**Provisioning.** `backend/provision_casual_accounts.py` now calls the
+Administrator-only `provisionCrewAccount` Server Script (one HTTP call per
+employee, idempotent, links Employee.user_id). Frappe's
+`throttle_user_creation` permits only 60 new Users per rolling 60 minutes and
+Server Scripts cannot set the real `frappe.flags.in_import`; the helper does
+not bypass that guard. At the time of writing 62 of 725 casual employees have
+linked phone logins; 4 records have missing/malformed phones (HR-EMP-00418,
+HR-EMP-00392, HR-EMP-00356, HR-EMP-00114). Remaining syncing needs either
+waiting out the rolling hourly window (about 11 hours for 663 accounts), a
+server-side throttle/config change or the sanctioned Data Import path.
+
+### Master data, vehicle planning and customer breakages (2026-12-17)
+
+- `backend/deploy_master_data_schema.py` creates the `Event Type`, `Gate Person Type`,
+  `Gate Tool` and `Vehicle Plan Purpose` doctypes, seeds their current options,
+  and links `Event Enquiry.event_type`, `Gate Log.person_type` and
+  `Vehicle Plan.purpose` to those doctypes. `getGateOptions` returns `eventTypes`,
+  `personTypes`, `tools` and `vehiclePurposes`; `createGateOption` accepts
+  `event_type`, `person_type`, `tool` and `vehicle_purpose` kinds.
+- `backend/deploy_vehicle_plan_schema.py` creates the `Vehicle Plan` doctype;
+  `getVehiclePlans` lists a day's work-vehicle plans, vehicle choices and the
+  configured `purposes` for management and gate roles; `saveVehiclePlan` lets
+  management/security supervisors plan a vehicle for a date, optional event,
+  driver, destination and purpose (validated against `Vehicle Plan Purpose`).
+- Shift times (`Day`/`Night` `Shift Type`) are configured from the
+  `Master data` tab (`Shift times`); `/shift-settings` remains for team leaders
+  and HR who have no master-data tab.
+- `backend/deploy_breakage_customer_schema.py` adds Customer to
+  `Breakage.breakage_type`, adds `customer`, `customer_name`, `sales_invoice`
+  and `Charged` status, and creates the `BREAKAGE-RECOVERY` sales item.
+  `createBreakage` accepts Customer breakages; `chargeBreakage` approves-charged
+  customer breakages into a submitted Sales Invoice and marks them `Charged`.
+- Gate entries can now carry an optional Project link so item and vehicle
+  movements are tied to an event.
+
+**Impersonation.** The app's System Manager menu (`Settings → Impersonate user`)
+uses Frappe's built-in `POST /api/method/frappe.core.doctype.user.user.impersonate`
+with a reason, which switches the current Administrator session to a new session
+for the chosen enabled user and sets the new `sid` cookie (audited via Activity
+Log / Notification Log). `listImpersonationUsers` (new Server Script) returns
+enabled System Users to System Managers only. The app stores the administrator's
+cookie locally and restores it through "Return to admin" without a password. The
+Administrator role remains the server-authorised impersonator; the menu is only
+rendered when the signed-in account holds the `System Manager` role.

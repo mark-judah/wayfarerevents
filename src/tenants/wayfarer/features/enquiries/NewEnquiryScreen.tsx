@@ -1,11 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { router } from 'expo-router';
 import { Screen } from '@/src/core/ui/Screen';
 import { Card, Alert } from '@/src/core/ui/Card';
 import { Button } from '@/src/core/ui/Button';
 import { DateSelector } from '@/src/core/ui/DateSelector';
-import { Dropdown } from '@/src/core/ui/Dropdown';
 import { Input } from '@/src/core/ui/Input';
 import { useToast } from '@/src/core/ui/Toast';
 import { mapAxiosError } from '@/src/core/api/client';
@@ -13,25 +12,33 @@ import { todayISO } from '@/src/core/date';
 import { COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
 import { createEnquiry } from '@/src/tenants/wayfarer/api/enquiries-api';
 import { useEnquiriesStore } from '@/src/tenants/wayfarer/state/enquiries-store';
-
-const EVENT_TYPES = [
-  { value: 'Wedding and reception', label: 'Wedding and reception' },
-  { value: 'Corporate event or conference', label: 'Corporate event or conference' },
-  { value: 'Private celebration', label: 'Private celebration' },
-  { value: 'Gala or fundraiser', label: 'Gala or fundraiser' },
-  { value: 'Launch or cocktail', label: 'Launch or cocktail' },
-  { value: 'Intimate gathering', label: 'Intimate gathering' },
-];
+import { fetchGateOptions } from '@/src/tenants/wayfarer/api/gate-api';
+import { OptionField } from '../gate/OptionField';
 
 export function NewEnquiryScreen() {
   const toast = useToast();
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
   const [eventType, setEventType] = useState<string | null>(null);
+  const [eventTypes, setEventTypes] = useState<string[]>([]);
   const [guests, setGuests] = useState('');
   const [eventDate, setEventDate] = useState(todayISO());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchGateOptions()
+      .then((data) => {
+        if (active) setEventTypes(data.eventTypes);
+      })
+      .catch(() => {
+        // The option picker still lets the user add a new event type.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const submit = async () => {
     if (!customerName.trim()) {
@@ -103,13 +110,16 @@ export function NewEnquiryScreen() {
       </Card>
 
       <Card title="Event">
-        <Dropdown
+        <OptionField
+          kind="event_type"
           label="Event type"
           value={eventType}
-          options={EVENT_TYPES}
-          placeholder="Optional"
-          searchable={false}
+          options={eventTypes}
           onChange={setEventType}
+          onCreated={(value) =>
+            setEventTypes((current) => [...new Set([...current, value])])
+          }
+          searchable={false}
         />
         <Input
           label="Guests"

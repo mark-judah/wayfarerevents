@@ -9,12 +9,11 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { borderRadius, COLORS, fontFamily, fontSize, shadow, spacing } from '@/src/core/theme';
+import { useTokens } from '@/src/core/theme';
 
 type LabelPart = { text: string; bold?: boolean; semi?: boolean; color?: string };
 type Option = {
@@ -38,6 +37,7 @@ type Props = {
   onChange: (value: string) => void;
 };
 
+/** App select — same field chrome as the Input primitive. */
 export function Dropdown({
   label,
   value,
@@ -49,6 +49,7 @@ export function Dropdown({
   disabled,
   onChange,
 }: Props) {
+  const t = useTokens();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const insets = useSafeAreaInsets();
@@ -69,68 +70,128 @@ export function Dropdown({
   };
 
   return (
-    <View style={s.wrap}>
-      {label ? <Text style={s.label}>{label}</Text> : null}
+    <View style={{ marginBottom: t.spacing[4] }}>
+      {label ? (
+        <Text
+          style={{
+            color: t.colors.textSecondary,
+            ...t.typography.labelSmall,
+            marginBottom: t.spacing[2],
+          }}
+        >
+          {label}
+        </Text>
+      ) : null}
       <Pressable
         onPress={() => {
           if (disabled) return;
           setSearch('');
           setOpen(true);
         }}
-        android_ripple={{ color: COLORS.primaryContainer }}
-        style={[s.field, disabled && s.fieldDisabled]}
+        accessibilityRole="button"
+        accessibilityLabel={label || placeholder || 'Select'}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: t.spacing[2],
+          minHeight: 48,
+          paddingHorizontal: t.spacing[4],
+          borderRadius: t.radii.md,
+          borderWidth: 1,
+          borderColor: t.colors.borderPrimary,
+          backgroundColor: t.colors.surfaceInput,
+          opacity: disabled ? 0.36 : pressed ? 0.85 : 1,
+          transform: [{ scale: pressed ? 0.97 : 1 }],
+        })}
       >
         {iconName ? (
-          <MaterialCommunityIcons
-            name={iconName}
-            size={18}
-            color={COLORS.textMuted}
-            style={{ marginRight: spacing.sm }}
-          />
+          <MaterialCommunityIcons name={iconName} size={18} color={t.colors.textMuted} />
         ) : null}
         <Text
-          style={[s.value, !selected && s.placeholder]}
           numberOfLines={1}
+          style={{
+            flex: 1,
+            color: selected ? t.colors.textPrimary : t.colors.textPlaceholder,
+            ...t.typography.bodyMedium,
+          }}
         >
           {selected?.label ?? placeholder ?? 'Select…'}
         </Text>
-        <Ionicons name="chevron-down" size={18} color={COLORS.textMuted} />
+        <Ionicons name="chevron-down" size={18} color={t.colors.textMuted} />
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
         <KeyboardAvoidingView
-          style={s.overlay}
+          style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: t.colors.surfaceOverlay }}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <Pressable style={StyleSheet.absoluteFill} onPress={close} />
-          <View style={[s.sheet, { paddingBottom: insets.bottom }]}>
-            <View style={s.sheetHeader}>
-              <Text style={s.sheetTitle}>{label || 'Select'}</Text>
-              <TouchableOpacity onPress={close} style={s.closeBtn} activeOpacity={0.7}>
-                <Ionicons name="close" size={24} color={COLORS.textSecondary} />
-              </TouchableOpacity>
+          <View
+            style={{
+              backgroundColor: t.colors.surfaceElevated,
+              borderTopLeftRadius: t.radii.xl,
+              borderTopRightRadius: t.radii.xl,
+              maxHeight: '75%',
+              paddingHorizontal: t.spacing[5],
+              paddingTop: t.spacing[3],
+              paddingBottom: Math.max(insets.bottom, t.spacing[5]),
+            }}
+          >
+            <View style={{ width: 36, height: 4, borderRadius: t.radii.full, backgroundColor: t.colors.borderPrimary, alignSelf: 'center', marginBottom: t.spacing[3] }} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: t.spacing[3] }}>
+              <Text
+                numberOfLines={1}
+                style={{
+                  flex: 1,
+                  color: t.colors.textPrimary,
+                  ...t.typography.headingLargeEmphasized,
+                }}
+              >
+                {label || 'Select'}
+              </Text>
+              <Pressable
+                onPress={close}
+                style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+                accessibilityLabel="Close"
+              >
+                <Ionicons name="close" size={22} color={t.colors.textSecondary} />
+              </Pressable>
             </View>
 
             {searchable ? (
-              <View style={s.searchWrap}>
-                <Ionicons name="search" size={18} color={COLORS.textMuted} />
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: t.spacing[2],
+                  backgroundColor: t.colors.surfaceInput,
+                  borderRadius: t.radii.md,
+                  borderWidth: 1,
+                  borderColor: t.colors.borderPrimary,
+                  paddingHorizontal: t.spacing[4],
+                  minHeight: 48,
+                  marginBottom: t.spacing[3],
+                }}
+              >
+                <Ionicons name="search" size={18} color={t.colors.textMuted} />
                 <TextInput
                   value={search}
                   onChangeText={setSearch}
                   placeholder="Search…"
-                  placeholderTextColor={COLORS.textMuted}
+                  placeholderTextColor={t.colors.textPlaceholder}
                   underlineColorAndroid="transparent"
-                  style={s.search}
+                  style={{
+                    flex: 1,
+                    color: t.colors.textPrimary,
+                    ...t.typography.bodyMedium,
+                    paddingVertical: t.spacing[2],
+                  }}
                   autoCapitalize="none"
                   autoCorrect={false}
                 />
                 {search ? (
-                  <Pressable
-                    onPress={() => setSearch('')}
-                    hitSlop={8}
-                    accessibilityLabel="Clear search"
-                  >
-                    <Ionicons name="close-circle" size={20} color={COLORS.textMuted} />
+                  <Pressable onPress={() => setSearch('')} hitSlop={8} accessibilityLabel="Clear search">
+                    <Ionicons name="close-circle" size={20} color={t.colors.textMuted} />
                   </Pressable>
                 ) : null}
               </View>
@@ -139,52 +200,78 @@ export function Dropdown({
             <FlatList
               data={filtered}
               keyExtractor={(it) => it.value}
-              ItemSeparatorComponent={() => <View style={s.sep} />}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={!hideScrollbar}
+              ItemSeparatorComponent={() => (
+                <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: t.colors.borderSecondary }} />
+              )}
               renderItem={({ item }) => {
                 const isSelected = item.value === value;
                 return (
-                  <TouchableOpacity
+                  <Pressable
                     onPress={() => {
                       onChange(item.value);
                       close();
                     }}
-                    activeOpacity={0.7}
-                    style={s.row}
+                    style={({ pressed }) => ({
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: t.spacing[3],
+                      minHeight: 48,
+                      paddingVertical: t.spacing[3],
+                      opacity: pressed ? 0.85 : 1,
+                    })}
                   >
                     <View style={{ flex: 1 }}>
-                      <Text style={[s.rowText, isSelected && { fontFamily: fontFamily.semiBold }]}>
+                      <Text
+                        style={{
+                          color: t.colors.textPrimary,
+                          ...t.typography.bodyMedium,
+                          fontFamily: isSelected ? t.fontFamilies.sans600 : t.fontFamilies.sans,
+                        }}
+                      >
                         {item.parts
                           ? item.parts.map((p, i) => (
-                              <Text key={i} style={p.bold ? s.rowBold : p.semi ? s.rowSemi : undefined}>
+                              <Text key={i} style={{ fontFamily: p.bold || p.semi ? t.fontFamilies.sans600 : t.fontFamilies.sans }}>
                                 {p.text}
                               </Text>
                             ))
                           : item.label}
                       </Text>
                       {item.sublabel || item.subParts || item.corner ? (
-                        <View style={s.rowFoot}>
-                          <Text style={[s.rowSub, { flex: 1 }]}>
+                        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: t.spacing[2], marginTop: 2 }}>
+                          <Text
+                            style={{
+                              flex: 1,
+                              color: t.colors.textSecondary,
+                              ...t.typography.bodySm,
+                            }}
+                          >
                             {item.subParts
                               ? item.subParts.map((p, i) => (
-                                  <Text key={i} style={[p.bold && s.rowBold, p.color ? { color: p.color } : null]}>
+                                  <Text key={i} style={[{ fontFamily: p.bold || p.semi ? t.fontFamilies.sans600 : t.fontFamilies.sans }, p.color ? { color: p.color } : null]}>
                                     {p.text}
                                   </Text>
                                 ))
                               : (item.sublabel ?? '')}
                           </Text>
-                          {item.corner ? <Text style={s.rowCorner}>{item.corner}</Text> : null}
+                          {item.corner ? (
+                            <Text style={{ color: t.colors.textPrimary, fontFamily: t.fontFamilies.mono, fontSize: 11 }}>
+                              {item.corner}
+                            </Text>
+                          ) : null}
                         </View>
                       ) : null}
                     </View>
-                    {isSelected ? <Ionicons name="checkmark" size={18} color={COLORS.text} /> : null}
-                  </TouchableOpacity>
+                    {isSelected ? <Ionicons name="checkmark" size={18} color={t.colors.interactivePrimary} /> : null}
+                  </Pressable>
                 );
               }}
               ListEmptyComponent={
-                <View style={s.empty}>
-                  <Text style={s.emptyText}>No matches.</Text>
+                <View style={{ paddingVertical: t.spacing[8], alignItems: 'center' }}>
+                  <Text style={{ color: t.colors.textSecondary, ...t.typography.bodySm }}>
+                    No matches.
+                  </Text>
                 </View>
               }
             />
@@ -194,81 +281,3 @@ export function Dropdown({
     </View>
   );
 }
-
-const s = StyleSheet.create({
-  wrap: { marginBottom: spacing.md },
-  label: {
-    fontFamily: fontFamily.medium,
-    fontSize: 12,
-    lineHeight: 16,
-    color: COLORS.textSecondary,
-    marginBottom: 6,
-  },
-  field: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    backgroundColor: COLORS.surfaceAlt,
-    paddingHorizontal: spacing.md,
-    minHeight: 52,
-    overflow: 'hidden',
-  },
-  fieldDisabled: { opacity: 0.55 },
-  value: {
-    flex: 1,
-    fontFamily: fontFamily.regular,
-    fontSize: 15,
-    color: COLORS.text,
-    paddingVertical: spacing.sm + 2,
-  },
-  placeholder: { color: COLORS.textSecondary },
-  overlay: { flex: 1, backgroundColor: COLORS.overlay, justifyContent: 'flex-end' },
-  sheet: {
-    backgroundColor: COLORS.surface,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    maxHeight: '75%',
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    ...shadow.lg,
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.md,
-  },
-  sheetTitle: { fontFamily: fontFamily.serifBold, fontSize: 20, color: COLORS.text },
-  closeBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: COLORS.surfaceMuted,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  searchWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: COLORS.surfaceAlt,
-    borderRadius: borderRadius.full,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  search: { flex: 1, fontFamily: fontFamily.medium, fontSize: fontSize.sm, color: COLORS.text, padding: 0 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md },
-  rowText: { fontFamily: fontFamily.medium, fontSize: fontSize.sm, color: COLORS.text },
-  rowBold: { fontFamily: fontFamily.bold },
-  rowSemi: { fontFamily: fontFamily.semiBold },
-  rowSub: { fontFamily: fontFamily.regular, fontSize: 11, color: COLORS.textSecondary, marginTop: 2 },
-  rowFoot: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
-  rowCorner: { fontFamily: fontFamily.bold, fontSize: fontSize.xs, color: COLORS.text, marginTop: 2 },
-  sep: { height: 1, backgroundColor: COLORS.border },
-  empty: { padding: spacing.xl, alignItems: 'center' },
-  emptyText: { fontFamily: fontFamily.regular, fontSize: fontSize.sm, color: COLORS.textSecondary },
-});

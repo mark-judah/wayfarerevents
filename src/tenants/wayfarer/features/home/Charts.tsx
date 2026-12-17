@@ -25,14 +25,14 @@ export function MonthlyBars({ points }: { points: MonthPoint[] }) {
                 <View
                   style={[
                     s.bar,
-                    { height: revenueHeight, backgroundColor: peak ? COLORS.brand : '#2E7D4F' },
+                    { height: revenueHeight, backgroundColor: peak ? COLORS.spring : COLORS.forest },
                   ]}
                 />
                 <View
                   style={[
                     s.bar,
                     s.costBar,
-                    { height: costHeight, backgroundColor: '#2A3129' },
+                    { height: costHeight, backgroundColor: COLORS.softHigh },
                   ]}
                 />
               </View>
@@ -43,11 +43,11 @@ export function MonthlyBars({ points }: { points: MonthPoint[] }) {
       </View>
       <View style={s.legend}>
         <View style={s.legendItem}>
-          <View style={[s.legendDot, { backgroundColor: COLORS.lime }]} />
+          <View style={[s.legendDot, { backgroundColor: COLORS.spring }]} />
           <Text style={s.legendLabel}>Revenue</Text>
         </View>
         <View style={s.legendItem}>
-          <View style={[s.legendDot, { backgroundColor: '#2A3129' }]} />
+          <View style={[s.legendDot, { backgroundColor: COLORS.softHigh }]} />
           <Text style={s.legendLabel}>Costs</Text>
         </View>
       </View>

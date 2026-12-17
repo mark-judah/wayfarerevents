@@ -9,34 +9,46 @@ import {
   View,
 } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
-import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, fontFamily, fontSize, shadow, spacing } from '@/src/core/theme';
+import { useTokens } from '@/src/core/theme';
 import { Button } from './Button';
 import { Skeleton } from './Skeleton';
 
 type Props = {
   title?: string;
+  subtitle?: string;
+  titleAccessory?: ReactNode;
   loading?: boolean;
   error?: string | null;
   onRetry?: () => void;
   onRefresh?: () => Promise<void> | void;
-  /** Show a chevron-back button in the header (detail screens). */
   back?: boolean;
-  /** When false, the body is a flex View (no scroll). Default true. */
   scroll?: boolean;
   contentPadded?: boolean;
   children?: ReactNode;
   footer?: ReactNode;
   headerRight?: ReactNode;
-  /** Floating action rendered at the screen root, above the content. */
   fab?: ReactNode;
 };
 
+function ScreenSkeleton() {
+  const t = useTokens();
+  return (
+    <View style={{ padding: t.spacing[5], gap: t.spacing[4] }}>
+      <Skeleton height={42} width="70%" radius={t.radii.md} />
+      <Skeleton height={120} radius={t.radii.xl} />
+      <Skeleton height={64} radius={t.radii.xl} />
+      <Skeleton height={64} radius={t.radii.xl} />
+    </View>
+  );
+}
+
 export function Screen({
   title,
+  subtitle,
+  titleAccessory,
   loading,
   error,
   onRetry,
@@ -49,6 +61,7 @@ export function Screen({
   headerRight,
   fab,
 }: Props) {
+  const t = useTokens();
   const [refreshing, setRefreshing] = useState(false);
   const router = useRouter();
 
@@ -68,25 +81,35 @@ export function Screen({
       }
     : undefined;
 
-  const padding = contentPadded ? s.content : { padding: 0 };
+  const padding = contentPadded
+    ? { paddingHorizontal: t.spacing[5], paddingBottom: t.spacing[6] }
+    : { padding: 0 };
 
   let body: ReactNode;
   if (loading) {
     body = <ScreenSkeleton />;
   } else if (error) {
     body = (
-      <View style={s.center}>
-        <Text style={s.errorTitle}>Something went wrong</Text>
-        <Text style={s.errorMsg}>{error}</Text>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: t.spacing[6], gap: t.spacing[3] }}>
+        <Text style={{ color: t.colors.textPrimary, ...t.typography.title3 }}>
+          Couldn’t load this screen
+        </Text>
+        <Text style={{ color: t.colors.textSecondary, ...t.typography.bodySm, textAlign: 'center' }}>
+          {error}
+        </Text>
         {onRetry ? (
-          <Button label="Retry" onPress={onRetry} style={{ marginTop: 16, alignSelf: 'stretch' }} />
+          <Button label="Retry" onPress={onRetry} style={{ marginTop: t.spacing[2] }} />
         ) : null}
       </View>
     );
   } else if (scroll) {
     body = (
       <KeyboardAwareScrollView
-        contentContainerStyle={[s.content, padding, fab ? s.contentWithFab : null]}
+        contentContainerStyle={[
+          { flexGrow: 1, paddingBottom: t.spacing[6] },
+          padding,
+          fab ? { paddingBottom: 104 } : null,
+        ]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
@@ -97,8 +120,8 @@ export function Screen({
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleRefresh}
-              tintColor={COLORS.primary}
-              colors={[COLORS.primary]}
+              tintColor={t.colors.interactivePrimary}
+              colors={[t.colors.interactivePrimary]}
             />
           ) : undefined
         }
@@ -107,170 +130,99 @@ export function Screen({
       </KeyboardAwareScrollView>
     );
   } else {
-    body = <View style={[s.flex, padding]}>{children}</View>;
+    body = <View style={[{ flex: 1 }, padding]}>{children}</View>;
   }
 
   return (
     <SafeAreaView
-      style={s.safe}
-      // Detail screens reach the bottom of the display; tab screens sit above the tab bar.
+      style={{ flex: 1, backgroundColor: t.colors.surfaceBackground }}
       edges={back ? ['top', 'bottom', 'left', 'right'] : ['top', 'left', 'right']}
     >
-      <LinearGradient
-        pointerEvents="none"
-        colors={['#FBFCF9', '#F5F7F2']}
-        start={{ x: 0.5, y: 0 }}
-        end={{ x: 0.5, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
       {title ? (
-        <View style={s.header}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            minHeight: back ? 48 : 64,
+            paddingHorizontal: back ? t.spacing[2] : t.spacing[5],
+            paddingTop: back ? t.spacing[1] : t.spacing[4],
+            paddingBottom: back ? 0 : t.spacing[1],
+          }}
+        >
           {back ? (
             <Pressable
               onPress={goBack}
-              hitSlop={4}
-              android_ripple={{ color: COLORS.primaryContainer, borderless: true }}
-              style={s.backBtn}
               accessibilityLabel="Go back"
+              hitSlop={4}
+              style={({ pressed }) => ({
+                width: t.sizing.touchTarget.minimum,
+                height: t.sizing.touchTarget.minimum,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: t.radii.full,
+                opacity: pressed ? 0.85 : 1,
+                transform: [{ scale: pressed ? 0.97 : 1 }],
+              })}
             >
-              <Ionicons name="chevron-back" size={22} color={COLORS.onSurface} />
+              <Ionicons name="chevron-back" size={22} color={t.colors.textPrimary} />
             </Pressable>
           ) : null}
-          <Text style={[s.title, back && s.titleBack, back && s.titleCentered]} numberOfLines={1}>
-            {title}
-          </Text>
+          <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text
+                numberOfLines={back ? 1 : 2}
+                style={{
+                  flexShrink: 1,
+                  textAlign: 'left',
+                  color: t.colors.textPrimary,
+                  ...(back ? t.typography.headingSmallEmphasized : t.typography.displayLargeEmphasized),
+                }}
+              >
+                {title}
+              </Text>
+              {titleAccessory}
+            </View>
+            {subtitle && !back ? (
+              <Text
+                numberOfLines={1}
+                style={{
+                  color: t.colors.textSecondary,
+                  ...t.typography.labelSmall,
+                  marginTop: 2,
+                }}
+              >
+                {subtitle}
+              </Text>
+            ) : null}
+          </View>
           {headerRight ? (
-            <View style={s.headerRight}>{headerRight}</View>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>{headerRight}</View>
           ) : back ? (
-            <View style={s.headerSpacer} />
+            <View style={{ width: t.sizing.touchTarget.minimum, height: t.sizing.touchTarget.minimum }} />
           ) : null}
         </View>
       ) : null}
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={s.flex}
+        style={{ flex: 1 }}
       >
         {body}
-        {footer ? <View style={s.footer}>{footer}</View> : null}
+        {footer ? (
+          <View
+            style={{
+              paddingHorizontal: t.spacing[5],
+              paddingTop: t.spacing[3],
+              paddingBottom: t.spacing[4],
+              backgroundColor: t.colors.surfaceBackground,
+              borderTopWidth: StyleSheet.hairlineWidth,
+              borderTopColor: t.colors.borderSecondary,
+            }}
+          >
+            {footer}
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
       {fab}
     </SafeAreaView>
   );
 }
-
-function ScreenSkeleton() {
-  return (
-    <View style={s.skeleton}>
-      <Skeleton width="48%" height={26} radius={10} />
-      <Skeleton width="70%" height={13} radius={7} style={{ marginTop: 10 }} />
-      <View style={s.skeletonHero}>
-        <Skeleton dark width="34%" height={11} radius={6} />
-        <Skeleton dark width="62%" height={34} radius={10} style={{ marginTop: 18 }} />
-        <Skeleton dark width="46%" height={11} radius={6} style={{ marginTop: 12 }} />
-        <Skeleton dark width="100%" height={92} radius={16} style={{ marginTop: 22 }} />
-      </View>
-      <View style={s.skeletonRow}>
-        <View style={s.skeletonTile}>
-          <Skeleton width={38} height={38} radius={19} />
-          <Skeleton width="55%" height={22} radius={8} style={{ marginTop: 14 }} />
-          <Skeleton width="78%" height={10} radius={5} style={{ marginTop: 8 }} />
-        </View>
-        <View style={s.skeletonTile}>
-          <Skeleton width={38} height={38} radius={19} />
-          <Skeleton width="48%" height={22} radius={8} style={{ marginTop: 14 }} />
-          <Skeleton width="70%" height={10} radius={5} style={{ marginTop: 8 }} />
-        </View>
-      </View>
-      <View style={s.skeletonWide}>
-        <Skeleton width="42%" height={14} radius={7} />
-        <Skeleton width="100%" height={12} radius={6} style={{ marginTop: 12 }} />
-        <Skeleton width="86%" height={12} radius={6} style={{ marginTop: 8 }} />
-      </View>
-    </View>
-  );
-}
-
-const s = StyleSheet.create({
-  safe: { flex: 1 },
-  flex: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: 72,
-    paddingHorizontal: spacing.gutter,
-    backgroundColor: 'transparent',
-  },
-  backBtn: {
-    width: 36,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerRight: { height: 40, justifyContent: 'center' },
-  headerSpacer: { width: 40, height: 40 },
-  titleCentered: { textAlign: 'center' },
-  title: {
-    flex: 1,
-    textAlign: 'left',
-    fontFamily: fontFamily.display,
-    fontSize: 30,
-    lineHeight: 36,
-    letterSpacing: -0.8,
-    color: COLORS.text,
-  },
-  titleBack: {
-    fontSize: 19,
-    lineHeight: 24,
-    letterSpacing: -0.3,
-  },
-  content: {
-    paddingHorizontal: spacing.gutter,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xxl,
-  },
-  contentWithFab: { paddingBottom: 96 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.sm },
-  errorTitle: { fontFamily: fontFamily.serifBold, fontSize: 18, color: COLORS.danger },
-  errorMsg: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-  },
-  footer: {
-    paddingHorizontal: spacing.gutter,
-    paddingVertical: spacing.sm,
-    backgroundColor: 'transparent',
-  },
-  skeleton: {
-    flex: 1,
-    paddingHorizontal: spacing.gutter,
-    paddingTop: spacing.lg,
-  },
-  skeletonHero: {
-    backgroundColor: COLORS.hero,
-    borderRadius: 28,
-    padding: 20,
-    marginTop: spacing.lg,
-  },
-  skeletonRow: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 12,
-  },
-  skeletonTile: {
-    flex: 1,
-    backgroundColor: COLORS.surface,
-    borderRadius: 24,
-    padding: 16,
-    ...shadow.sm,
-  },
-  skeletonWide: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 24,
-    padding: 18,
-    marginTop: 12,
-    ...shadow.sm,
-  },
-});

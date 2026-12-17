@@ -1,3 +1,5 @@
-import { NewCasualScreen } from '@/src/tenants/wayfarer/features/casuals/NewCasualScreen';
+import { requireRole } from '@/src/composition/require-role';
+import { CrewEditScreen } from '@/src/tenants/wayfarer/features/people/CrewEditScreen';
+import { canCreateCasuals } from '@/src/tenants/wayfarer/navigation';
 
-export default NewCasualScreen;
+export default requireRole(canCreateCasuals, CrewEditScreen);

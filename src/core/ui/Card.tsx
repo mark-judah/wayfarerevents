@@ -1,9 +1,9 @@
 import { type ReactNode } from 'react';
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { borderRadius, COLORS, fontFamily, fontSize, shadow, spacing } from '@/src/core/theme';
+import { COLORS, fontFamily, radius, spacing } from '@/src/core/theme';
 
-/** Mellow card: floating white surface on the mint canvas. */
+/** Soft tonal container from Ink & Spring Operations. */
 export function Card({
   title,
   action,
@@ -30,63 +30,41 @@ export function Card({
 
 type AlertTone = 'info' | 'success' | 'warn' | 'danger';
 
-const TONE: Record<
-  AlertTone,
-  { bg: string; fg: string; icon: keyof typeof Ionicons.glyphMap }
-> = {
-  info: {
-    bg: COLORS.infoContainer,
-    fg: COLORS.onInfoContainer,
-    icon: 'information-circle-outline',
-  },
-  success: {
-    bg: COLORS.successContainer,
-    fg: COLORS.onSuccessContainer,
-    icon: 'checkmark-circle-outline',
-  },
-  warn: {
-    bg: COLORS.warnContainer,
-    fg: COLORS.onWarnContainer,
-    icon: 'warning-outline',
-  },
-  danger: {
-    bg: COLORS.errorContainer,
-    fg: COLORS.onErrorContainer,
-    icon: 'alert-circle-outline',
-  },
-};
-
 export function Alert({ tone = 'info', children }: { tone?: AlertTone; children: ReactNode }) {
-  const colors = TONE[tone];
+  const map = {
+    info: { bg: COLORS.soft, fg: COLORS.textSecondary, icon: 'information-circle-outline' as const },
+    success: { bg: COLORS.successContainer, fg: COLORS.forest, icon: 'checkmark-circle-outline' as const },
+    warn: { bg: COLORS.warnContainer, fg: COLORS.warn, icon: 'warning-outline' as const },
+    danger: { bg: COLORS.errorContainer, fg: COLORS.onErrorContainer, icon: 'alert-circle-outline' as const },
+  };
+  const toneColors = map[tone];
   return (
-    <View style={[s.alert, { backgroundColor: colors.bg }]}>
-      <Ionicons name={colors.icon} size={20} color={colors.fg} style={{ marginTop: 1 }} />
-      <Text style={[s.alertText, { color: colors.fg }]}>{children}</Text>
+    <View style={[s.alert, { backgroundColor: toneColors.bg }]}>
+      <Ionicons name={toneColors.icon} size={18} color={toneColors.fg} style={{ marginTop: 1 }} />
+      <Text style={[s.alertText, { color: toneColors.fg }]}>{children}</Text>
     </View>
   );
 }
 
 const s = StyleSheet.create({
   card: {
-    backgroundColor: COLORS.surface,
-    borderRadius: borderRadius.xl,
-    padding: 20,
+    backgroundColor: COLORS.soft,
+    borderRadius: radius.xl,
+    padding: spacing.md,
     marginBottom: spacing.md,
-    ...shadow.sm,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
   },
   title: {
     flexShrink: 1,
-    fontFamily: fontFamily.extraBold,
-    fontSize: 18,
-    lineHeight: 23,
-    letterSpacing: -0.2,
+    fontFamily: fontFamily.bold,
+    fontSize: 16,
+    lineHeight: 22,
     color: COLORS.text,
   },
   flex: { flex: 1 },
@@ -95,13 +73,13 @@ const s = StyleSheet.create({
     alignItems: 'flex-start',
     gap: spacing.sm,
     padding: spacing.md,
-    borderRadius: borderRadius.lg,
+    borderRadius: radius.md,
     marginBottom: spacing.md,
   },
   alertText: {
     flex: 1,
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
-    lineHeight: 19,
+    fontSize: 14,
+    lineHeight: 20,
   },
 });

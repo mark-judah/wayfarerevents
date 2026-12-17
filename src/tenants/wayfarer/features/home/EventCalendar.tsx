@@ -228,10 +228,9 @@ const s = StyleSheet.create({
   weekday: {
     width: '14.2857%',
     textAlign: 'center',
-    fontFamily: fontFamily.bold,
-    fontSize: 10,
-    letterSpacing: 0.7,
-    textTransform: 'uppercase',
+    fontFamily: fontFamily.semiBold,
+    fontSize: 12,
+    lineHeight: 16,
     color: COLORS.textSecondary,
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.xs },

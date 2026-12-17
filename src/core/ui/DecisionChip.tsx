@@ -8,7 +8,7 @@ type Props = {
   onPress?: () => void;
 };
 
-/** Mellow option pill used for attendance decisions. */
+/** Option pill used for attendance decisions. */
 export function DecisionChip({ label, selected, disabled, onPress }: Props) {
   return (
     <Pressable
@@ -31,7 +31,7 @@ const s = StyleSheet.create({
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
     borderRadius: borderRadius.full,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.soft,
     alignItems: 'center',
     justifyContent: 'center',
     flex: 1,

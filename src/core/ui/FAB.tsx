@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, shadow } from '@/src/core/theme';
+import { COLORS, shadow, useTokens } from '@/src/core/theme';
 
 interface FABProps {
   icon?: keyof typeof Ionicons.glyphMap;
@@ -38,6 +38,7 @@ export function FAB({
   expandedTopY,
 }: FABProps) {
   const insets = useSafeAreaInsets();
+  const { colors } = useTokens();
   const progress = useState(() => new Animated.Value(expanded ? 1 : 0))[0];
   const [keyboardOpen, setKeyboardOpen] = useState(false);
 
@@ -72,14 +73,14 @@ export function FAB({
   const rotate = progress.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '45deg'] });
   const scale = progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.92, 0.8] });
   const surfaceOpacity = progress.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
-  const iconColor = expanded ? COLORS.text : COLORS.textOnPrimary;
+  const iconColor = expanded ? colors.textPrimary : colors.textInteractivePrimary;
 
   return (
     <Animated.View
       style={[
         s.fab,
         {
-          backgroundColor: color ?? COLORS.hero,
+          backgroundColor: color ?? colors.interactivePrimary,
           bottom,
           transform: [{ translateY }, { rotate }, { scale }],
         },

@@ -133,10 +133,9 @@ const s = StyleSheet.create({
   },
   summaryLabel: {
     fontFamily: fontFamily.semiBold,
-    fontSize: 11,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    color: COLORS.textSecondary,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.textMuted,
   },
   summaryValue: {
     fontFamily: fontFamily.extraBold,

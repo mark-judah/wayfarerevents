@@ -31,6 +31,11 @@ export type RawEventCrewMember = {
   employee: string;
   name: string;
   role: string | null;
+  employmentType?: string | null;
+  photo?: string | null;
+  hasPhoto?: boolean;
+  isTeamLeader?: boolean;
+  hasAccount?: boolean;
   days: number;
   rate: number;
   amount: number;
@@ -49,6 +54,11 @@ export type RawEventClaim = {
   sanctioned: number;
   reimbursed: number;
   docstatus: number;
+  shift?: string | null;
+  attendance?: string | null;
+  paymentDate?: string | null;
+  paymentReference?: string | null;
+  paymentEntry?: string | null;
 };
 
 export type RawEventDetail = {

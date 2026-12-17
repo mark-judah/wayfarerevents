@@ -12,12 +12,12 @@ import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/src/core/ui/Screen';
 import { EmptyState } from '@/src/core/ui/EmptyState';
-import { IconButton } from '@/src/core/ui/IconButton';
+import { FilterPills } from '@/src/core/ui/FilterPills';
 import { SearchField } from '@/src/core/ui/SearchField';
 import { SkeletonRows } from '@/src/core/ui/SkeletonList';
 import { dateOnly, formatDateShort } from '@/src/core/date';
 import { useAuthStore } from '@/src/core/auth/store';
-import { borderRadius, COLORS, fontFamily, fontSize, shadow, spacing } from '@/src/core/theme';
+import { borderRadius, COLORS, fontFamily, spacing } from '@/src/core/theme';
 import {
   canViewContacts,
   resolveRole,
@@ -56,6 +56,7 @@ function dial(phone: string | null, mode: 'tel' | 'sms') {
 }
 
 function ContactRow({ contact }: { contact: Contact }) {
+  const secondary = [contact.detail, contact.subdetail].filter(Boolean).join(' · ');
   return (
     <View style={s.row}>
       <View style={s.avatar}>
@@ -64,7 +65,7 @@ function ContactRow({ contact }: { contact: Contact }) {
       <View style={s.body}>
         <Text style={s.name} numberOfLines={1}>{contact.name}</Text>
         <Text style={s.detail} numberOfLines={1}>
-          {[contact.detail, contact.subdetail].filter(Boolean).join(' / ')}
+          {secondary || 'Contact'}
         </Text>
         {contact.phone ? (
           <Text style={s.contactLine} numberOfLines={1}>{contact.phone}</Text>
@@ -79,16 +80,22 @@ function ContactRow({ contact }: { contact: Contact }) {
       </View>
       {contact.phone ? (
         <View style={s.actions}>
-          <IconButton
-            icon="call-outline"
-            label={`Call ${contact.name}`}
+          <Pressable
             onPress={() => dial(contact.phone, 'tel')}
-          />
-          <IconButton
-            icon="chatbubble-outline"
-            label={`Text ${contact.name}`}
+            accessibilityRole="button"
+            accessibilityLabel={`Call ${contact.name}`}
+            style={({ pressed }) => [s.callBtn, pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null]}
+          >
+            <Ionicons name="call-outline" size={20} color={COLORS.forest} />
+          </Pressable>
+          <Pressable
             onPress={() => dial(contact.phone, 'sms')}
-          />
+            accessibilityRole="button"
+            accessibilityLabel={`Message ${contact.name}`}
+            style={({ pressed }) => [s.chatBtn, pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null]}
+          >
+            <Ionicons name="chatbubble-outline" size={20} color={COLORS.ink} />
+          </Pressable>
         </View>
       ) : null}
     </View>
@@ -147,42 +154,18 @@ export function ContactsScreen() {
       onRetry={() => load()}
     >
       <View style={s.controls}>
-        <Text style={s.filterLabel}>Browse by category</Text>
-        <View style={s.categories}>
-          {CATEGORIES.map((item) => {
-            const active = item.value === category;
-            return (
-              <Pressable
-                key={item.value}
-                onPress={() => {
-                  setQuery('');
-                  void load(item.value);
-                }}
-                android_ripple={{ color: COLORS.primaryContainer, borderless: false }}
-                style={[s.category, active && s.categoryActive]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                accessibilityLabel={`${item.label} contacts`}
-              >
-                <Ionicons
-                  name={item.icon}
-                  size={20}
-                  color={active ? COLORS.heroAccent : COLORS.primary}
-                />
-                <Text
-                  style={[s.categoryText, active && s.categoryTextActive]}
-                  numberOfLines={2}
-                >
-                  {item.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
         <SearchField
           value={query}
           onChangeText={setQuery}
-          placeholder="Search this directory"
+          placeholder="Search name, company, phone…"
+        />
+        <FilterPills
+          value={category}
+          options={CATEGORIES.map((item) => ({ value: item.value, label: item.label }))}
+          onChange={(next) => {
+            setQuery('');
+            void load(next);
+          }}
         />
         {error && items.length > 0 ? (
           <Text style={s.inlineError}>{error}</Text>
@@ -222,97 +205,75 @@ export function ContactsScreen() {
 }
 
 const s = StyleSheet.create({
-  controls: { paddingHorizontal: spacing.gutter, paddingTop: spacing.lg },
-  filterLabel: {
-    fontFamily: fontFamily.bold,
-    fontSize: 10,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    color: COLORS.textSecondary,
-    marginBottom: spacing.sm,
-  },
-  categories: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    paddingBottom: spacing.md,
-  },
-  category: {
-    flexBasis: '30%',
-    flexGrow: 1,
-    minHeight: 72,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    borderRadius: borderRadius.lg,
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.sm,
-    overflow: 'hidden',
-    ...shadow.sm,
-  },
-  categoryActive: {
-    backgroundColor: COLORS.hero,
-  },
-  categoryText: {
-    fontFamily: fontFamily.medium,
-    fontSize: 12,
-    lineHeight: 17,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-  },
-  categoryTextActive: { fontFamily: fontFamily.bold, color: COLORS.heroText },
+  controls: { paddingHorizontal: spacing.gutter, paddingTop: spacing.sm },
   inlineError: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
+    fontSize: 12,
     color: COLORS.danger,
     marginBottom: spacing.sm,
   },
   list: { flex: 1 },
-  listContent: { paddingHorizontal: spacing.gutter, paddingBottom: spacing.xxl },
+  listContent: { paddingHorizontal: spacing.gutter, paddingBottom: 120 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    minHeight: 76,
+    gap: 12,
     padding: 16,
-    marginBottom: 10,
+    marginBottom: 12,
     borderRadius: borderRadius.xl,
-    backgroundColor: COLORS.surface,
-    ...shadow.sm,
+    backgroundColor: COLORS.soft,
   },
   avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.primaryContainer,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: COLORS.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
-    color: COLORS.onPrimaryContainer,
+    fontFamily: fontFamily.bold,
+    fontSize: 12,
+    color: COLORS.spring,
   },
-  body: { flex: 1 },
-  name: { fontFamily: fontFamily.serifBold, fontSize: 16, color: COLORS.text },
+  body: { flex: 1, minWidth: 0 },
+  name: { fontFamily: fontFamily.bold, fontSize: 16, lineHeight: 22, color: COLORS.ink },
   detail: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
+    fontSize: 14,
+    lineHeight: 20,
     color: COLORS.textSecondary,
-    marginTop: 1,
+    marginTop: 2,
   },
   contactLine: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
-    color: COLORS.primary,
+    fontFamily: fontFamily.mono,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.textSecondary,
     marginTop: 2,
   },
   lastSeen: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
-    color: COLORS.textSecondary,
-    marginTop: 1,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.textMuted,
+    marginTop: 2,
   },
-  actions: { flexDirection: 'row', gap: spacing.xs },
+  actions: { flexDirection: 'row', gap: 6 },
+  callBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chatBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

@@ -25,6 +25,7 @@ export type MyAssignment = {
   days: number;
   rate: number;
   amount: number;
+  isTeamLeader?: boolean;
   attendance: MyAssignmentAttendance;
 };
 
@@ -45,6 +46,8 @@ export type ClaimOptions = {
   employee: MyEmployee;
   projects: ClaimProjectOption[];
   expenseTypes: string[];
+  attendanceExpenseTypes?: string[];
+  shifts?: string[];
 };
 
 export type MyClaim = {
@@ -58,6 +61,11 @@ export type MyClaim = {
   claimed: number;
   sanctioned: number;
   reimbursed: number;
+  shift?: string | null;
+  attendance?: string | null;
+  paymentDate?: string | null;
+  paymentReference?: string | null;
+  paymentEntry?: string | null;
 };
 
 export type MyClaims = {
@@ -65,12 +73,15 @@ export type MyClaims = {
   claims: MyClaim[];
 };
 
+export type ClaimShift = 'Day' | 'Night' | 'Both';
+
 export type CreateClaimParams = {
   project: string;
   expenseType: string;
   amount: number;
   date: string;
   description: string;
+  shift: ClaimShift;
 };
 
 export type CreatedClaim = {
@@ -81,6 +92,8 @@ export type CreatedClaim = {
   approvalStatus: string | null;
   docstatus: number;
   claimed: number;
+  shift?: ClaimShift;
+  attendance?: string[];
 };
 
 export async function fetchMyWork(): Promise<MyWork> {
@@ -117,6 +130,7 @@ export async function createExpenseClaim(params: CreateClaimParams): Promise<Cre
       amount: params.amount,
       date: params.date,
       description: params.description,
+      shift: params.shift,
     },
   });
   return payload.data;

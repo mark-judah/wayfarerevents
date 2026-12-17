@@ -6,12 +6,11 @@ import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
 import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-  Inter_800ExtraBold,
-} from '@expo-google-fonts/inter';
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+} from '@expo-google-fonts/plus-jakarta-sans';
+import { SpaceMono_400Regular, SpaceMono_700Bold } from '@expo-google-fonts/space-mono';
 import 'react-native-reanimated';
 import { ToastProvider } from '@/src/core/ui/Toast';
 import { DialogHost } from '@/src/core/ui/DialogHost';
@@ -20,23 +19,25 @@ import { useAuthStore } from '@/src/core/auth/store';
 import { useNetworkStore } from '@/src/core/network/store';
 import { useSessionReset } from '@/src/composition/session-reset';
 import { COLORS } from '@/src/core/theme';
+import { homeRouteForRole, resolveRole } from '@/src/tenants/wayfarer/navigation';
 
 // Hold the native splash until fonts + auth hydrated.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-    Inter_800ExtraBold,
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    SpaceMono_400Regular,
+    SpaceMono_700Bold,
   });
 
   const hydrate = useAuthStore((s) => s.hydrate);
   const hasSession = useAuthStore((s) => s.hasSession);
   const hydrated = useAuthStore((s) => s.hydrated);
   const biometricLocked = useAuthStore((s) => s.biometricLocked);
+  const roles = useAuthStore((s) => s.roles);
   const initNetwork = useNetworkStore((s) => s.init);
 
   const segments = useSegments();
@@ -65,9 +66,9 @@ export default function RootLayout() {
       return;
     }
     if (first === 'login' || first === 'biometric-lock' || first === undefined || first === '') {
-      router.replace('/(tabs)/home');
+      router.replace(homeRouteForRole(resolveRole(roles)) as never);
     }
-  }, [hydrated, hasSession, biometricLocked, segments, router]);
+  }, [hydrated, hasSession, biometricLocked, segments, router, roles]);
 
   if (!fontsLoaded || !hydrated) return null;
 
@@ -88,10 +89,14 @@ export default function RootLayout() {
             <Stack.Screen name="login" />
             <Stack.Screen name="biometric-lock" options={{ animation: 'fade' }} />
             <Stack.Screen name="enable-biometrics" />
-            <Stack.Screen name="security" />
             <Stack.Screen name="attendance" />
             <Stack.Screen name="attendance/[id]" />
+            <Stack.Screen name="attendance/breakdown" />
+            <Stack.Screen name="shift-settings" />
             <Stack.Screen name="contacts" />
+            <Stack.Screen name="enquiries" />
+            <Stack.Screen name="events-browse" />
+            <Stack.Screen name="claims-book" />
             <Stack.Screen name="gate/new" options={{ presentation: 'modal' }} />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="event/new" />
@@ -99,12 +104,30 @@ export default function RootLayout() {
             <Stack.Screen name="event/[id]" />
             <Stack.Screen name="enquiry/new" />
             <Stack.Screen name="casual/new" />
+            <Stack.Screen name="crew/edit" />
+            <Stack.Screen name="crew/add" />
+            <Stack.Screen name="team/[id]" />
             <Stack.Screen name="claim/new" />
             <Stack.Screen name="claim/[id]" />
+            <Stack.Screen name="claim/pay" />
+            <Stack.Screen name="po/new" />
+            <Stack.Screen name="cost-center/new" />
+            <Stack.Screen name="breakage/new" />
+            <Stack.Screen name="payroll/pay" />
+            <Stack.Screen name="supplier/new" />
+            <Stack.Screen name="customer/new" />
+            <Stack.Screen name="item/new" />
+            <Stack.Screen name="master-data" />
+            <Stack.Screen name="sales" />
+            <Stack.Screen name="order/new" />
+            <Stack.Screen name="invoice/new" />
+            <Stack.Screen name="quotation/new" />
+            <Stack.Screen name="receipt/new" />
             <Stack.Screen name="enquiry/[id]" />
             <Stack.Screen name="casual/[id]" />
+            <Stack.Screen name="settings" />
+            <Stack.Screen name="impersonate" />
             <Stack.Screen name="change-password" />
-            <Stack.Screen name="debug-log" options={{ presentation: 'modal' }} />
           </Stack>
           <OfflineBanner />
           <DialogHost />

@@ -32,6 +32,9 @@ if not customer_name:
     frappe.throw("Enter the customer's name.")
 if not phone:
     frappe.throw("Enter the customer's phone number.")
+if event_type and frappe.db.exists("DocType", "Event Type"):
+    if not frappe.db.exists("Event Type", event_type):
+        frappe.throw("Choose a valid event type.")
 
 event_date = None
 if date_raw:

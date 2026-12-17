@@ -1,17 +1,14 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, fontFamily, shadow, spacing } from '@/src/core/theme';
+import { useTokens } from '@/src/core/theme';
 
 type MetaLine = {
   icon: keyof typeof Ionicons.glyphMap;
   text: string;
 };
 
-/**
- * Flat editorial header used by every detail screen: status chips, a large
- * title and metadata sit directly on the canvas instead of inside a hero card.
- */
+/** Unboxed editorial header for detail screens. */
 export function DetailHero({
   chips,
   title,
@@ -23,17 +20,44 @@ export function DetailHero({
   subtitle?: string | null;
   meta?: MetaLine[];
 }) {
+  const t = useTokens();
   return (
-    <View style={s.hero}>
-      {chips ? <View style={s.chips}>{chips}</View> : null}
-      <Text style={s.title}>{title}</Text>
-      {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
+    <View style={{ marginBottom: t.spacing[5], marginTop: t.spacing[2] }}>
+      {chips ? <View style={[s.chips, { gap: t.spacing[2], marginBottom: t.spacing[3] }]}>{chips}</View> : null}
+      <Text
+        style={{
+          color: t.colors.textPrimary,
+          ...t.typography.title1,
+        }}
+      >
+        {title}
+      </Text>
+      {subtitle ? (
+        <Text
+          style={{
+            color: t.colors.textSecondary,
+            ...t.typography.bodyMedium,
+            marginTop: t.spacing[2],
+          }}
+        >
+          {subtitle}
+        </Text>
+      ) : null}
       {meta.length ? (
-        <View style={s.metaBlock}>
+        <View style={{ marginTop: t.spacing[3], gap: t.spacing[1] }}>
           {meta.map((line) => (
-            <View key={`${line.icon}-${line.text}`} style={s.metaRow}>
-              <Ionicons name={line.icon} size={15} color={COLORS.textMuted} />
-              <Text style={s.metaText} numberOfLines={2}>{line.text}</Text>
+            <View key={`${line.icon}-${line.text}`} style={[s.metaRow, { gap: t.spacing[2] }]}>
+              <Ionicons name={line.icon} size={14} color={t.colors.textTertiary} />
+              <Text
+                numberOfLines={2}
+                style={{
+                  flex: 1,
+                  color: t.colors.textSecondary,
+                  ...t.typography.bodySm,
+                }}
+              >
+                {line.text}
+              </Text>
             </View>
           ))}
         </View>
@@ -42,9 +66,13 @@ export function DetailHero({
   );
 }
 
-/** One white summary surface per detail screen, holding the key figures. */
 export function SummaryCard({ children }: { children: ReactNode }) {
-  return <View style={s.summary}>{children}</View>;
+  const t = useTokens();
+  return (
+    <View style={{ backgroundColor: t.colors.surfaceCard, borderRadius: 24, padding: 16, marginBottom: 16 }}>
+      {children}
+    </View>
+  );
 }
 
 export function Section({
@@ -56,10 +84,18 @@ export function Section({
   action?: ReactNode;
   children: ReactNode;
 }) {
+  const t = useTokens();
   return (
-    <View style={s.section}>
-      <View style={s.sectionHead}>
-        <Text style={s.sectionTitle}>{title}</Text>
+    <View style={{ marginBottom: t.spacing[5] }}>
+      <View style={[s.sectionHead, { marginBottom: t.spacing[2], gap: t.spacing[2] }]}>
+        <Text
+          style={{
+            color: t.colors.textPrimary,
+            ...t.typography.headingSmallEmphasized,
+          }}
+        >
+          {title}
+        </Text>
         {action}
       </View>
       {children}
@@ -76,10 +112,36 @@ export function DetailRow({
   value: string;
   tone?: string;
 }) {
+  const t = useTokens();
   return (
-    <View style={s.row}>
-      <Text style={s.rowLabel}>{label}</Text>
-      <Text style={[s.rowValue, tone ? { color: tone } : null]} numberOfLines={2}>
+    <View
+      style={[
+        s.row,
+        {
+          paddingVertical: t.spacing[3],
+          gap: t.spacing[4],
+          borderBottomColor: t.colors.borderSecondary,
+        },
+      ]}
+    >
+      <Text
+        style={{
+          color: t.colors.textSecondary,
+          ...t.typography.bodySm,
+        }}
+      >
+        {label}
+      </Text>
+      <Text
+        numberOfLines={2}
+        style={{
+          color: tone ?? t.colors.textPrimary,
+          ...t.typography.bodyMedium,
+          fontFamily: t.fontFamilies.sans600,
+          textAlign: 'right',
+          flexShrink: 1,
+        }}
+      >
         {value}
       </Text>
     </View>
@@ -87,91 +149,28 @@ export function DetailRow({
 }
 
 export function DetailNote({ children }: { children: ReactNode }) {
-  return <Text style={s.note}>{children}</Text>;
+  const t = useTokens();
+  return (
+    <Text
+      style={{
+        color: t.colors.textSecondary,
+        ...t.typography.bodySm,
+        marginTop: t.spacing[2],
+      }}
+    >
+      {children}
+    </Text>
+  );
 }
 
 const s = StyleSheet.create({
-  hero: { marginBottom: spacing.lg },
-  chips: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-    minHeight: 24,
-  },
-  title: {
-    fontFamily: fontFamily.extraBold,
-    fontSize: 30,
-    lineHeight: 35,
-    letterSpacing: -0.7,
-    color: COLORS.text,
-    marginTop: spacing.sm,
-  },
-  subtitle: {
-    fontFamily: fontFamily.regular,
-    fontSize: 14,
-    lineHeight: 20,
-    color: COLORS.textSecondary,
-    marginTop: 4,
-  },
-  metaBlock: { gap: 5, marginTop: spacing.md },
-  metaRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  metaText: {
-    flex: 1,
-    fontFamily: fontFamily.regular,
-    fontSize: 12,
-    lineHeight: 17,
-    color: COLORS.textSecondary,
-  },
-  summary: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 24,
-    padding: spacing.lg,
-    marginBottom: spacing.lg,
-    ...shadow.sm,
-  },
-  section: { marginBottom: spacing.lg },
-  sectionHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    marginBottom: spacing.xs,
-  },
-  sectionTitle: {
-    fontFamily: fontFamily.extraBold,
-    fontSize: 18,
-    lineHeight: 23,
-    letterSpacing: -0.2,
-    color: COLORS.text,
-  },
+  chips: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
+  metaRow: { flexDirection: 'row', alignItems: 'center' },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   row: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.divider,
-  },
-  rowLabel: {
-    fontFamily: fontFamily.regular,
-    fontSize: 13,
-    color: COLORS.textSecondary,
-  },
-  rowValue: {
-    flex: 1,
-    fontFamily: fontFamily.medium,
-    fontSize: 13,
-    lineHeight: 18,
-    color: COLORS.text,
-    textAlign: 'right',
-  },
-  note: {
-    fontFamily: fontFamily.regular,
-    fontSize: 11,
-    lineHeight: 16,
-    color: COLORS.textMuted,
-    marginTop: spacing.sm,
   },
 });

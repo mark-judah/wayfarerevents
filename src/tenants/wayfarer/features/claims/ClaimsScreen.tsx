@@ -3,10 +3,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Screen } from '@/src/core/ui/Screen';
 import { EmptyState } from '@/src/core/ui/EmptyState';
-import { COLORS, fontFamily, fontSize, shadow, spacing } from '@/src/core/theme';
+import { COLORS, fontFamily, fontSize, radius, spacing } from '@/src/core/theme';
 import { formatCompactMoney, formatMoney } from '@/src/tenants/wayfarer/lib/format';
 import { usePortfolioStore } from '@/src/tenants/wayfarer/state/portfolio-store';
 import { StatusChip } from '../shared/StatusChip';
+import { SettingsButton } from '../shared/HeaderIconButton';
 import {
   ListCard,
   ListFooter,
@@ -17,7 +18,7 @@ import {
   ListTop,
 } from '../shared/List';
 
-export function ClaimsScreen() {
+export function ClaimsScreen({ back = false }: { back?: boolean } = {}) {
   // Claims span every event, not whichever status the Events tab is filtered to.
   const items = usePortfolioStore((s) => s.items);
   const loading = usePortfolioStore((s) => s.loading);
@@ -39,7 +40,10 @@ export function ClaimsScreen() {
 
   return (
     <Screen
-      title="Claims"
+      title={back ? 'Claims book' : 'Claims'}
+      back={back}
+      headerRight={back ? undefined : <SettingsButton />}
+      subtitle={back ? undefined : `${withClaims.length} ${withClaims.length === 1 ? 'event' : 'events'} with claims`}
       loading={loading && items.length === 0}
       error={items.length === 0 ? error : null}
       onRetry={load}
@@ -101,36 +105,35 @@ export function ClaimsScreen() {
 
 const s = StyleSheet.create({
   summary: {
-    backgroundColor: COLORS.hero,
-    borderRadius: 22,
-    padding: spacing.lg,
-    marginBottom: spacing.lg,
-    ...shadow.sm,
+    backgroundColor: COLORS.ink,
+    borderRadius: radius.xl,
+    padding: 20,
+    marginBottom: spacing.md,
   },
   summaryLabel: {
     fontFamily: fontFamily.semiBold,
-    fontSize: 9,
-    letterSpacing: 0.7,
-    textTransform: 'uppercase',
+    fontSize: 12,
+    lineHeight: 16,
     color: COLORS.heroMuted,
   },
   summaryValue: {
-    fontFamily: fontFamily.extraBold,
-    fontSize: 28,
-    lineHeight: 34,
-    letterSpacing: -0.6,
+    fontFamily: fontFamily.monoBold,
+    fontSize: 30,
+    lineHeight: 36,
+    letterSpacing: -0.5,
     color: COLORS.heroText,
-    marginTop: 2,
+    marginTop: 6,
   },
   summarySub: {
     fontFamily: fontFamily.regular,
-    fontSize: 11,
+    fontSize: 14,
+    lineHeight: 20,
     color: COLORS.heroMuted,
-    marginTop: 1,
+    marginTop: 4,
   },
   note: {
     fontFamily: fontFamily.regular,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
     color: COLORS.textSecondary,
     marginBottom: spacing.md,
@@ -142,8 +145,8 @@ const s = StyleSheet.create({
     marginBottom: spacing.md,
   },
   date: {
-    fontFamily: fontFamily.regular,
-    fontSize: 10,
-    color: COLORS.textMuted,
+    fontFamily: fontFamily.mono,
+    fontSize: 12,
+    color: COLORS.textSecondary,
   },
 });

@@ -3,6 +3,12 @@ ALLOWED_ROLES = (
     "System Manager",
     "Director",
     "Wayfarer Director",
+    "Projects Manager",
+    "Projects User",
+    "Project Manager",
+    "Wayfarer Project Manager",
+    "Event Manager",
+    "Wayfarer Event Manager",
     "HR Manager",
     "HR User",
 )
@@ -23,6 +29,14 @@ if not allowed:
 group = (frappe.form_dict.get("group") or "all").strip()
 if group not in ("all", "withEvent", "noEvent"):
     frappe.throw("Unknown casual group.")
+
+employment_type_filter = (frappe.form_dict.get("type") or "all").strip()
+if employment_type_filter not in ("all", "casual", "permanent"):
+    frappe.throw("Unknown employment type filter.")
+
+search_text = (frappe.form_dict.get("q") or "").strip()
+if len(search_text) > 80:
+    search_text = search_text[:80]
 
 try:
     limit = int(frappe.form_dict.get("limit") or 50)
@@ -56,6 +70,7 @@ for candidate in (
     "personal_email",
     "user_id",
     "image",
+    "employment_type",
     "date_of_joining",
     "branch",
     "department",
@@ -72,7 +87,11 @@ for field in extra_fields:
     select_sql = select_sql + ", e.`" + field + "`"
 
 has_crew = frappe.db.exists("DocType", "Event Crew Member")
-where_sql = "e.employment_type = 'Casual'"
+where_sql = "1 = 1"
+if employment_type_filter == "casual":
+    where_sql = where_sql + " AND e.employment_type = 'Casual'"
+elif employment_type_filter == "permanent":
+    where_sql = where_sql + " AND e.employment_type != 'Casual'"
 if group == "withEvent":
     if not has_crew:
         frappe.throw("Crew assignments are not available on this site.")
@@ -90,14 +109,28 @@ elif group == "noEvent":
         + " WHERE c.employee = e.name AND c.parenttype = 'Project')"
     )
 
+search_sql = ""
+query_params = {"limit_plus": limit + 1, "offset": offset}
+if search_text:
+    pattern = "%" + search_text + "%"
+    search_sql = (
+        " AND (e.employee_name LIKE %(pattern)s"
+        + " OR e.name LIKE %(pattern)s"
+        + " OR e.cell_number LIKE %(pattern)s"
+        + " OR " + ("e.custom_id_number LIKE %(pattern)s" if "custom_id_number" in present else "1 = 0")
+        + ")"
+    )
+    query_params["pattern"] = pattern
+
 query = (
     "SELECT "
     + select_sql
     + " FROM `tabEmployee` e WHERE "
     + where_sql
+    + search_sql
     + " ORDER BY e.employee_name ASC LIMIT %(limit_plus)s OFFSET %(offset)s"
 )
-rows = frappe.db.sql(query, {"limit_plus": limit + 1, "offset": offset}, as_dict=True)
+rows = frappe.db.sql(query, query_params, as_dict=True)
 has_more = len(rows) > limit
 if has_more:
     rows = rows[:limit]
@@ -113,7 +146,7 @@ if names and has_crew:
     for field in crew_meta.fields:
         crew_present[field.fieldname] = 1
     crew_fields = ["parent", "employee"]
-    for candidate in ("employee_name", "role", "days", "rate", "amount"):
+    for candidate in ("employee_name", "role", "days", "rate", "amount", "is_team_leader"):
         if candidate in crew_present:
             crew_fields.append(candidate)
     crew = frappe.get_all(
@@ -207,6 +240,7 @@ GROUP BY a.employee, a.custom_project
                 overall["lastDate"] = summary["lastDate"]
 
 crew_by_employee = {}
+team_leader_ids = {}
 for row in crew:
     employee = row.get("employee")
     items = crew_by_employee.get(employee)
@@ -214,6 +248,8 @@ for row in crew:
         items = []
         crew_by_employee[employee] = items
     items.append(row)
+    if row.get("is_team_leader"):
+        team_leader_ids[employee] = True
 
 today = frappe.utils.today()
 data = []
@@ -298,6 +334,10 @@ for row in rows:
             "location": row.get("custom_location"),
             "nextOfKin": row.get("custom_next_of_kin"),
             "nextOfKinPhone": row.get("custom_next_of_kin_phone"),
+            "employmentType": row.get("employment_type") or "Casual",
+            "photo": row.get("image") or None,
+            "hasAccount": bool(row.get("user_id")),
+            "isTeamLeader": bool(team_leader_ids.get(name)),
             "hasEvent": event_count > 0,
             "eventCount": event_count,
             "event": event,

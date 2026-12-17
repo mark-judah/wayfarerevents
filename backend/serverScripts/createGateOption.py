@@ -9,6 +9,14 @@ ALLOWED_ROLES = (
     "Wayfarer Guard",
     "Security Supervisor",
     "Wayfarer Security Supervisor",
+    "Projects Manager",
+    "Projects User",
+    "Project Manager",
+    "Wayfarer Project Manager",
+    "Wayfarer Finance",
+    "Finance",
+    "Accounts Manager",
+    "Accounts User",
 )
 
 user = frappe.session.user
@@ -36,6 +44,10 @@ config = {
     "contractor_service": ("Gate Contractor Service", "service"),
     "supplier_activity": ("Gate Supplier Activity", "activity"),
     "payment_mode": ("Gate Payment Mode", "mode"),
+    "person_type": ("Gate Person Type", "person_type"),
+    "tool": ("Gate Tool", "tool_name"),
+    "event_type": ("Event Type", "event_type"),
+    "vehicle_purpose": ("Vehicle Plan Purpose", "purpose"),
 }
 if kind not in config:
     frappe.throw("Unknown option type.")

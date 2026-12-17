@@ -20,6 +20,8 @@ claims = frappe.get_all(
         "total_claimed_amount",
         "total_sanctioned_amount",
         "total_amount_reimbursed",
+        "custom_shift",
+        "custom_attendance",
     ],
     order_by="posting_date desc, name desc",
     limit_page_length=100,
@@ -41,6 +43,36 @@ if project_ids:
     for project in projects:
         project_names[project.get("name")] = project.get("project_name")
 
+claim_names = [claim.get("name") for claim in claims]
+payments_by_claim = {}
+if claim_names:
+    refs = frappe.get_all(
+        "Payment Entry Reference",
+        filters={
+            "reference_doctype": "Expense Claim",
+            "reference_name": ["in", claim_names],
+        },
+        fields=["reference_name", "parent"],
+    )
+    parent_names = []
+    for ref in refs:
+        parent = ref.get("parent")
+        if parent and parent not in parent_names:
+            parent_names.append(parent)
+    entry_by_name = {}
+    if parent_names:
+        entries = frappe.get_all(
+            "Payment Entry",
+            filters={"name": ["in", parent_names], "docstatus": 1},
+            fields=["name", "posting_date", "reference_no", "paid_amount", "mode_of_payment"],
+        )
+        for entry in entries:
+            entry_by_name[entry.get("name")] = entry
+    for ref in refs:
+        entry = entry_by_name.get(ref.get("parent"))
+        if entry:
+            payments_by_claim[ref.get("reference_name")] = entry
+
 rows = []
 for claim in claims:
     project = claim.get("project")
@@ -56,6 +88,13 @@ for claim in claims:
             "claimed": frappe.utils.flt(claim.get("total_claimed_amount")),
             "sanctioned": frappe.utils.flt(claim.get("total_sanctioned_amount")),
             "reimbursed": frappe.utils.flt(claim.get("total_amount_reimbursed")),
+            "shift": claim.get("custom_shift"),
+            "attendance": claim.get("custom_attendance"),
+            "paymentDate": str(payments_by_claim.get(claim.get("name"), {}).get("posting_date"))
+            if payments_by_claim.get(claim.get("name"), {}).get("posting_date")
+            else None,
+            "paymentReference": payments_by_claim.get(claim.get("name"), {}).get("reference_no"),
+            "paymentEntry": payments_by_claim.get(claim.get("name"), {}).get("name"),
         }
     )
 

@@ -13,6 +13,6 @@ function AttendanceEventRoute() {
 }
 
 export default requireRole(
-  canViewAttendance,
+  (role) => canViewAttendance(role) || role === 'casual',
   serverScreen('Attendance', AttendanceEventRoute),
 );

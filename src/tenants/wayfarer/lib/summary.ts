@@ -36,7 +36,7 @@ function attentionFor(event: EventSummary): AttentionItem | null {
     };
   }
   if (event.crewCount === 0) {
-    return { ...base, kind: 'noCrew', tone: 'warn', message: 'No crew assigned' };
+    return { ...base, kind: 'noCrew', tone: 'warn', message: 'No team assigned' };
   }
   if (event.invoiced > event.received) {
     return {

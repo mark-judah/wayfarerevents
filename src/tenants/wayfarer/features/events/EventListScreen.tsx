@@ -1,6 +1,7 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   FlatList,
+  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
@@ -9,10 +10,11 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { Screen } from '@/src/core/ui/Screen';
-import { Segmented } from '@/src/core/ui/Segmented';
+import { SkeletonRows } from '@/src/core/ui/SkeletonList';
+import { FilterPills } from '@/src/core/ui/FilterPills';
+import { Button } from '@/src/core/ui/Button';
 import { Spinner } from '@/src/core/ui/Spinner';
 import { EmptyState } from '@/src/core/ui/EmptyState';
-import { FAB } from '@/src/core/ui/FAB';
 import { SearchField } from '@/src/core/ui/SearchField';
 import { COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
 import type { StatusFilter } from '@/src/tenants/wayfarer/api/events-api';
@@ -29,7 +31,7 @@ const STATUS_OPTIONS = [
   { value: 'Cancelled', label: 'Cancelled' },
 ] as const;
 
-export function EventListScreen() {
+export function EventListScreen({ back = false, embedded = false }: { back?: boolean; embedded?: boolean } = {}) {
   const role = resolveRole(useAuthStore((s) => s.roles));
   const items = useEventsStore((s) => s.items);
   const status = useEventsStore((s) => s.status);
@@ -52,36 +54,36 @@ export function EventListScreen() {
     }, [load]),
   );
 
+  const [showFilters, setShowFilters] = useState(true);
   const visible = useMemo(() => filterEvents(items, query), [items, query]);
+  const openCount = useMemo(() => items.filter((item) => item.status === 'Open').length, [items]);
 
-  return (
-    <Screen
-      title="Events"
-      scroll={false}
-      contentPadded={false}
-      loading={loading && items.length === 0}
-      error={items.length === 0 ? error : null}
-      onRetry={load}
-      fab={
-        canCreateEvents(role) ? (
-          <FAB
-            label="New event"
-            onPress={() => router.push('/event/new')}
+  const body = (
+    <>
+      <View style={[s.controls, embedded ? { paddingTop: 0 } : null]}>
+        <View style={s.searchRow}>
+          <SearchField
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search events, venues, clients…"
+            style={s.searchField}
           />
-        ) : undefined
-      }
-    >
-      <View style={s.controls}>
-        <SearchField
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Filter events, customers, venues"
-        />
-        <Segmented<StatusFilter>
-          value={status}
-          options={STATUS_OPTIONS}
-          onChange={(next) => { void setStatus(next); }}
-        />
+          <Pressable
+            onPress={() => setShowFilters((value) => !value)}
+            accessibilityRole="button"
+            accessibilityLabel="Filter events"
+            style={({ pressed }) => [s.filterBtn, pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null]}
+          >
+            <Ionicons name="options-outline" size={18} color={COLORS.onPrimary} />
+          </Pressable>
+        </View>
+        {showFilters ? (
+          <FilterPills
+            value={status}
+            options={STATUS_OPTIONS}
+            onChange={(next) => { void setStatus(next as StatusFilter); }}
+          />
+        ) : null}
         {error && items.length > 0 ? (
           <View style={s.inlineError}>
             <Ionicons name="alert-circle-outline" size={18} color={COLORS.danger} />
@@ -117,12 +119,58 @@ export function EventListScreen() {
           />
         }
       />
+    </>
+  );
+
+  if (embedded) {
+    if (loading && items.length === 0) {
+      return (
+        <View style={{ paddingTop: 12 }}>
+          <SkeletonRows count={4} />
+        </View>
+      );
+    }
+    return <View style={{ flex: 1 }}>{body}</View>;
+  }
+
+  return (
+    <Screen
+      title="Events"
+      back={back}
+      subtitle={back ? undefined : `${openCount} active · ${items.length} total`}
+      scroll={false}
+      contentPadded={false}
+      loading={loading && items.length === 0}
+      error={items.length === 0 ? error : null}
+      onRetry={load}
+      headerRight={
+        canCreateEvents(role) ? (
+          <Button
+            label="New event"
+            iconLeft="add"
+            size="sm"
+            onPress={() => router.push('/event/new')}
+          />
+        ) : undefined
+      }
+    >
+      {body}
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  controls: { paddingHorizontal: spacing.gutter, paddingTop: spacing.lg },
+  controls: { paddingHorizontal: spacing.gutter, paddingTop: spacing.sm },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+  searchField: { flex: 1, marginBottom: 0 },
+  filterBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 9999,
+    backgroundColor: COLORS.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   inlineError: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -136,5 +184,5 @@ const s = StyleSheet.create({
     flex: 1,
   },
   list: { flex: 1 },
-  listContent: { paddingHorizontal: spacing.gutter, paddingBottom: 96 },
+  listContent: { paddingHorizontal: spacing.gutter, paddingBottom: 120 },
 });

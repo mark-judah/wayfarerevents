@@ -1,20 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { COLORS, fontFamily, radius } from '@/src/core/theme';
+import { Button } from '@/src/core/ui/Button';
+import { Alert } from '@/src/core/ui/Card';
 import { useAuthStore } from '@/src/core/auth/store';
-import {
-  borderRadius,
-  COLORS,
-  fontFamily,
-  fontSize,
-  shadow,
-  spacing,
-} from '@/src/core/theme';
+import { API_URL } from '@/src/core/config';
+import { homeRouteForRole, resolveRole } from '@/src/tenants/wayfarer/navigation';
 
-const APP_ICON = require('@/assets/icon.png');
+function siteHost(): string {
+  return API_URL.replace(/^https?:\/\//, '').replace(/\/+$/, '') || '—';
+}
 
 export default function BiometricLockScreen() {
   const biometricLogin = useAuthStore((s) => s.biometricLogin);
@@ -33,7 +31,7 @@ export default function BiometricLockScreen() {
     const result = await biometricLogin();
     setBusy(false);
     if (result.ok) {
-      router.replace('/(tabs)/home');
+      router.replace(homeRouteForRole(resolveRole(useAuthStore.getState().roles)) as never);
       return;
     }
     if (result.reason === 'cancelled') return;
@@ -48,125 +46,133 @@ export default function BiometricLockScreen() {
     setError(result.message ?? "Couldn't verify. Try again or use your password.");
   }, [busy, biometricLogin]);
 
-  // Prompt as soon as the lock screen appears, once per visit.
   useEffect(() => {
     if (prompted.current) return;
     prompted.current = true;
-    tryUnlock();
+    void tryUnlock();
   }, [tryUnlock]);
 
-  const usePassword = async () => {
-    // Clears the saved fingerprint credentials so the password path cannot be
-    // looped back into a lock the device can no longer satisfy.
+  const signInWithPassword = async () => {
     await forgetDevice();
     router.replace('/login');
   };
 
   return (
-    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
-      <LinearGradient
-        pointerEvents="none"
-        colors={['#FBFCF9', '#F5F7F2']}
-        style={StyleSheet.absoluteFill}
-      />
-      <View style={s.content}>
-        <View style={s.markWrap}>
-          <Image source={APP_ICON} style={s.mark} resizeMode="cover" />
+    <SafeAreaView style={s.screen} edges={['top', 'bottom']}>
+      <View style={s.top}>
+        <View style={s.brand}>
+          <View style={s.mark}>
+            <Text style={s.markText}>W</Text>
+          </View>
+          <Text style={s.brandText}>Wayfarer Field</Text>
         </View>
-        <Text style={s.title}>{fullName ?? email ?? 'Welcome back'}</Text>
-        <Text style={s.subtitle}>Unlock Wayfarer Field with your fingerprint or face.</Text>
+        <Text style={s.locked}>Locked</Text>
+      </View>
 
-        <Pressable
-          onPress={tryUnlock}
-          disabled={busy}
-          accessibilityRole="button"
-          accessibilityLabel="Unlock with fingerprint"
-          style={({ pressed }) => [s.unlock, { opacity: busy ? 0.6 : pressed ? 0.85 : 1 }]}
-        >
-          {busy ? (
-            <ActivityIndicator color={COLORS.onPrimary} />
-          ) : (
-            <Ionicons name="finger-print" size={40} color={COLORS.onPrimary} />
-          )}
-        </Pressable>
+      <View style={s.main}>
+        <View style={s.iconCircle}>
+          <Ionicons name="finger-print" size={38} color={COLORS.ink} />
+        </View>
+        <View style={{ alignItems: 'center', gap: 4, maxWidth: 290 }}>
+          <Text style={s.title}>
+            Welcome back{fullName ? `, ${String(fullName).split(' ')[0]}` : ''}.
+          </Text>
+          <Text style={s.sub}>
+            Unlock Wayfarer Field to continue{email ? ` as ${email}` : ''}.
+          </Text>
+        </View>
 
         {error ? (
-          <View style={s.errorBox}>
-            <Ionicons name="alert-circle" size={18} color={COLORS.danger} />
-            <Text style={s.errorText}>{error}</Text>
+          <View style={{ width: '100%', maxWidth: 320 }}>
+            <Alert tone="danger">{error}</Alert>
           </View>
         ) : null}
 
-        <Pressable onPress={usePassword} hitSlop={8} style={s.linkBtn}>
-          <Text style={s.linkText}>Use password instead</Text>
-        </Pressable>
+        <View style={{ width: '100%', maxWidth: 320, gap: 8, paddingTop: 8 }}>
+          <Button
+            label="Unlock with fingerprint"
+            iconLeft="finger-print"
+            onPress={() => void tryUnlock()}
+            loading={busy}
+            fullWidth
+          />
+          <Pressable
+            onPress={() => void signInWithPassword()}
+            accessibilityRole="button"
+            style={({ pressed }) => [s.secondaryBtn, pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null]}
+          >
+            <Text style={s.secondaryText}>Use password instead</Text>
+          </Pressable>
+        </View>
       </View>
+
+      <Text style={s.footer}>Session protected · {siteHost()}</Text>
     </SafeAreaView>
   );
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1 },
-  content: {
+  screen: { flex: 1, backgroundColor: COLORS.canvas, paddingHorizontal: 20, paddingVertical: 24 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  mark: {
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    backgroundColor: COLORS.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  markText: { color: COLORS.spring, fontFamily: fontFamily.bold, fontSize: 16, lineHeight: 22 },
+  brandText: { color: COLORS.text, fontFamily: fontFamily.bold, fontSize: 14, lineHeight: 20 },
+  locked: { color: COLORS.textSecondary, fontFamily: fontFamily.mono, fontSize: 12, lineHeight: 16 },
+  main: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: spacing.xl,
-    gap: spacing.lg,
+    gap: 20,
+    paddingVertical: 24,
   },
-  markWrap: {
-    width: 96,
-    height: 96,
+  iconCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: radius.pill,
+    backgroundColor: COLORS.soft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  mark: { width: 72, height: 72, borderRadius: 20 },
   title: {
-    fontFamily: fontFamily.display,
-    fontSize: 24,
-    lineHeight: 28,
     color: COLORS.text,
+    fontFamily: fontFamily.bold,
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: -0.25,
     textAlign: 'center',
   },
-  subtitle: {
-    fontFamily: fontFamily.regular,
-    fontSize: 13,
-    lineHeight: 19,
+  sub: {
     color: COLORS.textSecondary,
+    fontFamily: fontFamily.regular,
+    fontSize: 14,
+    lineHeight: 20,
     textAlign: 'center',
-    maxWidth: 300,
   },
-  unlock: {
-    marginTop: spacing.lg,
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: COLORS.primary,
+  secondaryBtn: {
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    ...shadow.md,
+    borderRadius: radius.pill,
   },
-  errorBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: COLORS.errorContainer,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: COLORS.error,
-    borderRadius: borderRadius.md,
-    maxWidth: 320,
-  },
-  errorText: {
-    flex: 1,
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
-    color: COLORS.onErrorContainer,
-  },
-  linkBtn: { marginTop: spacing.md, padding: spacing.md },
-  linkText: {
+  secondaryText: {
+    color: COLORS.textSecondary,
     fontFamily: fontFamily.bold,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  footer: {
+    color: COLORS.textSecondary,
+    fontFamily: fontFamily.mono,
     fontSize: 12,
-    color: COLORS.primary,
+    lineHeight: 16,
+    textAlign: 'center',
   },
 });

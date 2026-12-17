@@ -3,17 +3,27 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/src/core/ui/Screen';
-import { IconButton } from '@/src/core/ui/IconButton';
+import { Button } from '@/src/core/ui/Button';
+import { useToast } from '@/src/core/ui/Toast';
 import { ProgressBar } from '@/src/core/ui/ProgressBar';
-import { formatDateShort } from '@/src/core/date';
-import { COLORS, fontFamily, shadow, spacing } from '@/src/core/theme';
-import { formatDays, formatMoney, formatPercent, initials } from '@/src/tenants/wayfarer/lib/format';
+import { formatDateShort, todayISO } from '@/src/core/date';
+import { mapAxiosError } from '@/src/core/api/client';
+import { COLORS, fontFamily, spacing, borderRadius } from '@/src/core/theme';
+import { formatDays, formatMoney, formatPercent } from '@/src/tenants/wayfarer/lib/format';
 import { useAuthStore } from '@/src/core/auth/store';
-import { canCreateEvents, resolveRole } from '@/src/tenants/wayfarer/navigation';
+import {
+  canCreateEvents,
+  canViewCasuals,
+  canViewEnquiries,
+  resolveRole,
+} from '@/src/tenants/wayfarer/navigation';
 import { fetchEnquiryDetail } from '@/src/tenants/wayfarer/api/enquiries-api';
 import { mapEnquiryDetail, type EnquirySummary } from '@/src/tenants/wayfarer/lib/enquiry-mappers';
 import { useEventDetailStore } from '@/src/tenants/wayfarer/state/event-detail-store';
+import { updateEventCrew } from '@/src/tenants/wayfarer/api/people-api';
 import { StatusChip } from '../shared/StatusChip';
+import { EmploymentChip, TeamLeaderChip } from '../shared/PersonChips';
+import { PersonPhoto } from '../shared/PersonPhoto';
 import { DetailHero, DetailNote, DetailRow, Section, SummaryCard } from '../shared/Detail';
 
 export function EventDetailScreen() {
@@ -26,6 +36,8 @@ export function EventDetailScreen() {
   const load = useEventDetailStore((s) => s.load);
   const refresh = useEventDetailStore((s) => s.refresh);
   const role = resolveRole(useAuthStore((s) => s.roles));
+  const toast = useToast();
+  const [leaderBusy, setLeaderBusy] = useState<string | null>(null);
   const enquiryId = detail?.event.enquiry ?? null;
   const [enquiryState, setEnquiryState] = useState<{
     id: string;
@@ -37,7 +49,7 @@ export function EventDetailScreen() {
   // request settles, keyed by id, so switching events never shows stale data.
   useEffect(() => {
     let active = true;
-    if (!enquiryId) return;
+    if (!enquiryId || !canViewEnquiries(role)) return;
     fetchEnquiryDetail(enquiryId)
       .then((raw) => {
         if (active) {
@@ -50,7 +62,7 @@ export function EventDetailScreen() {
     return () => {
       active = false;
     };
-  }, [enquiryId]);
+  }, [enquiryId, role]);
 
   const enquiry = enquiryState?.id === enquiryId ? enquiryState.data : null;
   const enquiryFailed = enquiryState?.id === enquiryId ? enquiryState.failed : false;
@@ -72,6 +84,23 @@ export function EventDetailScreen() {
   const event = detail?.event;
   const money = detail?.money;
 
+  const assignLeader = async (employee: string, name: string) => {
+    setLeaderBusy(employee);
+    try {
+      await updateEventCrew({
+        eventId: event?.id ?? id,
+        employeeId: employee,
+        isTeamLeader: true,
+      });
+      toast.showSuccess(`${name} is now team leader for this event.`);
+      await refresh();
+    } catch (err) {
+      toast.showError(mapAxiosError(err).message);
+    } finally {
+      setLeaderBusy(null);
+    }
+  };
+
   return (
     <Screen
       title="Event"
@@ -82,9 +111,10 @@ export function EventDetailScreen() {
       onRefresh={refresh}
       headerRight={
         canCreateEvents(role) ? (
-          <IconButton
-            icon="create-outline"
-            label="Edit event"
+          <Button
+            label="Edit"
+            size="sm"
+            variant="ghost"
             onPress={() =>
               router.push({ pathname: '/event/edit', params: { id: detail?.event.id ?? id } })
             }
@@ -146,7 +176,7 @@ export function EventDetailScreen() {
             </View>
           </SummaryCard>
 
-          {enquiryId ? (
+          {enquiryId && canViewEnquiries(role) ? (
             <LinkedEnquiry
               enquiry={enquiry}
               enquiryId={enquiryId}
@@ -212,23 +242,100 @@ export function EventDetailScreen() {
             </View>
           </Section>
 
-          <Section title={`Crew (${detail.crew.length})`}>
+          <Section
+            title={`Team (${detail.crew.length})`}
+            action={
+              canViewCasuals(role) ? (
+                <Button
+                  label="Assign crew"
+                  iconLeft="person-add-outline"
+                  size="sm"
+                  onPress={() =>
+                    router.push({ pathname: '/crew/add', params: { event: event.id } })
+                  }
+                />
+              ) : undefined
+            }
+          >
+            {canViewCasuals(role) ? (
+              <View style={s.teamActions}>
+                <Button
+                  label="Register new"
+                  size="sm"
+                  variant="outline"
+                  iconLeft="person-add-outline"
+                  onPress={() =>
+                    router.push({ pathname: '/crew/edit', params: { event: event.id } })
+                  }
+                  style={s.teamAction}
+                />
+                <Button
+                  label="Take attendance"
+                  size="sm"
+                  variant="outline"
+                  iconLeft="checkmark-done-outline"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/attendance/[id]',
+                      params: { id: event.id, date: todayISO() },
+                    })
+                  }
+                  style={s.teamAction}
+                />
+                <Button
+                  label="Team & payroll"
+                  size="sm"
+                  variant="outline"
+                  iconLeft="people-outline"
+                  onPress={() =>
+                    router.push({ pathname: '/team/[id]', params: { id: event.id } })
+                  }
+                  style={s.teamAction}
+                />
+              </View>
+            ) : null}
             {detail.crew.length === 0 ? (
-              <Text style={s.emptyText}>No crew has been added to this event.</Text>
+              <Text style={s.emptyText}>
+                No one is on this event team yet. Assign crew or register someone new to get
+                started.
+              </Text>
             ) : (
               detail.crew.map((member) => (
-                <View key={member.employee} style={s.personRow}>
-                  <View style={s.avatar}>
-                    <Text style={s.avatarText}>{initials(member.name)}</Text>
+                <View key={member.employee} style={s.personBlock}>
+                  <View style={s.personRow}>
+                    <PersonPhoto photo={member.photo} name={member.name} size={36} />
+                    <View style={s.personBody}>
+                      <View style={s.personNameRow}>
+                        <Text style={s.personName} numberOfLines={1}>{member.name}</Text>
+                        <EmploymentChip employmentType={member.employmentType} />
+                        {member.isTeamLeader ? <TeamLeaderChip /> : null}
+                      </View>
+                      <Text style={s.personMeta} numberOfLines={1}>
+                        {[
+                          member.role,
+                          formatDays(member.days),
+                          `${member.presentDays} present`,
+                          member.absentDays > 0 ? `${member.absentDays} absent` : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </Text>
+                    </View>
+                    <Text style={s.personAmount}>{formatMoney(member.amount)}</Text>
                   </View>
-                  <View style={s.personBody}>
-                    <Text style={s.personName} numberOfLines={1}>{member.name}</Text>
-                    <Text style={s.personMeta} numberOfLines={1}>
-                      {member.role} / {formatDays(member.days)} / {member.presentDays} present
-                      {member.absentDays > 0 ? ` / ${member.absentDays} absent` : ''}
-                    </Text>
-                  </View>
-                  <Text style={s.personAmount}>{formatMoney(member.amount)}</Text>
+                  {canViewCasuals(role) && !member.isTeamLeader ? (
+                    <View style={s.personActionRow}>
+                      <Button
+                        label="Make team leader"
+                        iconLeft="ribbon-outline"
+                        size="sm"
+                        variant="outline"
+                        loading={leaderBusy === member.employee}
+                        disabled={leaderBusy != null}
+                        onPress={() => void assignLeader(member.employee, member.name)}
+                      />
+                    </View>
+                  ) : null}
                 </View>
               ))
             )}
@@ -271,7 +378,7 @@ export function EventDetailScreen() {
 
           <DetailNote>
             The enquiry trail links the original brief to the event, sales order, invoice and
-            receipts. Quoting and ordering stay in ERPNext.
+            receipts. Quotes, orders, invoices and receipts are managed from Finance.
           </DetailNote>
         </>
       ) : null}
@@ -353,10 +460,9 @@ function SummaryMetric({ label, value }: { label: string; value: string }) {
 const s = StyleSheet.create({
   summaryLabel: {
     fontFamily: fontFamily.semiBold,
-    fontSize: 11,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    color: COLORS.textSecondary,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.textMuted,
   },
   summaryValueRow: {
     flexDirection: 'row',
@@ -366,10 +472,10 @@ const s = StyleSheet.create({
   },
   summaryValue: {
     flexShrink: 1,
-    fontFamily: fontFamily.extraBold,
-    fontSize: 34,
-    lineHeight: 40,
-    letterSpacing: -0.9,
+    fontFamily: fontFamily.monoBold,
+    fontSize: 30,
+    lineHeight: 36,
+    letterSpacing: -0.5,
   },
   summaryDivider: {
     height: StyleSheet.hairlineWidth,
@@ -380,21 +486,22 @@ const s = StyleSheet.create({
   metric: { flex: 1 },
   metricLabel: {
     fontFamily: fontFamily.regular,
-    fontSize: 10,
+    fontSize: 12,
+    lineHeight: 16,
     color: COLORS.textMuted,
   },
   metricValue: {
-    fontFamily: fontFamily.semiBold,
+    fontFamily: fontFamily.monoBold,
     fontSize: 12,
-    color: COLORS.text,
+    lineHeight: 16,
+    color: COLORS.ink,
     marginTop: 2,
   },
   enquiryCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 24,
-    padding: spacing.lg,
-    marginBottom: spacing.lg,
-    ...shadow.sm,
+    backgroundColor: COLORS.surfaceVariant,
+    borderRadius: borderRadius.xl,
+    padding: spacing.gutter,
+    marginBottom: spacing.md,
   },
   enquiryTop: {
     flexDirection: 'row',
@@ -404,9 +511,8 @@ const s = StyleSheet.create({
   },
   enquiryKicker: {
     fontFamily: fontFamily.semiBold,
-    fontSize: 10,
-    letterSpacing: 0.7,
-    textTransform: 'uppercase',
+    fontSize: 12,
+    lineHeight: 16,
     color: COLORS.textSecondary,
   },
   enquiryTitle: {
@@ -438,12 +544,11 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: COLORS.surface,
-    borderRadius: 18,
-    paddingHorizontal: spacing.md,
+    backgroundColor: COLORS.surfaceVariant,
+    borderRadius: borderRadius.xl,
+    paddingHorizontal: spacing.gutter,
     paddingVertical: spacing.md,
-    marginBottom: spacing.lg,
-    ...shadow.sm,
+    marginBottom: spacing.md,
   },
   enquiryFallbackText: {
     flex: 1,
@@ -470,8 +575,10 @@ const s = StyleSheet.create({
     marginTop: 1,
   },
   callBtn: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -483,15 +590,15 @@ const s = StyleSheet.create({
   },
   revenueLabel: {
     fontFamily: fontFamily.semiBold,
-    fontSize: 10,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    fontSize: 12,
+    lineHeight: 16,
     color: COLORS.textSecondary,
   },
   revenueValue: {
-    fontFamily: fontFamily.extraBold,
-    fontSize: 22,
-    color: COLORS.text,
+    fontFamily: fontFamily.monoBold,
+    fontSize: 20,
+    lineHeight: 26,
+    color: COLORS.ink,
   },
   costRow: { marginTop: spacing.md },
   costTop: {
@@ -505,9 +612,10 @@ const s = StyleSheet.create({
     color: COLORS.textSecondary,
   },
   costAmount: {
-    fontFamily: fontFamily.medium,
+    fontFamily: fontFamily.mono,
     fontSize: 12,
-    color: COLORS.text,
+    lineHeight: 16,
+    color: COLORS.ink,
   },
   totalRow: {
     flexDirection: 'row',
@@ -524,9 +632,10 @@ const s = StyleSheet.create({
     color: COLORS.textSecondary,
   },
   totalValue: {
-    fontFamily: fontFamily.extraBold,
-    fontSize: 18,
-    color: COLORS.text,
+    fontFamily: fontFamily.monoBold,
+    fontSize: 16,
+    lineHeight: 22,
+    color: COLORS.ink,
   },
   emptyText: {
     fontFamily: fontFamily.regular,
@@ -534,14 +643,20 @@ const s = StyleSheet.create({
     color: COLORS.textSecondary,
     paddingVertical: spacing.sm,
   },
+  teamActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.sm },
+  teamAction: { flexGrow: 1 },
+  personBlock: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: COLORS.divider,
+    paddingVertical: 4,
+  },
   personRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.divider,
+    paddingVertical: 8,
   },
+  personActionRow: { flexDirection: 'row', justifyContent: 'flex-end', paddingBottom: 8 },
   avatar: {
     width: 34,
     height: 34,
@@ -556,6 +671,12 @@ const s = StyleSheet.create({
     color: COLORS.onPrimaryContainer,
   },
   personBody: { flex: 1 },
+  personNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
   personName: {
     fontFamily: fontFamily.medium,
     fontSize: 13,

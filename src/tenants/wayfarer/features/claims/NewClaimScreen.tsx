@@ -7,6 +7,7 @@ import { Button } from '@/src/core/ui/Button';
 import { Dropdown } from '@/src/core/ui/Dropdown';
 import { DateSelector } from '@/src/core/ui/DateSelector';
 import { Input } from '@/src/core/ui/Input';
+import { Segmented } from '@/src/core/ui/Segmented';
 import { Spinner } from '@/src/core/ui/Spinner';
 import { useToast } from '@/src/core/ui/Toast';
 import { mapAxiosError } from '@/src/core/api/client';
@@ -16,7 +17,14 @@ import {
   createExpenseClaim,
   fetchClaimOptions,
   type ClaimOptions,
+  type ClaimShift,
 } from '@/src/tenants/wayfarer/api/my-work-api';
+
+const SHIFT_OPTIONS: { value: ClaimShift; label: string }[] = [
+  { value: 'Day', label: 'Day' },
+  { value: 'Night', label: 'Night' },
+  { value: 'Both', label: 'Both' },
+];
 
 export function NewClaimScreen() {
   const toast = useToast();
@@ -28,6 +36,7 @@ export function NewClaimScreen() {
   const [expenseType, setExpenseType] = useState<string | null>(null);
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayISO());
+  const [shift, setShift] = useState<ClaimShift>('Day');
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,6 +74,14 @@ export function NewClaimScreen() {
     [options],
   );
 
+  const needsAttendance = useMemo(() => {
+    if (!expenseType) return false;
+    if (options?.attendanceExpenseTypes && options.attendanceExpenseTypes.length > 0) {
+      return options.attendanceExpenseTypes.includes(expenseType);
+    }
+    return expenseType === 'Food' || expenseType === 'Meals';
+  }, [expenseType, options]);
+
   const amountValue = Number(amount);
   const canSubmit =
     !!projectId &&
@@ -93,6 +110,7 @@ export function NewClaimScreen() {
         amount: amountValue,
         date,
         description,
+        shift,
       });
       toast.showSuccess(`Claim ${claim.id} submitted for approval.`);
       router.back();
@@ -126,12 +144,12 @@ export function NewClaimScreen() {
         <>
           <Text style={s.lead}>
             File an expense for an event you are assigned to. The claim is created as a
-            draft and sent to the Director for approval.
+            draft and sent to the Project Manager for approval.
           </Text>
 
           {noProjects ? (
             <Alert tone="warn">
-              You have no event assignments yet. Ask the event manager to add you to an
+              You have no event assignments yet. Ask the Project Manager to add you to an
               event before filing a claim.
             </Alert>
           ) : (
@@ -167,6 +185,22 @@ export function NewClaimScreen() {
                 keyboardType="decimal-pad"
               />
               <DateSelector value={date} onChange={setDate} maxDate={todayISO()} />
+              <Text style={s.fieldLabel}>Shift worked</Text>
+              <Segmented<ClaimShift>
+                value={shift}
+                options={SHIFT_OPTIONS}
+                onChange={(next) => {
+                  setShift(next);
+                  if (error) setError(null);
+                }}
+              />
+              {needsAttendance ? (
+                <Alert tone="info">
+                  {expenseType} claims are linked to attendance. There must be a Present or
+                  Half Day attendance record for you on this event, date and shift. If it was
+                  not marked, confirm with your team leader.
+                </Alert>
+              ) : null}
               <Input
                 label="Description"
                 value={description}
@@ -182,7 +216,8 @@ export function NewClaimScreen() {
 
           <Text style={s.note}>
             A project must be selected, and the claim is linked to it. You can claim
-            only against events where your employee record is on the crew.
+            only against events where your employee record is on the event team. Food
+            and Meals claims also require matching attendance for the date and shift.
           </Text>
         </>
       ) : null}
@@ -199,6 +234,13 @@ const s = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   multiline: { minHeight: 96, textAlignVertical: 'top' },
+  fieldLabel: {
+    fontFamily: fontFamily.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.textSecondary,
+    marginBottom: 6,
+  },
   note: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.xs,

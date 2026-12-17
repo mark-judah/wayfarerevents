@@ -9,7 +9,7 @@ import { useToast } from '@/src/core/ui/Toast';
 import { mapAxiosError } from '@/src/core/api/client';
 import { useAuthStore } from '@/src/core/auth/store';
 import { COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
-import { changePassword } from './password-api';
+import { ackPasswordChanged, changePassword } from './password-api';
 
 const MIN_LENGTH = 8;
 
@@ -17,6 +17,7 @@ export function ChangePasswordScreen() {
   const toast = useToast();
   const biometricEnabled = useAuthStore((s) => s.biometricEnabled);
   const setBiometricEnabled = useAuthStore((s) => s.setBiometricEnabled);
+  const markPasswordChanged = useAuthStore((s) => s.markPasswordChanged);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -40,6 +41,8 @@ export function ChangePasswordScreen() {
     setSaving(true);
     try {
       await changePassword(current, next);
+      await markPasswordChanged().catch(() => {});
+      await ackPasswordChanged().catch(() => {});
       if (biometricEnabled) {
         // The stored password is now stale; make the user re-enable with the new one.
         await setBiometricEnabled(false).catch(() => {});

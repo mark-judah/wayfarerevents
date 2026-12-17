@@ -35,7 +35,7 @@ type DialogProps = {
   busy?: boolean;
 };
 
-/** The app's centred dialog: warm backdrop, ivory card, optional icon badge,
+/** The app's centred dialog: ink backdrop, white card, optional icon badge,
  *  title, scrollable body and an action row. */
 export function Dialog({
   visible,
@@ -189,7 +189,7 @@ const s = StyleSheet.create({
     maxWidth: 420,
     maxHeight: '88%',
     backgroundColor: COLORS.surface,
-    borderRadius: 28,
+    borderRadius: borderRadius.xl,
     padding: spacing.lg,
     alignItems: 'center',
     ...shadow.lg,
@@ -216,7 +216,7 @@ const s = StyleSheet.create({
   },
   selfStart: { alignSelf: 'flex-start' },
   title: {
-    fontFamily: fontFamily.extraBold,
+    fontFamily: fontFamily.bold,
     fontSize: 22,
     color: COLORS.text,
     textAlign: 'center',
@@ -269,8 +269,8 @@ const s = StyleSheet.create({
   sheet: {
     maxHeight: '88%',
     backgroundColor: COLORS.surface,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderTopLeftRadius: borderRadius.xl,
+    borderTopRightRadius: borderRadius.xl,
     paddingTop: spacing.sm,
     ...shadow.lg,
   },
@@ -290,7 +290,7 @@ const s = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: COLORS.divider,
   },
-  sheetTitle: { fontFamily: fontFamily.extraBold, fontSize: 22, color: COLORS.text },
+  sheetTitle: { fontFamily: fontFamily.bold, fontSize: 22, color: COLORS.text },
   sheetSubtitle: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.sm,

@@ -129,20 +129,29 @@ export function ClaimDetailScreen() {
             </View>
           </SummaryCard>
 
+          {claim.paymentDate || claim.paymentReference ? (
+            <Section title="Payment">
+              <DetailRow label="Paid on" value={claim.paymentDate ? formatDateLong(claim.paymentDate) : '—'} />
+              <DetailRow label="Reference" value={claim.paymentReference ?? '—'} />
+              <DetailRow label="Payment entry" value={claim.paymentEntry ?? '—'} />
+            </Section>
+          ) : null}
+
           <Section title="Claim details">
             <DetailRow label="Event" value={detail.event.name} />
             <DetailRow label="Employee" value={claim.employeeName} />
             <DetailRow label="Employee ID" value={claim.employee} />
             <DetailRow label="Status" value={claim.status} />
             <DetailRow label="Approval" value={claim.approvalStatus ?? '—'} />
+            <DetailRow label="Shift" value={claim.shift ?? '—'} />
           </Section>
 
           <DetailNote>
             {claim.docstatus === 0
               ? canApprove
                 ? 'Approval sanctions the full claimed amount and submits the claim for payment.'
-                : 'Only a Director can approve expense claims.'
-              : 'Payment stays in ERPNext. Approval cannot be undone from the app.'}
+                : 'Only the Project Manager or Director can approve expense claims.'
+              : 'Approval submits the claim for payment. The Project Manager records payment and reference in the app.'}
           </DetailNote>
         </>
       ) : null}
@@ -167,10 +176,9 @@ const s = StyleSheet.create({
   },
   summaryLabel: {
     fontFamily: fontFamily.semiBold,
-    fontSize: 11,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    color: COLORS.textSecondary,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.textMuted,
   },
   summaryValue: {
     fontFamily: fontFamily.extraBold,

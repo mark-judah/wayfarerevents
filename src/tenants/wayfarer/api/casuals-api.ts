@@ -36,6 +36,10 @@ export type RawCasualListItem = {
   location: string | null;
   nextOfKin: string | null;
   nextOfKinPhone: string | null;
+  employmentType?: string | null;
+  photo?: string | null;
+  hasAccount?: boolean;
+  isTeamLeader?: boolean;
   hasEvent: boolean;
   eventCount: number;
   event: RawCasualEvent | null;
@@ -56,6 +60,10 @@ export type RawCasualEmployee = {
   nextOfKin: string | null;
   nextOfKinPhone: string | null;
   dateOfJoining: string | null;
+  employmentType?: string | null;
+  photo?: string | null;
+  hasAccount?: boolean;
+  isTeamLeader?: boolean;
 };
 
 export type RawCasualAttendanceRow = {
@@ -85,6 +93,8 @@ export async function fetchCasualList(params: {
   group: CasualGroup;
   limit?: number;
   offset?: number;
+  employmentType?: 'all' | 'casual' | 'permanent';
+  q?: string;
 }): Promise<CasualListPage> {
   const payload = await callScript<RawCasualListItem[]>({
     method: 'GET',
@@ -93,6 +103,8 @@ export async function fetchCasualList(params: {
       group: params.group,
       limit: params.limit ?? 50,
       offset: params.offset ?? 0,
+      type: params.employmentType ?? 'all',
+      ...(params.q ? { q: params.q } : {}),
     },
   });
   const meta = (payload.meta ?? {}) as ListMeta;

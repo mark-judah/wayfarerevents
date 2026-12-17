@@ -1,4 +1,13 @@
-ALLOWED_ROLES = ("Administrator", "System Manager", "Director", "Wayfarer Director")
+ALLOWED_ROLES = (
+    "Administrator",
+    "System Manager",
+    "Director",
+    "Wayfarer Director",
+    "Projects Manager",
+    "Projects User",
+    "Project Manager",
+    "Wayfarer Project Manager",
+)
 
 user = frappe.session.user
 allowed = user == "Administrator"
@@ -11,7 +20,7 @@ if not allowed:
         if role_row.get("role") in ALLOWED_ROLES:
             allowed = True
 if not allowed:
-    frappe.throw("Only a Director can approve expense claims.")
+    frappe.throw("Only the Project Manager or Director can approve expense claims.")
 
 claim_id = (frappe.form_dict.get("id") or "").strip()
 if not claim_id:

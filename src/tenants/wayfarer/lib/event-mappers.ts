@@ -89,6 +89,10 @@ export type CrewMember = {
   employee: string;
   name: string;
   role: string;
+  employmentType: string;
+  photo: string | null;
+  hasPhoto: boolean;
+  isTeamLeader: boolean;
   days: number;
   rate: number;
   amount: number;
@@ -107,6 +111,10 @@ export type EventClaim = {
   sanctioned: number;
   reimbursed: number;
   docstatus: number;
+  shift: string | null;
+  paymentDate: string | null;
+  paymentReference: string | null;
+  paymentEntry: string | null;
   statusTone: ClaimTone;
 };
 
@@ -193,7 +201,8 @@ export function mapEventSummary(raw: RawEventListItem): EventSummary {
 
 const CLAIM_TONES: Record<string, ClaimTone> = {
   pending: 'warn',
-  approved: 'info',
+  approved: 'warn',
+  'awaiting payment': 'warn',
   paid: 'success',
   cancelled: 'danger',
 };
@@ -211,6 +220,10 @@ function mapClaim(raw: RawEventClaim): EventClaim {
     sanctioned: num(raw.sanctioned),
     reimbursed: num(raw.reimbursed),
     docstatus: num(raw.docstatus),
+    shift: nullableText(raw.shift),
+    paymentDate: nullableText(raw.paymentDate),
+    paymentReference: nullableText(raw.paymentReference),
+    paymentEntry: nullableText(raw.paymentEntry),
     statusTone: CLAIM_TONES[status.toLowerCase()] ?? 'info',
   };
 }
@@ -219,7 +232,11 @@ function mapCrew(raw: RawEventCrewMember): CrewMember {
   return {
     employee: raw.employee,
     name: text(raw.name, raw.employee),
-    role: text(raw.role, 'Crew'),
+    role: text(raw.role, 'Team member'),
+    employmentType: raw.employmentType === 'Permanent' ? 'Permanent' : 'Casual',
+    photo: nullableText(raw.photo),
+    hasPhoto: raw.hasPhoto === true,
+    isTeamLeader: raw.isTeamLeader === true,
     days: num(raw.days),
     rate: num(raw.rate),
     amount: num(raw.amount),

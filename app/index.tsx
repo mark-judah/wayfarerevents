@@ -4,11 +4,13 @@ import { View } from 'react-native';
 import { useAuthStore } from '@/src/core/auth/store';
 import { BrandLoader } from '@/src/core/ui/BrandLoader';
 import { COLORS } from '@/src/core/theme';
+import { homeRouteForRole, resolveRole } from '@/src/tenants/wayfarer/navigation';
 
 export default function Index() {
   const hydrated = useAuthStore((s) => s.hydrated);
   const hasSession = useAuthStore((s) => s.hasSession);
   const biometricLocked = useAuthStore((s) => s.biometricLocked);
+  const roles = useAuthStore((s) => s.roles);
   const hydrate = useAuthStore((s) => s.hydrate);
 
   useEffect(() => {
@@ -32,5 +34,5 @@ export default function Index() {
 
   if (!hasSession) return <Redirect href="/login" />;
   if (biometricLocked) return <Redirect href="/biometric-lock" />;
-  return <Redirect href="/(tabs)/home" />;
+  return <Redirect href={homeRouteForRole(resolveRole(roles)) as never} />;
 }

@@ -3,6 +3,12 @@ ALLOWED_ROLES = (
     "System Manager",
     "Director",
     "Wayfarer Director",
+    "Projects Manager",
+    "Projects User",
+    "Project Manager",
+    "Wayfarer Project Manager",
+    "Event Manager",
+    "Wayfarer Event Manager",
     "HR Manager",
     "HR User",
 )
@@ -38,6 +44,7 @@ for candidate in (
     "personal_email",
     "user_id",
     "image",
+    "employment_type",
     "date_of_joining",
     "branch",
     "department",
@@ -51,12 +58,12 @@ for candidate in (
 
 rows = frappe.get_all(
     "Employee",
-    filters={"name": casual_id, "employment_type": "Casual"},
+    filters={"name": casual_id},
     fields=employee_fields,
     limit_page_length=1,
 )
 if not rows:
-    frappe.throw("Casual not found.")
+    frappe.throw("Person not found.")
 row = rows[0]
 
 has_crew = frappe.db.exists("DocType", "Event Crew Member")
@@ -67,7 +74,7 @@ if has_crew:
     for field in crew_meta.fields:
         crew_present[field.fieldname] = 1
     crew_fields = ["parent"]
-    for candidate in ("employee_name", "role", "days", "rate", "amount"):
+    for candidate in ("employee_name", "role", "days", "rate", "amount", "is_team_leader"):
         if candidate in crew_present:
             crew_fields.append(candidate)
     crew = frappe.get_all(
@@ -197,6 +204,11 @@ for item in attendance_rows:
     )
 
 today = frappe.utils.today()
+is_team_leader = False
+for item in crew:
+    if item.get("is_team_leader"):
+        is_team_leader = True
+
 assignment_rows = []
 seen_projects = []
 for item in crew:
@@ -264,6 +276,10 @@ frappe.flags.result = {
             "location": row.get("custom_location"),
             "nextOfKin": row.get("custom_next_of_kin"),
             "nextOfKinPhone": row.get("custom_next_of_kin_phone"),
+            "employmentType": row.get("employment_type") or "Casual",
+            "photo": row.get("image") or None,
+            "hasAccount": bool(row.get("user_id")),
+            "isTeamLeader": is_team_leader,
             "dateOfJoining": str(row.get("date_of_joining"))
             if row.get("date_of_joining")
             else None,

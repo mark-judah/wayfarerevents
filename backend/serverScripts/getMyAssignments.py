@@ -9,10 +9,20 @@ if not employee:
 
 employee_id = employee.get("name")
 
+crew_meta = frappe.get_meta("Event Crew Member")
+has_leader_field = False
+for field in crew_meta.fields:
+    if field.fieldname == "is_team_leader":
+        has_leader_field = True
+
+crew_fields = ["parent", "role", "days", "rate", "amount"]
+if has_leader_field:
+    crew_fields.append("is_team_leader")
+
 crew = frappe.get_all(
     "Event Crew Member",
     filters={"parenttype": "Project", "employee": employee_id},
-    fields=["parent", "role", "days", "rate", "amount"],
+    fields=crew_fields,
 )
 
 project_ids = []
@@ -55,7 +65,7 @@ for row in crew:
         continue
     item = crew_by_project.get(project_id)
     if not item:
-        item = {"role": None, "days": 0, "rate": 0, "amount": 0}
+        item = {"role": None, "days": 0, "rate": 0, "amount": 0, "isTeamLeader": False}
         crew_by_project[project_id] = item
     item["days"] = frappe.utils.flt(item.get("days")) + frappe.utils.flt(row.get("days"))
     item["amount"] = frappe.utils.flt(item.get("amount")) + frappe.utils.flt(row.get("amount"))
@@ -63,6 +73,8 @@ for row in crew:
         item["role"] = row.get("role")
     if not item.get("rate") and row.get("rate"):
         item["rate"] = frappe.utils.flt(row.get("rate"))
+    if row.get("is_team_leader"):
+        item["isTeamLeader"] = True
 
 attendance_by_project = {}
 att_meta = frappe.get_meta("Attendance")
@@ -122,6 +134,7 @@ for project_id in project_ids:
                 "days": frappe.utils.flt(crew_row.get("days")),
                 "rate": frappe.utils.flt(crew_row.get("rate")),
                 "amount": frappe.utils.flt(crew_row.get("amount")),
+                "isTeamLeader": bool(crew_row.get("isTeamLeader")),
                 "attendance": attendance,
             },
         )

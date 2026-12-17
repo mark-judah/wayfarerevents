@@ -20,6 +20,9 @@ function raw(id: string): GateLogEntry {
     company: null,
     phone: null,
     idNumber: null,
+    idType: null,
+    visitor: null,
+    duplicateFlag: null,
     employee: null,
     employeeName: null,
     visitPurpose: null,
@@ -34,6 +37,7 @@ function raw(id: string): GateLogEntry {
     project: null,
     projectName: null,
     vehicle: null,
+    vehicleType: null,
     vehicleNo: null,
     vehicleRegistration: null,
     driverName: null,
@@ -41,6 +45,7 @@ function raw(id: string): GateLogEntry {
     mileage: 0,
     purpose: null,
     items: null,
+    tools: [],
     notes: null,
     securityOfficer: null,
     createdAt: null,
@@ -148,6 +153,32 @@ describe('gate log store', () => {
       }),
     );
     expect(useGateStore.getState().items.map((e) => e.id)).toEqual(['VISIT-1-OUT']);
+  });
+
+  it('sends the returned tools confirmation on checkout', async () => {
+    mockedFetch.mockResolvedValueOnce(page(['VISIT-1'], false, null));
+    await useGateStore.getState().load();
+    mockedSave.mockResolvedValueOnce({
+      id: 'VISIT-1-OUT',
+      gateTime: '2026-12-02 17:00:00',
+      direction: 'Out',
+      personType: 'Supplier',
+      personName: 'Person VISIT-1',
+      alreadyRecorded: false,
+    });
+    mockedFetch.mockResolvedValueOnce(page(['VISIT-1-OUT'], false, null));
+    const visit = {
+      ...useGateStore.getState().items[0],
+      tools: [{ name: 'Drill', quantity: 2 }],
+    };
+    const done = await useGateStore.getState().checkout(visit, true);
+    expect(done).toBe(true);
+    expect(mockedSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        toolsReturned: true,
+        tools: [{ item_name: 'Drill', quantity: 2, returned: true }],
+      }),
+    );
   });
 
   it('ignores a stale page', async () => {

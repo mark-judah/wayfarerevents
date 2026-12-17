@@ -3,11 +3,11 @@ import { Redirect, Tabs, usePathname } from 'expo-router';
 import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { COLORS, fontFamily, radius, shadow } from '@/src/core/theme';
 import { useTabs } from '@/src/composition/tab-resolver';
 import { ALL_TABS, TAB_CATALOG, type TabName } from '@/src/tenants/wayfarer/navigation';
-import { COLORS, fontFamily, shadow } from '@/src/core/theme';
 
-type MellowTabBarProps = {
+type TabBarProps = {
   state: {
     index: number;
     routes: { key: string; name: string; params?: object }[];
@@ -25,13 +25,8 @@ type MellowTabBarProps = {
   };
 };
 
-function MellowTabBar({
-  state,
-  descriptors,
-  insets,
-  navigation,
-  navigateToTab,
-}: MellowTabBarProps) {
+/** Floating pill navigation dock from Ink & Spring Operations. */
+function FloatingTabBar({ state, insets, navigation, navigateToTab }: TabBarProps) {
   const safeInsets = useSafeAreaInsets();
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const tabs = useTabs();
@@ -49,58 +44,68 @@ function MellowTabBar({
   if (keyboardOpen) return null;
 
   const visible = state.routes.filter((route) => allowed.has(route.name as TabName));
+  if (visible.length === 0) return null;
+  const current = state.routes[state.index]?.name ?? visible[0].name;
 
   return (
     <View
       pointerEvents="box-none"
-      style={[s.tabBarWrap, { bottom: Math.max(safeInsets.bottom, insets.bottom, 10) + 6 }]}
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: Math.max(safeInsets.bottom, insets.bottom, 12),
+        alignItems: 'center',
+        zIndex: 20,
+      }}
     >
-      <View style={s.tabBar}>
+      <View
+        style={[
+          s.dock,
+          {
+            width: visible.length <= 3 ? undefined : '100%',
+            justifyContent: visible.length <= 3 ? 'center' : 'space-between',
+            gap: visible.length <= 3 ? 8 : 0,
+          },
+        ]}
+      >
         {visible.map((route) => {
-          const index = state.routes.findIndex((item) => item.key === route.key);
-          const focused = state.index === index;
           const tab = TAB_CATALOG[route.name as TabName];
-          const label = tab?.label ?? descriptors[route.key].options.title ?? route.name;
-          const icon = (tab?.activeIcon ?? 'ellipse') as keyof typeof Ionicons.glyphMap;
-
-          const onPress = () => {
-            if (navigation) {
-              const event = navigation.emit({
-                type: 'tabPress',
-                target: route.key,
-                canPreventDefault: true,
-              });
-              if (event.defaultPrevented) return;
-            }
-            if (focused) return;
-            if (navigateToTab) navigateToTab(route.key);
-            else navigation?.navigate(route.name, route.params);
-          };
-
+          const active = route.name === current;
           return (
             <Pressable
               key={route.key}
-              onPress={onPress}
-              onLongPress={() =>
-                navigation?.emit({ type: 'tabLongPress', target: route.key })
-              }
-              accessibilityRole="button"
-              accessibilityState={focused ? { selected: true } : {}}
-              accessibilityLabel={label}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={tab?.label ?? route.name}
+              onPress={() => {
+                const focused = state.routes[state.index]?.key === route.key;
+                if (focused) return;
+                if (navigation) {
+                  const event = navigation.emit({
+                    type: 'tabPress',
+                    target: route.key,
+                    canPreventDefault: true,
+                  });
+                  if (event.defaultPrevented) return;
+                }
+                if (navigateToTab) navigateToTab(route.key);
+                else navigation?.navigate(route.name, route.params);
+              }}
               style={({ pressed }) => [
-                s.tabItem,
-                focused && s.tabItemActive,
-                pressed && { opacity: 0.8 },
+                s.item,
+                active ? s.itemActive : null,
+                pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null,
               ]}
             >
               <Ionicons
-                name={icon}
-                size={focused ? 19 : 22}
-                color={focused ? COLORS.onPrimary : COLORS.onSurfaceVariant}
+                name={(active ? tab?.activeIcon : tab?.icon) as keyof typeof Ionicons.glyphMap}
+                size={active ? 18 : 22}
+                color={active ? COLORS.onPrimary : COLORS.textMuted}
               />
-              {focused ? (
-                <Text style={s.tabLabel} numberOfLines={1}>
-                  {label}
+              {active ? (
+                <Text style={s.label} numberOfLines={1}>
+                  {tab?.label ?? route.name}
                 </Text>
               ) : null}
             </Pressable>
@@ -113,26 +118,22 @@ function MellowTabBar({
 
 export default function TabsLayout() {
   const tabs = useTabs();
-  const allowed = useMemo(() => new Set(tabs.map((t) => t.name)), [tabs]);
+  const allowed = useMemo(() => new Set(tabs.map((tab) => tab.name)), [tabs]);
   const pathname = usePathname();
 
-  // `href: null` hides a tab but does not stop a deep link opening it. Redirect
-  // before the screen renders, so it never mounts and never makes its requests.
-  const current = pathname.split('/').filter(Boolean).pop() as TabName | undefined;
+  const current = pathname.split('/').filter(Boolean)[0] as TabName | undefined;
   if (current && TAB_CATALOG[current] && !allowed.has(current)) {
     return <Redirect href={`/(tabs)/${tabs[0].name}`} />;
   }
-  // Allowed tabs first (Navigation keeps declaration order); the rest stay
-  // declared with href null so Expo Router never shows them in the bar.
-  const ordered: TabName[] = [...tabs.map((t) => t.name), ...ALL_TABS.filter((n) => !allowed.has(n))];
+  const ordered: TabName[] = [...tabs.map((item) => item.name), ...ALL_TABS.filter((name) => !allowed.has(name))];
 
   return (
     <Tabs
-      tabBar={(props) => <MellowTabBar {...props} />}
+      tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={{
         headerShown: false,
         tabBarHideOnKeyboard: true,
-        sceneStyle: { backgroundColor: COLORS.bg, paddingBottom: 92 },
+        sceneStyle: { backgroundColor: COLORS.background, paddingBottom: 104 },
       }}
     >
       {ordered.map((name) => {
@@ -153,41 +154,38 @@ export default function TabsLayout() {
 }
 
 const s = StyleSheet.create({
-  tabBarWrap: {
-    position: 'absolute',
-    left: 16,
-    right: 16,
-    alignItems: 'center',
-  },
-  tabBar: {
-    width: '100%',
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 6,
+  dock: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    ...shadow.md,
+    backgroundColor: COLORS.canvas,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 6,
+    maxWidth: 350,
+    marginHorizontal: 20,
+    ...shadow.lg,
   },
-  tabItem: {
-    height: 48,
-    minWidth: 36,
-    paddingHorizontal: 8,
-    borderRadius: 24,
+  item: {
+    minWidth: 44,
+    minHeight: 44,
+    paddingHorizontal: 11,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
     gap: 6,
   },
-  tabItemActive: {
-    backgroundColor: COLORS.hero,
-    paddingHorizontal: 12,
+  itemActive: {
+    backgroundColor: COLORS.ink,
+    paddingHorizontal: 8,
+    gap: 6,
   },
-  tabLabel: {
-    fontFamily: fontFamily.bold,
-    fontSize: 11,
+  label: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: 12,
+    lineHeight: 16,
     color: COLORS.onPrimary,
-    maxWidth: 68,
   },
 });

@@ -29,3 +29,12 @@ export async function changePassword(
     },
   });
 }
+
+/** Clear the server-side 'must change initial password' flag after a change. */
+export async function ackPasswordChanged(): Promise<void> {
+  await api({
+    method: 'POST',
+    url: '/api/method/ackPasswordChanged',
+    data: {},
+  });
+}

@@ -1,16 +1,29 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Screen } from '@/src/core/ui/Screen';
+import { Button } from '@/src/core/ui/Button';
+import { showDialog } from '@/src/core/ui/DialogHost';
+import { useToast } from '@/src/core/ui/Toast';
+import { mapAxiosError } from '@/src/core/api/client';
 import { COLORS, fontFamily, spacing } from '@/src/core/theme';
 import { formatDays, formatMoney } from '@/src/tenants/wayfarer/lib/format';
 import { useCasualDetailStore } from '@/src/tenants/wayfarer/state/casual-detail-store';
 import { StatusChip } from '../shared/StatusChip';
+import { EmploymentChip } from '../shared/PersonChips';
+import { PersonPhoto } from '../shared/PersonPhoto';
+import { resetCrewPassword } from '@/src/tenants/wayfarer/api/people-api';
+import { useAuthStore } from '@/src/core/auth/store';
+import { canViewEvents, resolveRole } from '@/src/tenants/wayfarer/navigation';
 import { DetailHero, DetailNote, DetailRow, Section, SummaryCard } from '../shared/Detail';
 
 export function CasualDetailScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
   const id = typeof params.id === 'string' ? params.id : undefined;
+  const toast = useToast();
+  const role = resolveRole(useAuthStore((s) => s.roles));
+  const canOpenEvent = canViewEvents(role);
+  const [resetting, setResetting] = useState(false);
 
   const detail = useCasualDetailStore((s) => s.detail);
   const loading = useCasualDetailStore((s) => s.loading);
@@ -28,14 +41,40 @@ export function CasualDetailScreen() {
   );
 
   if (!id) {
-    return <Screen title="Casual" back error="No casual was chosen." />;
+    return <Screen title="Person" back error="No person was chosen." />;
   }
 
   const employee = detail?.employee;
 
+  const confirmReset = () => {
+    if (!employee) return;
+    showDialog(
+      'Reset password?',
+      `${employee.name}'s password will be reset to their phone number and they will be asked to change it when they next sign in.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Reset password',
+          onPress: async () => {
+            setResetting(true);
+            try {
+              await resetCrewPassword(employee.id);
+              toast.showSuccess(`${employee.name}'s password was reset to their phone number.`);
+            } catch (err) {
+              toast.showError(mapAxiosError(err).message);
+            } finally {
+              setResetting(false);
+            }
+          },
+        },
+      ],
+      { name: 'key-outline', tone: 'warn' },
+    );
+  };
+
   return (
     <Screen
-      title="Casual"
+      title="Person"
       back
       loading={loading && !detail}
       error={!detail ? error : null}
@@ -44,8 +83,16 @@ export function CasualDetailScreen() {
     >
       {detail && employee ? (
         <>
+          <View style={s.photoWrap}>
+            <PersonPhoto photo={employee.photo} name={employee.name} size={96} />
+          </View>
           <DetailHero
-            chips={<StatusChip label={employee.status} tone={employee.statusTone} />}
+            chips={
+              <>
+                <StatusChip label={employee.status} tone={employee.statusTone} />
+                <EmploymentChip employmentType={employee.employmentType} />
+              </>
+            }
             title={employee.name}
             subtitle={
               employee.designation
@@ -91,13 +138,36 @@ export function CasualDetailScreen() {
           </SummaryCard>
 
           <Section title="Employee">
+            <DetailRow label="Employment type" value={employee.employmentType} />
             <DetailRow label="Company" value={employee.company ?? '—'} />
             <DetailRow label="Phone" value={employee.phone ?? '—'} />
             <DetailRow label="Email" value={employee.email ?? '—'} />
             <DetailRow label="ID number" value={employee.idNumber ?? '—'} />
             <DetailRow label="Location" value={employee.location ?? '—'} />
+            <DetailRow label="Photo" value={employee.photo ? 'Uploaded' : 'Not uploaded'} />
+            <DetailRow label="App account" value={employee.hasAccount ? 'Yes' : 'Not yet created'} />
             <DetailRow label="User" value={employee.userId ?? '—'} />
             <DetailRow label="Joined" value={employee.dateOfJoiningLabel} />
+          </Section>
+
+          <Section title="Person actions">
+            <View style={s.actions}>
+              <Button
+                label="Edit profile"
+                iconLeft="create-outline"
+                variant="outline"
+                onPress={() => router.push({ pathname: '/crew/edit', params: { id: employee.id } })}
+                style={s.actionBtn}
+              />
+              <Button
+                label="Reset password"
+                iconLeft="key-outline"
+                variant="outline"
+                loading={resetting}
+                onPress={confirmReset}
+                style={s.actionBtn}
+              />
+            </View>
           </Section>
 
           {employee.nextOfKin || employee.nextOfKinPhone ? (
@@ -115,17 +185,21 @@ export function CasualDetailScreen() {
             <DetailRow label="Last attendance" value={detail.summary.lastDateLabel} />
           </Section>
 
-          <Section title={`Event assignments (${detail.assignments.length})`}>
+          <Section title={`Event history (${detail.assignments.length})`}>
             {detail.assignments.length === 0 ? (
               <Text style={s.muted}>Not assigned to an event.</Text>
             ) : (
               detail.assignments.map((assignment, index) => (
                 <Pressable
                   key={`${assignment.id}-${index}`}
-                  onPress={() =>
-                    router.push({ pathname: '/event/[id]', params: { id: assignment.id } })
+                  disabled={!canOpenEvent}
+                  accessibilityRole={canOpenEvent ? 'button' : undefined}
+                  onPress={
+                    canOpenEvent
+                      ? () => router.push({ pathname: '/event/[id]', params: { id: assignment.id } })
+                      : undefined
                   }
-                  style={({ pressed }) => [s.assignment, pressed && { opacity: 0.8 }]}
+                  style={({ pressed }) => [s.assignment, pressed && canOpenEvent && { opacity: 0.8 }]}
                 >
                   <View style={s.assignmentTop}>
                     <Text style={s.assignmentName} numberOfLines={1}>{assignment.name}</Text>
@@ -167,7 +241,7 @@ export function CasualDetailScreen() {
 
           <DetailNote>
             The event a casual attended comes from Attendance.custom_project. Assignments come
-            from the event&apos;s crew table.
+            from the event team table.
           </DetailNote>
         </>
       ) : null}
@@ -185,6 +259,9 @@ function Metric({ label, value }: { label: string; value: string }) {
 }
 
 const s = StyleSheet.create({
+  photoWrap: { marginBottom: spacing.md },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.lg },
+  actionBtn: { flexGrow: 1, flexBasis: 160 },
   metricRow: { flexDirection: 'row', gap: spacing.md },
   metric: { flex: 1 },
   metricValue: {

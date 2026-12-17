@@ -3,6 +3,10 @@ ALLOWED_ROLES = (
     "System Manager",
     "Director",
     "Wayfarer Director",
+    "Projects Manager",
+    "Projects User",
+    "Project Manager",
+    "Wayfarer Project Manager",
     "Security",
     "Wayfarer Security",
     "Guard",
@@ -66,6 +70,9 @@ fields = [
     "company",
     "phone",
     "id_number",
+    "id_type",
+    "visitor",
+    "duplicate_flag",
     "employee",
     "employee_name",
     "visit_purpose",
@@ -80,6 +87,7 @@ fields = [
     "project",
     "project_name",
     "vehicle",
+    "vehicle_type",
     "vehicle_no",
     "vehicle_registration",
     "driver_name",
@@ -147,6 +155,28 @@ has_more = len(rows) > limit
 if has_more:
     rows = rows[:limit]
 
+tools_by_parent = {}
+if rows and frappe.db.exists("DocType", "Gate Log Item"):
+    parent_ids = [row.get("name") for row in rows]
+    tool_rows = frappe.get_all(
+        "Gate Log Item",
+        filters={"parent": ["in", parent_ids]},
+        fields=["parent", "item_name", "quantity", "returned"],
+        order_by="idx asc",
+        limit_page_length=1000,
+    )
+    for tool in tool_rows:
+        parent = tool.get("parent")
+        if parent not in tools_by_parent:
+            tools_by_parent[parent] = []
+        tools_by_parent[parent].append(
+            {
+                "name": tool.get("item_name"),
+                "quantity": frappe.utils.flt(tool.get("quantity")),
+                "returned": bool(tool.get("returned")),
+            }
+        )
+
 # A visit is closed when a checkout Out record carries the deterministic
 # checkout-<in name> client id created by the app.
 checkout_ids = []
@@ -176,6 +206,9 @@ for row in rows:
             "company": row.get("company"),
             "phone": row.get("phone"),
             "idNumber": row.get("id_number"),
+            "idType": row.get("id_type"),
+            "visitor": row.get("visitor"),
+            "duplicateFlag": row.get("duplicate_flag"),
             "employee": row.get("employee"),
             "employeeName": row.get("employee_name"),
             "visitPurpose": row.get("visit_purpose"),
@@ -190,6 +223,7 @@ for row in rows:
             "project": row.get("project"),
             "projectName": row.get("project_name"),
             "vehicle": row.get("vehicle"),
+            "vehicleType": row.get("vehicle_type"),
             "vehicleNo": row.get("vehicle_no"),
             "vehicleRegistration": row.get("vehicle_registration"),
             "driverName": row.get("driver_name"),
@@ -197,6 +231,7 @@ for row in rows:
             "mileage": frappe.utils.flt(row.get("mileage")),
             "purpose": row.get("purpose"),
             "items": row.get("items"),
+            "tools": tools_by_parent.get(row.get("name")) or [],
             "notes": row.get("notes"),
             "securityOfficer": row.get("security_officer"),
             "createdAt": str(row.get("creation")) if row.get("creation") else None,

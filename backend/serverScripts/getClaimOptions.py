@@ -56,12 +56,33 @@ for project in projects:
         }
     )
 
+type_meta = frappe.get_meta("Expense Claim Type")
+has_attendance_flag = False
+for field in type_meta.fields:
+    if field.fieldname == "requires_attendance":
+        has_attendance_flag = True
+
 expense_types = frappe.get_all(
     "Expense Claim Type",
     fields=["name"],
     order_by="name asc",
     limit_page_length=100,
 )
+attendance_expense_types = []
+if has_attendance_flag:
+    flagged = frappe.get_all(
+        "Expense Claim Type",
+        filters={"requires_attendance": 1},
+        fields=["name"],
+        order_by="name asc",
+        limit_page_length=100,
+    )
+    for row in flagged:
+        attendance_expense_types.append(row.get("name"))
+else:
+    for row in expense_types:
+        if row.get("name") in ("Food", "Meals"):
+            attendance_expense_types.append(row.get("name"))
 
 frappe.flags.result = {
     "ok": True,
@@ -73,6 +94,8 @@ frappe.flags.result = {
         },
         "projects": project_options,
         "expenseTypes": [row.get("name") for row in expense_types],
+        "attendanceExpenseTypes": attendance_expense_types,
+        "shifts": ["Day", "Night", "Both"],
     },
     "meta": {"serverTime": frappe.utils.now_datetime().isoformat()},
 }

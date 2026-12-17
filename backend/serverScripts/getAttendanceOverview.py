@@ -3,6 +3,10 @@ ALLOWED_ROLES = (
     "System Manager",
     "Director",
     "Wayfarer Director",
+    "Projects Manager",
+    "Projects User",
+    "Project Manager",
+    "Wayfarer Project Manager",
     "HR Manager",
 )
 

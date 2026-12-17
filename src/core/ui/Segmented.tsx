@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { borderRadius, COLORS, fontFamily, shadow, spacing } from '@/src/core/theme';
+import { COLORS, fontFamily, radius } from '@/src/core/theme';
 
 interface SegmentedOption<T extends string> {
   value: T;
@@ -13,7 +13,7 @@ interface SegmentedProps<T extends string> {
   onChange: (next: T) => void;
 }
 
-/** Mellow segmented control: a white pill with a dark active thumb. */
+/** Ink & Spring pill segmented control (ink active thumb). */
 export function Segmented<T extends string>({ value, options, onChange }: SegmentedProps<T>) {
   return (
     <View style={s.container}>
@@ -23,13 +23,12 @@ export function Segmented<T extends string>({ value, options, onChange }: Segmen
           <Pressable
             key={opt.value}
             onPress={() => onChange(opt.value)}
-            android_ripple={{ color: COLORS.primaryContainer, borderless: false }}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
             style={({ pressed }) => [
               s.btn,
-              active && s.btnActive,
-              pressed && { opacity: 0.85 },
+              active ? s.btnActive : null,
+              pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null,
             ]}
           >
             <Text style={[s.label, active && s.labelActive]} numberOfLines={1}>
@@ -46,27 +45,25 @@ const s = StyleSheet.create({
   container: {
     flexDirection: 'row',
     padding: 4,
-    borderRadius: borderRadius.full,
-    backgroundColor: COLORS.surface,
-    marginBottom: spacing.lg,
-    ...shadow.sm,
+    borderRadius: radius.full,
+    backgroundColor: COLORS.soft,
+    marginBottom: 16,
+    gap: 4,
   },
   btn: {
     flex: 1,
-    minHeight: 40,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-    borderRadius: borderRadius.full,
-    overflow: 'hidden',
+    paddingHorizontal: 8,
+    borderRadius: radius.full,
   },
-  btnActive: {
-    backgroundColor: COLORS.hero,
-  },
+  btnActive: { backgroundColor: COLORS.ink },
   label: {
-    fontFamily: fontFamily.medium,
+    fontFamily: fontFamily.semiBold,
     fontSize: 12,
-    color: COLORS.onSurfaceVariant,
+    lineHeight: 16,
+    color: COLORS.textSecondary,
   },
-  labelActive: { fontFamily: fontFamily.bold, color: COLORS.onPrimary },
+  labelActive: { color: COLORS.onPrimary },
 });

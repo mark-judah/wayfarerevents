@@ -13,11 +13,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/src/core/ui/Screen';
 import { EmptyState } from '@/src/core/ui/EmptyState';
 import { SkeletonRows } from '@/src/core/ui/SkeletonList';
-import { FAB } from '@/src/core/ui/FAB';
 import { SearchField } from '@/src/core/ui/SearchField';
+import { Button } from '@/src/core/ui/Button';
 import { Segmented } from '@/src/core/ui/Segmented';
 import { Spinner } from '@/src/core/ui/Spinner';
 import { useToast } from '@/src/core/ui/Toast';
+import { showDialog } from '@/src/core/ui/DialogHost';
 import { COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
 import { formatDateTime } from '@/src/core/date';
 import type {
@@ -60,7 +61,6 @@ function GateRow({
   checkingOut: boolean;
   onCheckout: (entry: GateLogEntry) => void;
 }) {
-  const directionTone = entry.direction === 'In' ? 'success' : 'info';
   const officer = entry.securityOfficer ? `By ${entry.securityOfficer}` : 'Security officer not set';
 
   return (
@@ -68,8 +68,14 @@ function GateRow({
       <ListTop
         left={
           <>
-            <StatusChip label={entry.direction} tone={directionTone} dot={false} />
-            <Text style={s.personType} numberOfLines={1}>{entry.personType}</Text>
+            <StatusChip
+              label={entry.direction === 'In' && !entry.checkedOut ? 'On site' : 'Out'}
+              tone={entry.direction === 'In' && !entry.checkedOut ? 'success' : 'open'}
+              dot={entry.direction === 'In' && !entry.checkedOut}
+            />
+            <View style={s.typePill}>
+              <Text style={s.personType} numberOfLines={1}>{entry.personType}</Text>
+            </View>
           </>
         }
         right={<Text style={s.time}>{formatDateTime(entry.gateTime)}</Text>}
@@ -80,7 +86,7 @@ function GateRow({
           'Gate entry'}
       </ListMeta>
 
-      <View style={s.links}>
+      <View style={s.detailStrip}>
         <LinkLine
           label={entry.personType === 'Visitor' ? 'Visiting' : 'Employee'}
           value={entry.employeeName ?? entry.employee}
@@ -96,13 +102,38 @@ function GateRow({
         <LinkLine label="Driver" value={entry.driverName} />
         <LinkLine
           label="Vehicle"
-          value={entry.vehicleRegistration ?? entry.vehicleNo ?? entry.vehicle}
+          value={
+            [entry.vehicleType, entry.vehicleRegistration ?? entry.vehicleNo ?? entry.vehicle]
+              .filter(Boolean)
+              .join(' · ') || null
+          }
+        />
+        <LinkLine
+          label="ID"
+          value={[entry.idType, entry.idNumber].filter(Boolean).join(' ') || null}
         />
         <LinkLine label="Destination" value={entry.destination} />
         <LinkLine label="Mileage" value={entry.mileage > 0 ? `${entry.mileage} km` : null} />
       </View>
 
-      {entry.items ? (
+      {entry.duplicateFlag ? (
+        <View style={s.flagBox}>
+          <Ionicons name="warning-outline" size={16} color={COLORS.warn} />
+          <Text style={s.flagText}>{entry.duplicateFlag}</Text>
+        </View>
+      ) : null}
+
+      {entry.tools && entry.tools.length > 0 ? (
+        <View style={s.toolsBox}>
+          <Text style={s.detailLabel}>Tools declared</Text>
+          {entry.tools.map((tool, index) => (
+            <Text key={`${tool.name}-${index}`} style={s.toolLine}>
+              {tool.name} × {tool.quantity}
+              {entry.direction === 'Out' || tool.returned ? ' · returned' : ''}
+            </Text>
+          ))}
+        </View>
+      ) : entry.items ? (
         <Text style={s.detail} numberOfLines={2}>
           <Text style={s.detailLabel}>Items </Text>
           {entry.items}
@@ -147,7 +178,7 @@ function GateRow({
   );
 }
 
-export function GateLogScreen() {
+export function GateLogScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const toast = useToast();
   const items = useGateStore((s) => s.items);
   const direction = useGateStore((s) => s.direction);
@@ -164,6 +195,8 @@ export function GateLogScreen() {
   const checkout = useGateStore((s) => s.checkout);
 
   const [searchText, setSearchText] = useState(() => useGateStore.getState().query);
+  const [showFilters, setShowFilters] = useState(true);
+  const onSiteCount = items.filter((entry) => entry.direction === 'In' && !entry.checkedOut).length;
 
   // Every focus, including coming back from a gate entry, reloads the page so
   // the transaction just recorded is visible without a pull-to-refresh.
@@ -188,8 +221,8 @@ export function GateLogScreen() {
     void search(searchText.trim());
   };
 
-  const handleCheckout = async (entry: GateLogEntry) => {
-    const done = await checkout(entry);
+  const runCheckout = async (entry: GateLogEntry, toolsReturned: boolean) => {
+    const done = await checkout(entry, toolsReturned);
     if (done) {
       toast.showSuccess(`${entry.personName} checked out.`);
     } else {
@@ -197,36 +230,62 @@ export function GateLogScreen() {
     }
   };
 
-  return (
-    <Screen
-      title="Gate log"
-      scroll={false}
-      contentPadded={false}
-      error={items.length === 0 ? error : null}
-      onRetry={load}
-      fab={
-        <FAB
-          label="Record new arrival"
-          onPress={() => router.push('/gate/new')}
-        />
-      }
-    >
-      <View style={s.controls}>
-        <Segmented<GateDirectionFilter>
-          value={direction}
-          options={DIRECTION_OPTIONS}
-          onChange={(next) => { void setDirection(next); }}
-        />
-        <SearchField
-          value={searchText}
-          onChangeText={(text) => {
-            setSearchText(text);
-            if (!text.trim()) void search('');
-          }}
-          onSubmit={submitSearch}
-          showAction={false}
-          placeholder="Name, company, supplier, vehicle"
-        />
+  const handleCheckout = (entry: GateLogEntry) => {
+    if (entry.tools && entry.tools.length > 0) {
+      const list = entry.tools
+        .map((tool) => `• ${tool.name} × ${tool.quantity}`)
+        .join('\n');
+      showDialog(
+        'Confirm tools returned',
+        `Before checking out ${entry.personName}, confirm these tools are leaving with them:\n\n${list}`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Tools returned — check out',
+            onPress: () => runCheckout(entry, true),
+          },
+        ],
+        { name: 'cube-outline', tone: 'warn' },
+      );
+      return;
+    }
+    void runCheckout(entry, false);
+  };
+
+  const body = (
+    <>
+      <View style={[s.controls, embedded ? { paddingTop: 0 } : null]}>
+        <View style={s.searchRow}>
+          <SearchField
+            value={searchText}
+            onChangeText={(text) => {
+              setSearchText(text);
+              if (!text.trim()) void search('');
+            }}
+            onSubmit={submitSearch}
+            showAction={false}
+            placeholder="Name, plate (KDA 123A), or phone…"
+            style={s.searchField}
+          />
+          <Pressable
+            onPress={() => setShowFilters((value) => !value)}
+            accessibilityRole="button"
+            accessibilityLabel="Filter gate log"
+            style={({ pressed }) => [s.filterBtn, pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null]}
+          >
+            <Ionicons name="options-outline" size={18} color={COLORS.onPrimary} />
+          </Pressable>
+        </View>
+        {showFilters ? (
+          <Segmented
+            value={direction}
+            options={DIRECTION_OPTIONS.map((option) => ({
+              value: option.value,
+              label: option.value === 'In' ? 'On site' : option.label,
+            }))}
+            onChange={(next) => { void setDirection(next as GateDirectionFilter); }}
+          />
+        ) : null}
         {error && items.length > 0 ? (
           <View style={s.inlineError}>
             <Ionicons name="alert-circle-outline" size={18} color={COLORS.danger} />
@@ -276,12 +335,47 @@ export function GateLogScreen() {
           )
         }
       />
+    </>
+  );
+
+  if (embedded) {
+    return <View style={{ flex: 1 }}>{body}</View>;
+  }
+
+  return (
+    <Screen
+      title="Security"
+      subtitle={`${onSiteCount} on site · ${items.length} entries loaded`}
+      scroll={false}
+      contentPadded={false}
+      error={items.length === 0 ? error : null}
+      onRetry={load}
+      headerRight={
+        <Button
+          label="New entry"
+          iconLeft="add"
+          size="sm"
+          onPress={() => router.push('/gate/new')}
+        />
+      }
+    >
+      {body}
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  controls: { paddingHorizontal: spacing.gutter, paddingTop: spacing.lg },
+  controls: { paddingHorizontal: spacing.gutter, paddingTop: spacing.sm },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+  searchField: { flex: 1, marginBottom: 0 },
+  filterBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 9999,
+    backgroundColor: COLORS.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   inlineError: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -295,61 +389,106 @@ const s = StyleSheet.create({
     flex: 1,
   },
   list: { flex: 1 },
-  listContent: { paddingHorizontal: spacing.gutter, paddingBottom: 96 },
+  listContent: { paddingHorizontal: spacing.gutter, paddingBottom: 120 },
+  typePill: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: COLORS.softMid,
+  },
   personType: {
-    fontFamily: fontFamily.regular,
-    fontSize: 10,
-    color: COLORS.textMuted,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.text,
   },
   time: {
     flexShrink: 1,
-    fontFamily: fontFamily.regular,
-    fontSize: 9,
-    color: COLORS.textMuted,
+    fontFamily: fontFamily.mono,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.textSecondary,
     textAlign: 'right',
   },
-  links: { marginTop: 8 },
+  detailStrip: {
+    marginTop: 4,
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
   linkLine: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: spacing.sm,
-    paddingVertical: 1,
+    paddingVertical: 3,
   },
   linkLabel: {
-    width: 62,
-    fontFamily: fontFamily.medium,
-    fontSize: 8,
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
+    width: 76,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 12,
+    lineHeight: 16,
     color: COLORS.textMuted,
   },
   linkValue: {
     flex: 1,
     fontFamily: fontFamily.regular,
-    fontSize: 10,
-    color: COLORS.textSecondary,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.ink,
   },
   detail: {
     fontFamily: fontFamily.regular,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
     color: COLORS.textSecondary,
     marginTop: 6,
   },
-  detailLabel: { fontFamily: fontFamily.medium, color: COLORS.textMuted },
+  flagBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+    backgroundColor: COLORS.warnContainer,
+    borderRadius: 16,
+    padding: 12,
+    marginTop: spacing.sm,
+  },
+  flagText: {
+    flex: 1,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.onWarnContainer,
+  },
+  toolsBox: {
+    marginTop: spacing.sm,
+    gap: 4,
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  toolLine: {
+    fontFamily: fontFamily.regular,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.ink,
+  },
+  detailLabel: { fontFamily: fontFamily.semiBold, fontSize: 12, color: COLORS.textSecondary },
   checkoutBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 4,
-    minHeight: 30,
-    paddingHorizontal: 11,
+    minHeight: 44,
+    paddingHorizontal: 14,
     borderRadius: 999,
-    backgroundColor: COLORS.hero,
+    backgroundColor: COLORS.ink,
     overflow: 'hidden',
   },
   checkoutText: {
     fontFamily: fontFamily.semiBold,
-    fontSize: 10,
+    fontSize: 12,
     color: COLORS.onPrimary,
   },
   checkedOut: {
@@ -358,8 +497,8 @@ const s = StyleSheet.create({
     gap: 3,
   },
   checkedOutText: {
-    fontFamily: fontFamily.medium,
-    fontSize: 10,
-    color: COLORS.success,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 12,
+    color: COLORS.forest,
   },
 });

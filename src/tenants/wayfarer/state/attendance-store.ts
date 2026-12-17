@@ -7,6 +7,7 @@ import {
   saveAttendance,
   type AttendanceCrew,
   type AttendanceEventInfo,
+  type AttendanceShift,
   type AttendanceStatus,
   type AttendanceSummary,
 } from '@/src/tenants/wayfarer/api/attendance-api';
@@ -17,6 +18,7 @@ type AttendanceState = {
   eventId: string | null;
   event: AttendanceEventInfo | null;
   date: string;
+  shift: AttendanceShift;
   crew: AttendanceCrew[];
   summary: AttendanceSummary;
   marks: Record<string, AttendanceStatus | null>;
@@ -25,7 +27,7 @@ type AttendanceState = {
   error: string | null;
   dirty: boolean;
 
-  load: (eventId: string, date: string) => Promise<void>;
+  load: (eventId: string, date: string, shift?: AttendanceShift) => Promise<void>;
   setMark: (employee: string, status: AttendanceStatus) => void;
   setAllMarks: (status: AttendanceStatus) => void;
   save: () => Promise<{ ok: boolean; saved?: number; error?: string }>;
@@ -38,6 +40,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
   eventId: null,
   event: null,
   date: '',
+  shift: 'Day',
   crew: [],
   summary: EMPTY_SUMMARY,
   marks: {},
@@ -46,13 +49,14 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
   error: null,
   dirty: false,
 
-  load: async (eventId, date) => {
+  load: async (eventId, date, shift = 'Day') => {
     const seq = ++requestSeq;
     const sameTarget = get().eventId === eventId && get().date === date;
     set({
       eventId,
       event: sameTarget ? get().event : null,
       date,
+      shift,
       loading: true,
       error: null,
       dirty: false,
@@ -61,7 +65,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
       summary: sameTarget ? get().summary : EMPTY_SUMMARY,
     });
     try {
-      const data = await fetchEventAttendance(eventId, date);
+      const data = await fetchEventAttendance(eventId, date, shift);
       if (seq !== requestSeq) return;
       const marks: Record<string, AttendanceStatus | null> = {};
       for (const member of data.crew) marks[member.employee] = member.status;
@@ -97,14 +101,16 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
     set((state) => {
       const marks = { ...state.marks };
       for (const member of state.crew) {
-        if (!member.conflictProject) marks[member.employee] = status;
+        if (!member.conflictProject && member.hasPhoto !== false) {
+          marks[member.employee] = status;
+        }
       }
       return { marks, dirty: true };
     });
   },
 
   save: async () => {
-    const { eventId, date, crew, marks } = get();
+    const { eventId, date, shift, crew, marks } = get();
     if (!eventId || !date) return { ok: false, error: 'Choose an event and date.' };
 
     const entries = [];
@@ -117,9 +123,9 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
 
     set({ saving: true, error: null });
     try {
-      const result = await saveAttendance({ eventId, date, entries });
+      const result = await saveAttendance({ eventId, date, shift, entries });
       // Re-read so the summary and docstatus reflect what ERPNext stored.
-      await get().load(eventId, date);
+      await get().load(eventId, date, shift);
       set({ saving: false });
       return { ok: true, saved: result.saved };
     } catch (err) {
@@ -140,6 +146,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
       eventId: null,
       event: null,
       date: '',
+      shift: 'Day',
       crew: [],
       summary: EMPTY_SUMMARY,
       marks: {},

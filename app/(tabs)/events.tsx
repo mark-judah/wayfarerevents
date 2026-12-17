@@ -1,4 +1,4 @@
 import { serverScreen } from '@/src/composition/server-screen';
-import { EventListScreen } from '@/src/tenants/wayfarer/features/events/EventListScreen';
+import { EventsHubScreen } from '@/src/tenants/wayfarer/features/hubs/EventsHubScreen';
 
-export default serverScreen('Events', EventListScreen);
+export default serverScreen('Events', EventsHubScreen);

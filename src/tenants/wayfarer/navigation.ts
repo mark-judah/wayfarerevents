@@ -3,7 +3,7 @@ export type WayfarerRole =
   | 'director'
   | 'admin'
   | 'security'
-  | 'eventManager'
+  | 'projectManager'
   | 'finance'
   | 'hrManager'
   | 'casual'
@@ -14,14 +14,13 @@ export type WayfarerRole =
 export type TabName =
   | 'home'
   | 'events'
+  | 'people'
+  | 'finance'
+  | 'master'
+  | 'security'
   | 'assignments'
-  | 'enquiries'
-  | 'casuals'
   | 'claims'
-  | 'more'
-  | 'pay'
-  | 'gate'
-  | 'overview';
+  | 'pay';
 
 export type WayfarerTab = {
   name: TabName;
@@ -34,23 +33,25 @@ export type WayfarerTab = {
 export const TAB_CATALOG: Record<TabName, WayfarerTab> = {
   home: { name: 'home', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
   events: { name: 'events', label: 'Events', icon: 'calendar-outline', activeIcon: 'calendar' },
+  people: { name: 'people', label: 'People', icon: 'people-outline', activeIcon: 'people' },
+  finance: { name: 'finance', label: 'Finance', icon: 'wallet-outline', activeIcon: 'wallet' },
+  master: {
+    name: 'master',
+    label: 'Master data',
+    icon: 'file-tray-stacked-outline',
+    activeIcon: 'file-tray-stacked',
+  },
+  security: {
+    name: 'security',
+    label: 'Security',
+    icon: 'shield-checkmark-outline',
+    activeIcon: 'shield-checkmark',
+  },
   assignments: {
     name: 'assignments',
     label: 'My events',
     icon: 'calendar-outline',
     activeIcon: 'calendar',
-  },
-  enquiries: {
-    name: 'enquiries',
-    label: 'Enquiries',
-    icon: 'mail-outline',
-    activeIcon: 'mail',
-  },
-  casuals: {
-    name: 'casuals',
-    label: 'Casuals',
-    icon: 'person-add-outline',
-    activeIcon: 'person-add',
   },
   claims: {
     name: 'claims',
@@ -58,54 +59,55 @@ export const TAB_CATALOG: Record<TabName, WayfarerTab> = {
     icon: 'document-text-outline',
     activeIcon: 'document-text',
   },
-  more: { name: 'more', label: 'More', icon: 'grid-outline', activeIcon: 'grid' },
   pay: { name: 'pay', label: 'Pay', icon: 'cash-outline', activeIcon: 'cash' },
-  gate: {
-    name: 'gate',
-    label: 'Gate',
-    icon: 'shield-checkmark-outline',
-    activeIcon: 'shield-checkmark',
-  },
-  overview: {
-    name: 'overview',
-    label: 'Overview',
-    icon: 'people-outline',
-    activeIcon: 'people',
-  },
 };
 
 export const ALL_TABS: TabName[] = [
   'home',
   'events',
+  'people',
+  'finance',
+  'master',
+  'security',
   'assignments',
-  'enquiries',
-  'casuals',
   'claims',
-  'more',
   'pay',
-  'gate',
-  'overview',
 ];
 
-const DIRECTOR_TABS: TabName[] = ['home', 'events', 'enquiries', 'casuals', 'claims', 'more'];
+const MANAGEMENT_TABS: TabName[] = [
+  'home',
+  'events',
+  'people',
+  'finance',
+  'master',
+  'security',
+];
 
 const ROLE_TABS: Record<WayfarerRole, TabName[]> = {
-  director: DIRECTOR_TABS,
-  admin: DIRECTOR_TABS,
-  security: ['gate', 'more'],
-  eventManager: ['home', 'events', 'enquiries', 'claims', 'more'],
-  hrManager: ['home', 'casuals', 'more'],
-  finance: ['home', 'claims', 'pay', 'more'],
-  casual: ['home', 'assignments', 'claims', 'pay', 'more'],
-  guard: ['home', 'gate', 'more'],
-  securitySupervisor: ['home', 'overview', 'gate', 'more'],
-  default: ['home', 'events', 'claims', 'more'],
+  director: MANAGEMENT_TABS,
+  admin: MANAGEMENT_TABS,
+  projectManager: MANAGEMENT_TABS,
+  security: ['security'],
+  hrManager: ['home', 'people'],
+  finance: ['home', 'finance', 'master'],
+  casual: ['assignments', 'claims', 'pay'],
+  guard: ['security'],
+  securitySupervisor: ['security'],
+  default: ['home', 'events', 'claims'],
 };
 
+/** Where a role lands after sign-in, unlocking, or a disallowed deep link. */
+export function homeRouteForRole(role: WayfarerRole): string {
+  const tabs = ROLE_TABS[role];
+  return `/(tabs)/${tabs.includes('home') ? 'home' : tabs[0]}`;
+}
+
 /**
- * Standard Frappe roles stand in until the six Wayfarer roles are created.
+ * Standard Frappe roles stand in until the Wayfarer roles are created.
  * Stronger roles are checked first, so the generic `Employee` role every staff
- * account carries never downgrades a manager, guard or finance user.
+ * account carries never downgrades a manager, guard or finance user. A Project
+ * Manager (Projects Manager/User) outranks Finance and HR: they are the app's
+ * admin and run the whole business from the phone.
  */
 const ROLE_NAMES: [WayfarerRole, string[]][] = [
   ['director', ['Director', 'Wayfarer Director']],
@@ -113,9 +115,19 @@ const ROLE_NAMES: [WayfarerRole, string[]][] = [
   ['security', ['Security', 'Wayfarer Security']],
   ['securitySupervisor', ['Wayfarer Security Supervisor', 'Security Supervisor']],
   ['guard', ['Wayfarer Guard', 'Guard']],
+  [
+    'projectManager',
+    [
+      'Wayfarer Project Manager',
+      'Project Manager',
+      'Projects Manager',
+      'Projects User',
+      'Wayfarer Event Manager',
+      'Event Manager',
+    ],
+  ],
   ['finance', ['Wayfarer Finance', 'Finance', 'Accounts Manager', 'Accounts User']],
   ['hrManager', ['HR Manager', 'Wayfarer HR Manager']],
-  ['eventManager', ['Wayfarer Event Manager', 'Event Manager', 'Projects Manager', 'Projects User']],
   ['casual', ['Wayfarer Casual', 'Casual', 'Employee']],
 ];
 
@@ -123,7 +135,7 @@ export const ROLE_LABELS: Record<WayfarerRole, string> = {
   director: 'Director',
   admin: 'Administrator',
   security: 'Security',
-  eventManager: 'Event Manager',
+  projectManager: 'Project Manager',
   finance: 'Finance',
   hrManager: 'HR Manager',
   casual: 'Casual',
@@ -149,43 +161,63 @@ export function tabsForRoles(roles: string[]): WayfarerTab[] {
   return tabsForRole(resolveRole(roles));
 }
 
+function isManagement(role: WayfarerRole): boolean {
+  return role === 'director' || role === 'admin' || role === 'projectManager';
+}
+
 /** Event money (order value, P&L, crew rates) is for the roles that plan or
  *  finance events. Field roles see their own work, not the event portfolio. */
 export function canViewEvents(role: WayfarerRole): boolean {
-  return (
-    role === 'director' ||
-    role === 'admin' ||
-    role === 'eventManager' ||
-    role === 'finance' ||
-    role === 'default'
-  );
+  return isManagement(role) || role === 'finance' || role === 'default';
 }
 
-/** Enquiries are for the Director desk and the event/project planners. */
+/** Enquiries are for the management desk and the event/project planners. */
 export function canViewEnquiries(role: WayfarerRole): boolean {
-  return role === 'director' || role === 'admin' || role === 'eventManager';
+  return isManagement(role);
 }
 
 export function canCreateEnquiries(role: WayfarerRole): boolean {
-  return role === 'director' || role === 'admin' || role === 'eventManager';
+  return isManagement(role);
 }
 
 export function canCreateEvents(role: WayfarerRole): boolean {
-  return role === 'director' || role === 'admin' || role === 'eventManager';
+  return isManagement(role);
 }
 
-/** The casuals directory and attendance are shared with HR. */
+/** The people directory and attendance are shared with HR. */
 export function canViewCasuals(role: WayfarerRole): boolean {
-  return role === 'director' || role === 'admin' || role === 'hrManager';
+  return isManagement(role) || role === 'hrManager';
 }
 
 export function canCreateCasuals(role: WayfarerRole): boolean {
-  return role === 'director' || role === 'admin' || role === 'hrManager';
+  return isManagement(role) || role === 'hrManager';
 }
 
-/** Only the Director's desk approves expense claims. */
+/** The Project Manager (the app's admin) and Director approve expense claims. */
 export function canApproveClaims(role: WayfarerRole): boolean {
-  return role === 'director' || role === 'admin';
+  return isManagement(role);
+}
+
+/** The Costs desk: expense claims, purchase orders, cost centres, breakages
+ *  and the payment ledger. Project Manager (the app admin) runs the business
+ *  from here; Finance has its own claims/pay tabs. */
+export function canViewCosts(role: WayfarerRole): boolean {
+  return isManagement(role);
+}
+
+/** Finance area: Sales, Costs and Payments for management and Finance. */
+export function canViewFinance(role: WayfarerRole): boolean {
+  return isManagement(role) || role === 'finance';
+}
+
+/** Claim payment is open to management and Finance; approval is management only. */
+export function canPayClaims(role: WayfarerRole): boolean {
+  return canApproveClaims(role) || role === 'finance';
+}
+
+/** Master data: customers, suppliers, items and cost centres. */
+export function canViewMasterData(role: WayfarerRole): boolean {
+  return isManagement(role) || role === 'finance';
 }
 
 /** Casuals file personal claims against their own event assignments. */
@@ -195,26 +227,21 @@ export function canFileOwnClaims(role: WayfarerRole): boolean {
 
 /** The shared contact directory for people-facing desks. */
 export function canViewContacts(role: WayfarerRole): boolean {
-  return (
-    role === 'director' ||
-    role === 'admin' ||
-    role === 'eventManager' ||
-    role === 'hrManager'
-  );
+  return isManagement(role) || role === 'hrManager';
 }
 
-/** The gate log: security officers, their supervisors, and the Director desk. */
+/** The gate log: security officers, their supervisors, and management. */
 export function canViewSecurity(role: WayfarerRole): boolean {
   return (
-    role === 'director' ||
-    role === 'admin' ||
+    isManagement(role) ||
     role === 'security' ||
     role === 'guard' ||
     role === 'securitySupervisor'
   );
 }
 
-/** eAttendance is part of the Director's desk. */
+/** eAttendance is management and HR; team leaders mark attendance for their
+ *  own led events from My events (a casual-only, server-checked flow). */
 export function canViewAttendance(role: WayfarerRole): boolean {
-  return role === 'director' || role === 'admin' || role === 'hrManager';
+  return isManagement(role) || role === 'hrManager';
 }

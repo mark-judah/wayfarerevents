@@ -8,7 +8,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { borderRadius, COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
+import { borderRadius, COLORS, fontFamily, spacing } from '@/src/core/theme';
 
 type Props = TextInputProps & {
   label: string;
@@ -46,25 +46,29 @@ export const LabeledInput = forwardRef<TextInputInstance, Props>(function Labele
 const s = StyleSheet.create({
   wrap: { marginBottom: spacing.md },
   label: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.xs,
-    color: COLORS.textMuted,
-    letterSpacing: 0.8,
-    marginBottom: spacing.sm,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.textSecondary,
+    marginBottom: 4,
   },
   field: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.surface,
+    minHeight: 48,
+    backgroundColor: COLORS.soft,
     borderRadius: borderRadius.md,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
   input: {
     flex: 1,
+    minHeight: 48,
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.md,
+    fontSize: 14,
+    lineHeight: 20,
     color: COLORS.text,
-    padding: spacing.md,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
   },
 });

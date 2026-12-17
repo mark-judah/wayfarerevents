@@ -1,26 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import * as Biometric from '@/src/core/biometric';
-import { storedBiometricEmail } from '@/src/core/storage/secure';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { COLORS, fontFamily, radius, spacing } from '@/src/core/theme';
 import { Button } from '@/src/core/ui/Button';
+import { Alert } from '@/src/core/ui/Card';
+import { Input } from '@/src/core/ui/Input';
+import * as Biometric from '@/src/core/biometric';
+import { storedBiometricEmail } from '@/src/core/storage/secure';
 import { useAuthStore } from '@/src/core/auth/store';
 import { API_URL } from '@/src/core/config';
 import { APP_VERSION } from '@/src/core/version';
-import {
-  borderRadius,
-  COLORS,
-  fontFamily,
-  fontSize,
-  shadow,
-  spacing,
-} from '@/src/core/theme';
-
-const APP_ICON = require('@/assets/icon.png');
+import { homeRouteForRole, resolveRole } from '@/src/tenants/wayfarer/navigation';
 
 function siteHost(): string {
   return API_URL.replace(/^https?:\/\//, '').replace(/\/+$/, '') || 'server not configured';
@@ -37,7 +30,6 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [emailFocused, setEmailFocused] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -77,7 +69,7 @@ export default function Login() {
     const result = await biometricLogin();
     setBioBusy(false);
     if (result.ok) {
-      router.replace('/(tabs)/home');
+      router.replace(homeRouteForRole(resolveRole(useAuthStore.getState().roles)) as never);
       return;
     }
     if (result.reason === 'cancelled') return;
@@ -90,42 +82,39 @@ export default function Login() {
 
   const submit = async () => {
     if (!email.trim() || !password) {
-      setLocalError('Email and password are required.');
+      setLocalError('Phone number or email and password are required.');
       return;
     }
     setLocalError(null);
     setSubmitting(true);
     const ok = await login(email.trim(), password);
     setSubmitting(false);
-    if (ok) router.replace('/(tabs)/home');
+    if (ok) router.replace(homeRouteForRole(resolveRole(useAuthStore.getState().roles)) as never);
   };
 
   return (
-    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
-      <LinearGradient
-        pointerEvents="none"
-        colors={['#FBFCF9', '#F5F7F2']}
-        style={StyleSheet.absoluteFill}
-      />
+    <SafeAreaView style={s.screen} edges={['top', 'bottom']}>
       <KeyboardAwareScrollView
-        contentContainerStyle={s.content}
+        contentContainerStyle={s.scroll}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
         enableOnAndroid
         extraScrollHeight={40}
       >
-        <View style={s.brand}>
-          <View style={s.markWrap}>
-            <Image source={APP_ICON} style={s.mark} resizeMode="cover" />
+        <View style={s.header}>
+          <View style={s.monogram}>
+            <Text style={s.monogramText}>W</Text>
           </View>
-          <Text style={s.appName}>Wayfarer</Text>
-          <Text style={s.tagline}>Field operations, in hand</Text>
+          <View style={{ gap: 4 }}>
+            <Text style={s.headline}>Sign in to field operations.</Text>
+            <Text style={s.sub}>Use your work email or Kenyan phone number.</Text>
+          </View>
         </View>
 
-        <View style={s.card}>
-          <Text style={s.label}>Email</Text>
-          <TextInput
+        <View style={s.form}>
+          <Input
+            label="Email or phone number"
             value={email}
             onChangeText={(v) => {
               setEmail(v);
@@ -134,197 +123,195 @@ export default function Login() {
             }}
             autoCapitalize="none"
             autoCorrect={false}
-            keyboardType="email-address"
+            keyboardType="default"
             textContentType="username"
-            placeholder="you@wayfarer.co.ke"
-            placeholderTextColor={COLORS.textMuted}
-            underlineColorAndroid="transparent"
+            placeholder="07XX XXX XXX or email"
             returnKeyType="next"
-            onFocus={() => setEmailFocused(true)}
-            onBlur={() => setEmailFocused(false)}
-            style={[
-              s.input,
-              emailFocused ? s.inputFocused : null,
-              { marginBottom: spacing.lg },
-            ]}
           />
 
-          <Text style={s.label}>Password</Text>
-          <View style={[s.pwRow, passwordFocused ? s.pwRowFocused : null]}>
-            <TextInput
-              value={password}
-              onChangeText={(v) => {
-                setPassword(v);
-                if (localError) setLocalError(null);
-                if (error) clearError();
-              }}
-              secureTextEntry={!showPassword}
-              autoCapitalize="none"
-              autoCorrect={false}
-              textContentType="password"
-              placeholder="••••••••"
-              placeholderTextColor={COLORS.textMuted}
-              underlineColorAndroid="transparent"
-              returnKeyType="go"
-              onSubmitEditing={submit}
-              onFocus={() => setPasswordFocused(true)}
-              onBlur={() => setPasswordFocused(false)}
-              style={s.pwInput}
-            />
-            <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={8}>
-              <Text style={s.pwToggle}>{showPassword ? 'Hide' : 'Show'}</Text>
-            </Pressable>
+          <View style={{ marginBottom: spacing.md }}>
+            <Text style={s.label}>Password</Text>
+            <View style={[s.passwordField, passwordFocused && s.fieldFocused]}>
+              <TextInput
+                value={password}
+                onChangeText={(v) => {
+                  setPassword(v);
+                  if (localError) setLocalError(null);
+                  if (error) clearError();
+                }}
+                onFocus={() => setPasswordFocused(true)}
+                onBlur={() => setPasswordFocused(false)}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                autoCorrect={false}
+                textContentType="password"
+                placeholder="••••••••"
+                placeholderTextColor={COLORS.textMuted}
+                underlineColorAndroid="transparent"
+                returnKeyType="go"
+                onSubmitEditing={submit}
+                style={s.passwordInput}
+              />
+              <Pressable
+                onPress={() => setShowPassword((v) => !v)}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                style={({ pressed }) => [s.eyeBtn, { opacity: pressed ? 0.85 : 1 }]}
+              >
+                <Ionicons
+                  name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                  size={20}
+                  color={COLORS.textSecondary}
+                />
+              </Pressable>
+            </View>
           </View>
-        </View>
 
-        {message ? (
-          <View style={s.errBox}>
-            <Ionicons name="alert-circle-outline" size={18} color={COLORS.danger} style={{ marginTop: 1 }} />
-            <Text style={s.errText}>{message}</Text>
-          </View>
-        ) : null}
+          {message ? <Alert tone="danger">{message}</Alert> : null}
 
-        {bioReady ? (
-          <>
-            <Button
-              label="Unlock with fingerprint"
-              variant="outline"
-              iconLeft="finger-print"
-              onPress={onBiometric}
-              loading={bioBusy}
-              style={{ marginBottom: spacing.md }}
-            />
-            {storedEmail ? (
-              <Text style={s.bioEmail}>Stored account: {storedEmail}</Text>
+          <View style={{ gap: 8, paddingTop: 8 }}>
+            <Button label="Sign in" onPress={submit} loading={busy} fullWidth />
+            {bioReady ? (
+              <Button
+                label="Unlock with fingerprint"
+                variant="outline"
+                iconLeft="finger-print"
+                onPress={onBiometric}
+                loading={bioBusy}
+                fullWidth
+              />
             ) : null}
-          </>
-        ) : null}
+            {bioReady && storedEmail ? (
+              <Text style={s.stored}>Stored account: {storedEmail}</Text>
+            ) : null}
+          </View>
 
-        <Button label="Sign in" onPress={submit} loading={busy} />
-
-        <View style={s.siteRow}>
-          <Ionicons name="server-outline" size={18} color={COLORS.textMuted} />
-          <Text style={s.site}>{siteHost()}</Text>
+          <View style={s.infoCard}>
+            <Ionicons name="information-circle-outline" size={18} color={COLORS.forest} style={{ marginTop: 1 }} />
+            <Text style={s.infoText}>
+              Casual crew: sign in with your Kenyan phone number. Your initial password is your phone number until changed.
+            </Text>
+          </View>
         </View>
-        <Text style={s.version}>v{APP_VERSION}</Text>
+
+        <View style={s.footer}>
+          <Text style={s.mono}>{siteHost()}</Text>
+          <Text style={s.mono}>v{APP_VERSION}</Text>
+        </View>
       </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1 },
-  content: { flexGrow: 1, justifyContent: 'center', padding: spacing.gutter },
-  brand: { marginBottom: spacing.xxl },
-  markWrap: {
-    width: 64,
-    height: 64,
-    marginBottom: spacing.lg,
+  screen: { flex: 1, backgroundColor: COLORS.canvas },
+  scroll: {
+    flexGrow: 1,
+    paddingHorizontal: 20,
+    paddingTop: 24,
+    paddingBottom: 24,
   },
-  mark: { width: 64, height: 64, borderRadius: 18 },
-  appName: {
-    fontFamily: fontFamily.display,
-    fontSize: 34,
-    lineHeight: 39,
+  header: {
+    gap: 16,
+    paddingTop: 16,
+    paddingBottom: 24,
+  },
+  monogram: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: COLORS.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  monogramText: {
+    color: COLORS.spring,
+    fontFamily: fontFamily.bold,
+    fontSize: 20,
+    lineHeight: 26,
+  },
+  headline: {
+    fontFamily: fontFamily.bold,
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: -0.25,
     color: COLORS.text,
   },
-  tagline: {
+  sub: {
     fontFamily: fontFamily.regular,
     fontSize: 14,
+    lineHeight: 20,
     color: COLORS.textSecondary,
-    marginTop: spacing.xs,
   },
-  card: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 28,
-    padding: spacing.lg,
-    marginBottom: spacing.lg,
-    ...shadow.sm,
-  },
+  form: { gap: 16 },
   label: {
     fontFamily: fontFamily.semiBold,
     fontSize: 12,
     lineHeight: 16,
     color: COLORS.textSecondary,
-    marginBottom: 7,
+    marginBottom: 4,
   },
-  input: {
-    minHeight: 52,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    borderRadius: 16,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md - 3,
-    fontFamily: fontFamily.regular,
-    fontSize: 15,
-    color: COLORS.text,
-    backgroundColor: COLORS.surfaceAlt,
-  },
-  inputFocused: { borderColor: COLORS.text, backgroundColor: COLORS.surface },
-  pwRow: {
+  passwordField: {
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
+    paddingLeft: 16,
+    paddingRight: 4,
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'transparent',
-    borderRadius: 16,
-    backgroundColor: COLORS.surfaceAlt,
-    paddingHorizontal: spacing.md,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.soft,
   },
-  pwRowFocused: { borderColor: COLORS.text, backgroundColor: COLORS.surface },
-  pwInput: {
+  fieldFocused: { borderColor: COLORS.ink, backgroundColor: COLORS.surface },
+  passwordInput: {
     flex: 1,
-    fontFamily: fontFamily.medium,
+    minHeight: 48,
+    paddingVertical: 10,
+    fontFamily: fontFamily.regular,
     fontSize: 14,
+    lineHeight: 20,
     color: COLORS.text,
-    paddingVertical: spacing.md - 3,
   },
-  pwToggle: {
-    color: COLORS.textSecondary,
-    fontFamily: fontFamily.bold,
-    fontSize: 12,
-    padding: spacing.sm,
-  },
-  errBox: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: borderRadius.md,
-    backgroundColor: COLORS.errorContainer,
-    borderWidth: 1,
-    borderColor: COLORS.error,
-    marginBottom: spacing.lg,
-  },
-  errText: {
-    flex: 1,
-    fontFamily: fontFamily.regular,
-    fontSize: 13,
-    color: COLORS.onErrorContainer,
-    lineHeight: 19,
-  },
-  bioEmail: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    marginTop: spacing.sm,
-  },
-  siteRow: {
-    flexDirection: 'row',
+  eyeBtn: {
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.xs,
-    marginTop: spacing.xxl,
   },
-  site: {
+  stored: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
-    color: COLORS.textSecondary,
-  },
-  version: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
+    fontSize: 12,
+    lineHeight: 16,
     color: COLORS.textSecondary,
     textAlign: 'center',
-    marginTop: spacing.xs,
+  },
+  infoCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    padding: 16,
+    borderRadius: radius.xl,
+    backgroundColor: COLORS.soft,
+    marginTop: 4,
+  },
+  infoText: {
+    flex: 1,
+    fontFamily: fontFamily.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: COLORS.textSecondary,
+  },
+  footer: {
+    marginTop: 'auto',
+    paddingTop: 24,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  mono: {
+    fontFamily: fontFamily.mono,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.textSecondary,
   },
 });

@@ -9,11 +9,12 @@ import {
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/src/core/ui/Screen';
+import { SkeletonRows } from '@/src/core/ui/SkeletonList';
 import { EmptyState } from '@/src/core/ui/EmptyState';
-import { FAB } from '@/src/core/ui/FAB';
+import { Button } from '@/src/core/ui/Button';
 import { SearchField } from '@/src/core/ui/SearchField';
 import { Spinner } from '@/src/core/ui/Spinner';
-import { COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
+import { COLORS, fontFamily, spacing } from '@/src/core/theme';
 import { formatCompactMoney } from '@/src/tenants/wayfarer/lib/format';
 import {
   filterEnquiries,
@@ -61,7 +62,7 @@ function EnquiryRow({ enquiry }: { enquiry: EnquirySummary }) {
   );
 }
 
-export function EnquiryListScreen() {
+export function EnquiryListScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const role = resolveRole(useAuthStore((s) => s.roles));
   const items = useEnquiriesStore((s) => s.items);
   const query = useEnquiriesStore((s) => s.query);
@@ -83,28 +84,13 @@ export function EnquiryListScreen() {
 
   const visible = useMemo(() => filterEnquiries(items, query), [items, query]);
 
-  return (
-    <Screen
-      title="Enquiries"
-      scroll={false}
-      contentPadded={false}
-      loading={loading && items.length === 0}
-      error={items.length === 0 ? error : null}
-      onRetry={load}
-      fab={
-        canCreateEnquiries(role) ? (
-          <FAB
-            label="New enquiry"
-            onPress={() => router.push('/enquiry/new')}
-          />
-        ) : undefined
-      }
-    >
-      <View style={s.controls}>
+  const body = (
+    <>
+      <View style={[s.controls, embedded ? { paddingTop: 0 } : null]}>
         <SearchField
           value={query}
           onChangeText={setQuery}
-          placeholder="Filter enquiries, customers, venues"
+          placeholder="Search enquiries, customers, venues…"
         />
         {error && items.length > 0 ? (
           <View style={s.inlineError}>
@@ -141,12 +127,47 @@ export function EnquiryListScreen() {
           />
         }
       />
+    </>
+  );
+
+  if (embedded) {
+    if (loading && items.length === 0) {
+      return (
+        <View style={{ paddingTop: 12 }}>
+          <SkeletonRows count={4} />
+        </View>
+      );
+    }
+    return <View style={{ flex: 1 }}>{body}</View>;
+  }
+
+  return (
+    <Screen
+      title="Enquiries"
+      back
+      scroll={false}
+      contentPadded={false}
+      loading={loading && items.length === 0}
+      error={items.length === 0 ? error : null}
+      onRetry={load}
+      headerRight={
+        canCreateEnquiries(role) ? (
+          <Button
+            label="New enquiry"
+            iconLeft="add"
+            size="sm"
+            onPress={() => router.push('/enquiry/new')}
+          />
+        ) : undefined
+      }
+    >
+      {body}
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  controls: { paddingHorizontal: spacing.gutter, paddingTop: spacing.lg },
+  controls: { paddingHorizontal: spacing.gutter, paddingTop: spacing.sm },
   inlineError: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -155,15 +176,16 @@ const s = StyleSheet.create({
   },
   inlineErrorText: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
+    fontSize: 12,
     color: COLORS.danger,
     flex: 1,
   },
   list: { flex: 1 },
-  listContent: { paddingHorizontal: spacing.gutter, paddingBottom: 96 },
+  listContent: { paddingHorizontal: spacing.gutter, paddingBottom: 120 },
   date: {
-    fontFamily: fontFamily.regular,
-    fontSize: 10,
-    color: COLORS.textMuted,
+    fontFamily: fontFamily.mono,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.textSecondary,
   },
 });
