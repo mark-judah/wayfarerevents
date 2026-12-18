@@ -2,7 +2,7 @@
   "expo": {
     "name": "Wayfarer Field",
     "slug": "wayfarer-field",
-    "version": "1.5.2",
+    "version": "1.5.3",
     "runtimeVersion": "1.5",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -19,7 +19,7 @@
     },
     "android": {
       "package": "com.wayfarerevents.field",
-      "versionCode": 5502,
+      "versionCode": 5503,
       "adaptiveIcon": {
         "backgroundColor": "#0B0F0C",
         "foregroundImage": "./assets/adaptive-icon.png"
