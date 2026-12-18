@@ -128,6 +128,10 @@ export type Breakage = {
   salesInvoice: string | null;
   project: string | null;
   projectName: string | null;
+  item: string | null;
+  itemName: string | null;
+  qty: number;
+  rate: number;
   date: string | null;
   amount: number;
   deductedAmount: number;
@@ -160,12 +164,30 @@ export async function createBreakage(params: {
   outsiderCompany?: string;
   customer?: string | null;
   project?: string | null;
-  amount: number;
+  item: string;
+  qty: number;
+  rate: number;
   breakageDate: string;
   description?: string;
   photo?: string | null;
-}): Promise<{ id: string; status: string; amount: number }> {
-  const payload = await callScript<{ id: string; status: string; amount: number }>({
+}): Promise<{
+  id: string;
+  status: string;
+  amount: number;
+  item: string | null;
+  itemName: string | null;
+  qty: number;
+  rate: number;
+}> {
+  const payload = await callScript<{
+    id: string;
+    status: string;
+    amount: number;
+    item: string | null;
+    itemName: string | null;
+    qty: number;
+    rate: number;
+  }>({
     method: 'POST',
     url: '/api/method/createBreakage',
     data: {
@@ -175,7 +197,9 @@ export async function createBreakage(params: {
       outsider_company: params.outsiderCompany ?? '',
       customer: params.customer ?? '',
       project: params.project ?? '',
-      amount: params.amount,
+      item: params.item,
+      qty: params.qty,
+      rate: params.rate,
       breakage_date: params.breakageDate,
       description: params.description ?? '',
       photo: params.photo ?? '',

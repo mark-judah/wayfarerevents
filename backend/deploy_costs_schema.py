@@ -171,6 +171,16 @@ def breakage_doctype():
                 "in_list_view": 1,
             },
             {
+                "fieldname": "item",
+                "label": "Item",
+                "fieldtype": "Link",
+                "options": "Item",
+                "in_list_view": 1,
+            },
+            {"fieldname": "item_name", "label": "Item Name", "fieldtype": "Data", "read_only": 1, "in_list_view": 1},
+            {"fieldname": "qty", "label": "Quantity", "fieldtype": "Float", "default": "1"},
+            {"fieldname": "rate", "label": "Rate", "fieldtype": "Currency"},
+            {
                 "fieldname": "employee",
                 "label": "Casual",
                 "fieldtype": "Link",

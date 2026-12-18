@@ -521,3 +521,11 @@ milestone tracker shows timestamps and payment details. `approveClaim` records
 the approving user in `expense_approver` for new approvals. Trackers are used
 for claims (Submitted → Approved → Awaiting payment → Paid), events (Enquiry →
 Quotation → Sales order → Event → Invoiced → Paid), enquiries, and breakages.
+
+**Item-linked breakages (2026-12-18).** `backend/deploy_breakage_item_schema.py`
+adds `item`, `item_name`, `qty` and `rate` to `Breakage`. `createBreakage`
+requires an existing enabled ERP `Item`, computes `amount = qty × rate` (rate
+defaults to the item's `standard_rate`), and stores the item snapshot.
+`listBreakages` returns item fields; `chargeBreakage` now invoices the actual
+broken item with its quantity and rate (old records without an item still fall
+back to `BREAKAGE-RECOVERY`). Payroll deductions continue to use `amount`.

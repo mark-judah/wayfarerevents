@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Screen } from '@/src/core/ui/Screen';
 import { Alert, Card } from '@/src/core/ui/Card';
@@ -12,19 +12,22 @@ import { useToast } from '@/src/core/ui/Toast';
 import { mapAxiosError } from '@/src/core/api/client';
 import { useAuthStore } from '@/src/core/auth/store';
 import { todayISO } from '@/src/core/date';
-import { COLORS, fontFamily, fontSize, spacing } from '@/src/core/theme';
+import { COLORS, borderRadius, fontFamily, fontSize, spacing } from '@/src/core/theme';
 import { canViewCasuals, resolveRole } from '@/src/tenants/wayfarer/navigation';
 import { fetchCasualList } from '@/src/tenants/wayfarer/api/casuals-api';
 import {
   createBreakage,
   listCustomers,
   type BreakageType,
+  type CatalogItem,
   type Customer,
 } from '@/src/tenants/wayfarer/api/costs-api';
 import { fetchEventList } from '@/src/tenants/wayfarer/api/events-api';
 import { fetchMyWork } from '@/src/tenants/wayfarer/api/my-work-api';
+import { formatMoney } from '@/src/tenants/wayfarer/lib/format';
 import { mapCasualSummary, type CasualSummary } from '@/src/tenants/wayfarer/lib/casual-mappers';
 import { PhotoPicker } from '../shared/PhotoPicker';
+import { ItemPicker } from './ItemPicker';
 
 const TYPE_OPTIONS: { value: BreakageType; label: string }[] = [
   { value: 'Internal', label: 'Internal' },
@@ -48,7 +51,9 @@ export function NewBreakageScreen() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [customerId, setCustomerId] = useState<string | null>(null);
   const [outsiderCompany, setOutsiderCompany] = useState('');
-  const [amount, setAmount] = useState('');
+  const [item, setItem] = useState<CatalogItem | null>(null);
+  const [qty, setQty] = useState('1');
+  const [rate, setRate] = useState('');
   const [date, setDate] = useState(todayISO());
   const [description, setDescription] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
@@ -116,6 +121,13 @@ export function NewBreakageScreen() {
     [casuals],
   );
 
+  const amountValue = useMemo(() => {
+    const quantity = Number(qty);
+    const unitRate = Number(rate);
+    if (!Number.isFinite(quantity) || !Number.isFinite(unitRate)) return 0;
+    return Math.max(0, quantity * unitRate);
+  }, [qty, rate]);
+
   const submit = async () => {
     setError(null);
     if (!isManager && !eventId) {
@@ -134,9 +146,18 @@ export function NewBreakageScreen() {
       setError('Choose the customer.');
       return;
     }
-    const amountValue = Number(amount);
-    if (!Number.isFinite(amountValue) || amountValue <= 0) {
-      setError('Enter an amount greater than zero.');
+    if (!item) {
+      setError('Choose the ERP item that was broken.');
+      return;
+    }
+    const quantity = Number(qty);
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      setError('Enter a quantity greater than zero.');
+      return;
+    }
+    const unitRate = Number(rate);
+    if (!Number.isFinite(unitRate) || unitRate <= 0) {
+      setError('Enter a rate greater than zero for the item.');
       return;
     }
     setSaving(true);
@@ -148,7 +169,9 @@ export function NewBreakageScreen() {
         outsiderCompany: type === 'External' ? outsiderCompany.trim() : undefined,
         customer: type === 'Customer' ? customerId : undefined,
         project: eventId || null,
-        amount: amountValue,
+        item: item.id,
+        qty: quantity,
+        rate: unitRate,
         breakageDate: date,
         description: description.trim(),
         photo,
@@ -239,22 +262,52 @@ export function NewBreakageScreen() {
             }}
           />
         )}
-        <Input
-          label="Amount (KES)"
-          value={amount}
-          onChangeText={(value) => {
-            setAmount(value);
+        <ItemPicker
+          label="Item broken"
+          value={item}
+          onChange={(next) => {
+            setItem(next);
+            setRate(next && next.standardRate > 0 ? String(next.standardRate) : '');
             if (error) setError(null);
           }}
-          placeholder="0"
-          keyboardType="decimal-pad"
+          placeholder="Search ERP items"
         />
+        <View style={s.quantityRow}>
+          <View style={s.quantityCol}>
+            <Input
+              label="Quantity"
+              value={qty}
+              onChangeText={(value) => {
+                setQty(value);
+                if (error) setError(null);
+              }}
+              placeholder="1"
+              keyboardType="decimal-pad"
+            />
+          </View>
+          <View style={s.quantityCol}>
+            <Input
+              label="Rate per unit (KES)"
+              value={rate}
+              onChangeText={(value) => {
+                setRate(value);
+                if (error) setError(null);
+              }}
+              placeholder="0"
+              keyboardType="decimal-pad"
+            />
+          </View>
+        </View>
+        <View style={s.amountBox}>
+          <Text style={s.amountLabel}>Breakage amount</Text>
+          <Text style={s.amountValue}>{formatMoney(amountValue)}</Text>
+        </View>
         <DateSelector label="Date" value={date} onChange={setDate} maxDate={todayISO()} />
         <Input
-          label="What was broken?"
+          label="Damage notes (optional)"
           value={description}
           onChangeText={setDescription}
-          placeholder="Describe the item and damage"
+          placeholder="What happened or condition of the item"
           multiline
           style={s.multiline}
         />
@@ -275,6 +328,31 @@ export function NewBreakageScreen() {
 }
 
 const s = StyleSheet.create({
+  quantityRow: { flexDirection: 'row', gap: spacing.sm },
+  quantityCol: { flex: 1 },
+  amountBox: {
+    backgroundColor: COLORS.surface,
+    borderRadius: borderRadius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  amountLabel: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.textSecondary,
+  },
+  amountValue: {
+    fontFamily: fontFamily.monoBold,
+    fontSize: 16,
+    lineHeight: 22,
+    color: COLORS.ink,
+  },
   multiline: { minHeight: 80, textAlignVertical: 'top' },
   note: {
     fontFamily: fontFamily.regular,

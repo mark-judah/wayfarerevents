@@ -116,7 +116,38 @@ else:
     outsider_name = ""
     outsider_company = ""
 
-amount = frappe.utils.flt(frappe.form_dict.get("amount"))
+item_code = clean("item", 140)
+if not item_code:
+    frappe.throw("Choose the ERP item that was broken.")
+item_row = frappe.db.get_value(
+    "Item",
+    item_code,
+    ["item_name", "standard_rate", "stock_uom", "disabled"],
+    as_dict=True,
+)
+if not item_row:
+    frappe.throw("The selected item was not found in ERP.")
+if frappe.utils.cint(item_row.get("disabled")):
+    frappe.throw("That item is disabled.")
+item_name = item_row.get("item_name") or item_code
+
+qty = frappe.utils.flt(frappe.form_dict.get("qty") or 1)
+if qty <= 0:
+    frappe.throw("Enter a quantity greater than zero.")
+if qty > 100000:
+    frappe.throw("That quantity is too large for a single breakage.")
+
+rate_raw = frappe.form_dict.get("rate")
+if rate_raw in (None, ""):
+    rate = frappe.utils.flt(item_row.get("standard_rate"))
+else:
+    rate = frappe.utils.flt(rate_raw)
+if rate < 0:
+    frappe.throw("Enter a valid rate.")
+if rate <= 0:
+    frappe.throw("Enter a rate greater than zero for this item.")
+
+amount = qty * rate
 if amount <= 0:
     frappe.throw("Enter a breakage amount greater than zero.")
 if amount > 10000000:
@@ -151,6 +182,10 @@ doc = frappe.get_doc(
         "project": project or None,
         "project_name": project_name,
         "breakage_date": breakage_date,
+        "item": item_code,
+        "item_name": item_name,
+        "qty": qty,
+        "rate": rate,
         "amount": amount,
         "description": description,
         "photo": photo,
@@ -173,6 +208,10 @@ frappe.flags.result = {
         "customer": doc.get("customer"),
         "customerName": doc.get("customer_name"),
         "project": doc.project,
+        "item": doc.get("item"),
+        "itemName": doc.get("item_name"),
+        "qty": frappe.utils.flt(doc.get("qty")),
+        "rate": frappe.utils.flt(doc.get("rate")),
         "amount": frappe.utils.flt(doc.amount),
         "status": doc.status,
     },

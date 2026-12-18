@@ -52,14 +52,24 @@ amount = frappe.utils.flt(breakage.get("amount"))
 if amount <= 0:
     frappe.throw("Enter a breakage amount greater than zero.")
 
-item_code = "BREAKAGE-RECOVERY"
+broken_item = breakage.get("item")
+item_code = broken_item or "BREAKAGE-RECOVERY"
 if not frappe.db.exists("Item", item_code):
-    frappe.throw("The breakage recovery item is not configured.")
+    frappe.throw("The item on this breakage was not found in ERP.")
 item_row = frappe.db.get_value(
     "Item", item_code, ["item_name", "stock_uom", "disabled"], as_dict=True
 )
 if item_row and item_row.get("disabled"):
-    frappe.throw("The breakage recovery item is disabled.")
+    frappe.throw("The item on this breakage is disabled.")
+invoice_qty = 1
+invoice_rate = amount
+if broken_item:
+    invoice_qty = frappe.utils.flt(breakage.get("qty")) or 1
+    if invoice_qty <= 0:
+        invoice_qty = 1
+    invoice_rate = frappe.utils.flt(breakage.get("rate"))
+    if invoice_rate <= 0:
+        invoice_rate = amount / invoice_qty
 
 project_id = breakage.get("project") or ""
 project = None
@@ -125,8 +135,8 @@ doc = frappe.get_doc(
                 "item_code": item_code,
                 "item_name": item_row.get("item_name") if item_row else item_code,
                 "description": description[:500],
-                "qty": 1,
-                "rate": amount,
+                "qty": invoice_qty,
+                "rate": invoice_rate,
                 "uom": uom,
                 "stock_uom": uom,
                 "conversion_factor": 1,

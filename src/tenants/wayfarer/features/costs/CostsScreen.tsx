@@ -542,11 +542,22 @@ function BreakagesSection({
   }, [reloadKey, onLoaded]);
 
   const decide = (breakage: Breakage, action: 'approve' | 'reject') => {
+    const label = breakage.itemName
+      ? `${breakage.itemName} (${formatMoney(breakage.amount)})`
+      : formatMoney(breakage.amount);
+    const approveMessage =
+      breakage.breakageType === 'Internal'
+        ? `${label} will be deducted from ${breakage.employeeName ?? 'the casual'}'s next payroll.`
+        : breakage.breakageType === 'Customer'
+          ? `${label} will be approved so you can charge the customer.`
+          : `${label} will be marked approved as an external breakage.`;
+    const rejectMessage =
+      breakage.breakageType === 'Customer'
+        ? 'This customer breakage will be rejected and cannot be invoiced.'
+        : 'This breakage will not be deducted or charged.';
     showDialog(
       action === 'approve' ? 'Approve this breakage?' : 'Reject this breakage?',
-      action === 'approve'
-        ? `${formatMoney(breakage.amount)} will be deducted from ${breakage.employeeName ?? 'the outsider'}'s next payroll.`
-        : 'This breakage will not be deducted.',
+      action === 'approve' ? approveMessage : rejectMessage,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -620,6 +631,12 @@ function BreakagesSection({
                 .filter(Boolean)
                 .join(' · ') || item.id}
             </Text>
+            {item.itemName ? (
+              <Text style={s.itemLine} numberOfLines={1}>
+                {item.itemName}
+                {item.qty > 0 && item.rate > 0 ? ` · ${item.qty} × ${formatMoney(item.rate)}` : ''}
+              </Text>
+            ) : null}
             {item.description ? (
               <Text style={s.meta} numberOfLines={2}>{item.description}</Text>
             ) : null}
@@ -795,6 +812,13 @@ const s = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
     color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  itemLine: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: COLORS.ink,
     marginTop: 2,
   },
   progressBox: {
