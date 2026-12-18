@@ -76,15 +76,20 @@ def main():
     else:
         paths = sorted(SCRIPTS.glob("*.py"))
 
+    # The OTA manifest endpoint must stay behind the old mobile-kit path and
+    # answer phones before sign-in.
+    GUEST_SCRIPTS = {"otaManifest"}
+    API_METHODS = {"otaManifest": "upande_mobile.api.ota.manifest"}
+
     failed = 0
     for path in paths:
         name = path.stem
         payload = {
             "script_type": "API",
-            "api_method": name,
+            "api_method": API_METHODS.get(name, name),
             "script": path.read_text(encoding="utf-8"),
             "disabled": 0,
-            "allow_guest": 0,
+            "allow_guest": 1 if name in GUEST_SCRIPTS else 0,
         }
         doc_path = "/api/resource/Server%20Script/" + urllib.parse.quote(name)
         status, existing = request("GET", doc_path)
