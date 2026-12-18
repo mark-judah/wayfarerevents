@@ -1,13 +1,13 @@
 {
-  "id": "877bebd8-d86d-442c-876b-b542d6931c1e",
-  "createdAt": "2026-12-17T19:53:51.239Z",
+  "id": "92c5acaa-e7fa-4e6b-981c-60106040e972",
+  "createdAt": "2026-12-18T19:09:46.487Z",
   "runtimeVersion": "1.5",
   "launchAsset": {
-    "hash": "S2MN5BJ7GsHj-ABjFgaRvfiCqRDZHa1XaFrfo8yGwxY",
-    "key": "entry-e54676643ec67d5714901b1ef9164da9",
+    "hash": "u8Krh7bkNwqmtBlzkfILj_ySB1VURvIZpHf2THcKz9U",
+    "key": "entry-d2e3a05059e123fe8664bf4602d60e5d",
     "contentType": "application/javascript",
     "fileExtension": ".hbc",
-    "url": "https://mark-judah.github.io/wayfarerevents/ota/android/1.5/_expo/static/js/android/entry-e54676643ec67d5714901b1ef9164da9.hbc"
+    "url": "https://mark-judah.github.io/wayfarerevents/ota/android/1.5/_expo/static/js/android/entry-d2e3a05059e123fe8664bf4602d60e5d.hbc"
   },
   "assets": [
     {
@@ -464,7 +464,7 @@
     "expoClient": {
       "name": "Wayfarer Field",
       "slug": "wayfarer-field",
-      "version": "1.5.1",
+      "version": "1.5.2",
       "runtimeVersion": "1.5",
       "orientation": "portrait",
       "icon": "./assets/icon.png",
@@ -481,7 +481,7 @@
       },
       "android": {
         "package": "com.wayfarerevents.field",
-        "versionCode": 5501,
+        "versionCode": 5502,
         "adaptiveIcon": {
           "backgroundColor": "#0B0F0C",
           "foregroundImage": "./assets/adaptive-icon.png"
@@ -626,7 +626,7 @@
         "web"
       ]
     },
-    "appVersion": "1.5.1",
-    "publishedAt": "2026-12-17T19:53:51.256Z"
+    "appVersion": "1.5.2",
+    "publishedAt": "2026-12-18T19:09:46.503Z"
   }
 }
