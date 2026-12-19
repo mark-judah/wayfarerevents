@@ -23,6 +23,28 @@ if not allowed:
     ):
         if role_row.get("role") in ALLOWED_ROLES:
             allowed = True
+is_team_leader = False
+if not allowed:
+    caller = frappe.db.get_value(
+        "Employee",
+        {"user_id": user},
+        ["name", "employment_type"],
+        as_dict=True,
+    )
+    if (
+        caller
+        and caller.get("employment_type") == "Casual"
+        and frappe.db.exists(
+            "Event Crew Member",
+            {
+                "parenttype": "Project",
+                "employee": caller.get("name"),
+                "is_team_leader": 1,
+            },
+        )
+    ):
+        allowed = True
+        is_team_leader = True
 if not allowed:
     frappe.throw("Not permitted.")
 
@@ -33,6 +55,9 @@ if group not in ("all", "withEvent", "noEvent"):
 employment_type_filter = (frappe.form_dict.get("type") or "all").strip()
 if employment_type_filter not in ("all", "casual", "permanent"):
     frappe.throw("Unknown employment type filter.")
+if is_team_leader:
+    # Team leaders add casual crew only, never permanent staff.
+    employment_type_filter = "casual"
 
 search_text = (frappe.form_dict.get("q") or "").strip()
 if len(search_text) > 80:

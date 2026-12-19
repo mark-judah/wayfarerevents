@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Screen } from '@/src/core/ui/Screen';
 import { Alert, Card } from '@/src/core/ui/Card';
+import { Button } from '@/src/core/ui/Button';
+import { Dialog, DialogList, DialogRow } from '@/src/core/ui/Dialog';
 import { DateRangeFilter } from '@/src/core/ui/DateRangeFilter';
 import { Dropdown } from '@/src/core/ui/Dropdown';
 import { EmptyState } from '@/src/core/ui/EmptyState';
@@ -12,6 +14,7 @@ import { COLORS, borderRadius, fontFamily, fontSize, spacing } from '@/src/core/
 import {
   fetchAttendanceBreakdown,
   type AttendanceBreakdown,
+  type AttendanceBreakdownPerson,
   type AttendanceBucket,
 } from '@/src/tenants/wayfarer/api/attendance-api';
 import { fetchEventList } from '@/src/tenants/wayfarer/api/events-api';
@@ -62,6 +65,9 @@ export function AttendanceBreakdownScreen() {
     { value: 'all', label: 'All events' },
   ]);
   const [data, setData] = useState<AttendanceBreakdown | null>(null);
+  const [selectedEvent, setSelectedEvent] = useState<
+    AttendanceBreakdown['byEvent'][number] | null
+  >(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -185,7 +191,13 @@ export function AttendanceBreakdownScreen() {
               />
             ) : (
               data.byEvent.map((item, index) => (
-                <View key={item.event.id} style={[s.eventRow, index > 0 && s.eventDivider]}>
+                <Pressable
+                  key={item.event.id}
+                  onPress={() => setSelectedEvent(item)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`See who attended ${item.event.name}`}
+                  style={({ pressed }) => [s.eventRow, index > 0 && s.eventDivider, pressed ? { opacity: 0.8 } : null]}
+                >
                   <Text style={s.eventName} numberOfLines={2}>{item.event.name}</Text>
                   <Text style={s.eventMeta} numberOfLines={1}>
                     {formatDateRange(item.event.startDate, item.event.endDate)}
@@ -199,12 +211,51 @@ export function AttendanceBreakdownScreen() {
                     Day: {item.day.total} ({item.day.present} present) · Night: {item.night.total}{' '}
                     ({item.night.present} present)
                   </Text>
-                </View>
+                  <Text style={s.tapHint}>Tap to see who attended</Text>
+                </Pressable>
               ))
             )}
           </Card>
         </>
       ) : null}
+
+      <Dialog
+        visible={!!selectedEvent}
+        onClose={() => setSelectedEvent(null)}
+        closeButton
+        align="left"
+        title={selectedEvent?.event.name ?? 'Attendance'}
+        subtitle={
+          selectedEvent
+            ? `${selectedEvent.summary.present} present · ${selectedEvent.summary.half} half · ${selectedEvent.summary.absent} absent`
+            : undefined
+        }
+        actions={
+          <Button label="Close" size="sm" variant="outline" onPress={() => setSelectedEvent(null)} />
+        }
+      >
+        {selectedEvent ? (
+          selectedEvent.people.length === 0 ? (
+            <Text style={s.dialogEmpty}>No individual attendance rows in this range.</Text>
+          ) : (
+            <DialogList>
+              {selectedEvent.people.map((person: AttendanceBreakdownPerson) => (
+                <DialogRow
+                  key={person.id}
+                  label={person.name}
+                  value={[
+                    person.status ?? '—',
+                    person.shift,
+                    person.date ? formatDateShort(person.date) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                />
+              ))}
+            </DialogList>
+          )
+        ) : null}
+      </Dialog>
     </Screen>
   );
 }
@@ -289,5 +340,17 @@ const s = StyleSheet.create({
     fontSize: fontSize.xs,
     color: COLORS.textSecondary,
     marginTop: 3,
+  },
+  tapHint: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: fontSize.xs,
+    color: COLORS.primary,
+    marginTop: 6,
+  },
+  dialogEmpty: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize.sm,
+    color: COLORS.textSecondary,
+    paddingVertical: spacing.sm,
   },
 });

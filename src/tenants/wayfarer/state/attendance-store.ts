@@ -114,8 +114,10 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
     if (!eventId || !date) return { ok: false, error: 'Choose an event and date.' };
 
     const entries = [];
+    const seen: Record<string, boolean> = {};
     for (const member of crew) {
-      if (member.conflictProject) continue;
+      if (member.conflictProject || seen[member.employee]) continue;
+      seen[member.employee] = true;
       const status = marks[member.employee];
       if (status) entries.push({ employee: member.employee, status });
     }

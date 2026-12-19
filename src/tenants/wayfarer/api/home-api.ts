@@ -22,6 +22,14 @@ export type HomeStats = {
     marked: number;
     unmarked: number;
     crewToday: number;
+    people?: {
+      employee: string;
+      name: string;
+      status: string;
+      shift: string;
+      eventId: string | null;
+      eventName: string | null;
+    }[];
   };
   gate: {
     in: number;

@@ -112,6 +112,23 @@ export async function updateCrewProfile(params: UpdateCrewProfileParams): Promis
   return payload.data;
 }
 
+export async function updateCrewPhoto(params: {
+  id: string;
+  image: string;
+}): Promise<{ id: string; name: string; photo: string; hasPhoto: boolean }> {
+  const payload = await callScript<{
+    id: string;
+    name: string;
+    photo: string;
+    hasPhoto: boolean;
+  }>({
+    method: 'POST',
+    url: '/api/method/updateCrewPhoto',
+    data: { id: params.id, image: params.image },
+  });
+  return payload.data;
+}
+
 export async function resetCrewPassword(
   id: string,
 ): Promise<{ id: string; name: string; phone: string; username: string }> {

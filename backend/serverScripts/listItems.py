@@ -28,6 +28,26 @@ if not allowed:
         if role_row.get("role") in ALLOWED_ROLES:
             allowed = True
 if not allowed:
+    caller = frappe.db.get_value(
+        "Employee",
+        {"user_id": user},
+        ["name", "employment_type"],
+        as_dict=True,
+    )
+    if (
+        caller
+        and caller.get("employment_type") == "Casual"
+        and frappe.db.exists(
+            "Event Crew Member",
+            {
+                "parenttype": "Project",
+                "employee": caller.get("name"),
+                "is_team_leader": 1,
+            },
+        )
+    ):
+        allowed = True
+if not allowed:
     frappe.throw("Not permitted.")
 
 search = (frappe.form_dict.get("q") or "").strip()

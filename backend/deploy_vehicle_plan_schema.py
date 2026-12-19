@@ -144,20 +144,74 @@ def vehicle_plan_doctype():
     }
 
 
+def field_exists(doctype, fieldname):
+    filters = urllib.parse.quote(
+        json.dumps([["dt", "=", doctype], ["fieldname", "=", fieldname]])
+    )
+    status, body = request(
+        "GET",
+        "/api/resource/Custom%20Field?fields="
+        + urllib.parse.quote('["name"]')
+        + "&filters="
+        + filters
+        + "&limit_page_length=1",
+    )
+    return status == 200 and bool(body.get("data"))
+
+
+def ensure_custom_field(doctype, fieldname, label, fieldtype, options, insert_after):
+    if field_exists(doctype, fieldname):
+        print("field exists:", doctype, fieldname)
+        return True
+    payload = {
+        "doctype": "Custom Field",
+        "dt": doctype,
+        "fieldname": fieldname,
+        "label": label,
+        "fieldtype": fieldtype,
+        "insert_after": insert_after,
+        "module": "Custom",
+        "hidden": 0,
+    }
+    if options:
+        payload["options"] = options
+    status, body = request("POST", "/api/resource/Custom%20Field", payload)
+    if status >= 400:
+        print("! failed field", doctype, fieldname, status, str(body)[:400])
+        return False
+    print("created field:", doctype, fieldname)
+    return True
+
+
 def main():
     path = "/api/resource/DocType/" + urllib.parse.quote("Vehicle Plan")
     status, _ = request("GET", path)
     if status == 200:
         print("doctype exists: Vehicle Plan")
-        sys.exit(0)
-    if status != 404:
+    elif status != 404:
         print("! could not read doctype", status)
         sys.exit(1)
-    status, body = request("POST", "/api/resource/DocType", vehicle_plan_doctype())
-    if status >= 400:
-        print("! failed to create Vehicle Plan", status, str(body)[:600])
-        sys.exit(1)
-    print("created doctype: Vehicle Plan")
+    else:
+        status, body = request("POST", "/api/resource/DocType", vehicle_plan_doctype())
+        if status >= 400:
+            print("! failed to create Vehicle Plan", status, str(body)[:600])
+            sys.exit(1)
+        print("created doctype: Vehicle Plan")
+
+    ok = True
+    fields = [
+        ("vehicle_arrived", "Vehicle Arrived", "Check", None, "status"),
+        ("tasks_completed", "All Tasks / Deliveries Completed", "Check", None, "vehicle_arrived"),
+        ("actual_notes", "What Actually Happened", "Small Text", None, "tasks_completed"),
+        ("completed_by", "Completed By", "Link", "User", "actual_notes"),
+        ("completed_by_name", "Completed By Name", "Data", None, "completed_by"),
+        ("completed_on", "Completed On", "Datetime", None, "completed_by_name"),
+    ]
+    for fieldname, label, fieldtype, options, after in fields:
+        ok = ensure_custom_field(
+            "Vehicle Plan", fieldname, label, fieldtype, options, after
+        ) and ok
+    sys.exit(0 if ok else 1)
 
 
 if __name__ == "__main__":

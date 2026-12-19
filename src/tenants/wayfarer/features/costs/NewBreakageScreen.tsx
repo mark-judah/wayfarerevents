@@ -24,6 +24,7 @@ import {
 } from '@/src/tenants/wayfarer/api/costs-api';
 import { fetchEventList } from '@/src/tenants/wayfarer/api/events-api';
 import { fetchMyWork } from '@/src/tenants/wayfarer/api/my-work-api';
+import { fetchEventTeam, type EventTeamCrew } from '@/src/tenants/wayfarer/api/people-api';
 import { formatMoney } from '@/src/tenants/wayfarer/lib/format';
 import { mapCasualSummary, type CasualSummary } from '@/src/tenants/wayfarer/lib/casual-mappers';
 import { PhotoPicker } from '../shared/PhotoPicker';
@@ -46,6 +47,7 @@ export function NewBreakageScreen() {
   const [eventId, setEventId] = useState(fixedEvent);
   const [eventOptions, setEventOptions] = useState<{ value: string; label: string }[]>([]);
   const [casuals, setCasuals] = useState<CasualSummary[]>([]);
+  const [teamCrew, setTeamCrew] = useState<EventTeamCrew[]>([]);
   const [employeeId, setEmployeeId] = useState<string | null>(null);
   const [outsiderName, setOutsiderName] = useState('');
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -68,9 +70,7 @@ export function NewBreakageScreen() {
           if (active) setCustomers(data.filter((customer) => !customer.disabled));
         })
         .catch(() => {});
-    }
-    if (!fixedEvent) {
-      if (isManager) {
+      if (!fixedEvent) {
         fetchEventList({ status: 'All', limit: 200 })
           .then((page) => {
             if (!active) return;
@@ -80,7 +80,14 @@ export function NewBreakageScreen() {
             ]);
           })
           .catch(() => {});
-      } else {
+      }
+      fetchCasualList({ group: 'all', employmentType: 'casual', limit: 200 })
+        .then((page) => {
+          if (active) setCasuals(page.data.map(mapCasualSummary));
+        })
+        .catch(() => {});
+    } else {
+      if (!fixedEvent) {
         fetchMyWork()
           .then((work) => {
             if (!active) return;
@@ -92,34 +99,46 @@ export function NewBreakageScreen() {
           })
           .catch(() => {});
       }
-    }
-    if (isManager || fixedEvent) {
-      fetchCasualList({ group: 'all', employmentType: 'casual', limit: 200 })
-        .then((page) => {
-          if (active) setCasuals(page.data.map(mapCasualSummary));
-        })
-        .catch(() => {});
-    } else {
-      fetchCasualList({ group: 'all', employmentType: 'casual', limit: 200 })
-        .then((page) => {
-          if (active) setCasuals(page.data.map(mapCasualSummary));
-        })
-        .catch(() => {});
+      if (eventId) {
+        fetchEventTeam(eventId)
+          .then((data) => {
+            if (!active) return;
+            const crew = data.crew.filter((member) => member.employmentType === 'Casual');
+            setTeamCrew(crew);
+            setEmployeeId((current) =>
+              current && crew.some((member) => member.employee === current) ? current : null,
+            );
+          })
+          .catch(() => {
+            if (active) setTeamCrew([]);
+          });
+      }
     }
     return () => {
       active = false;
     };
   }, [eventId, fixedEvent, isManager]);
 
-  const casualOptions = useMemo(
-    () =>
-      casuals.map((person) => ({
+  const typeOptions = useMemo(
+    () => (isManager ? TYPE_OPTIONS : TYPE_OPTIONS.filter((option) => option.value !== 'Customer')),
+    [isManager],
+  );
+
+  const casualOptions = useMemo(() => {
+    if (isManager) {
+      return casuals.map((person) => ({
         value: person.id,
         label: person.name,
         sublabel: [person.phone, person.idNumber].filter(Boolean).join(' · ') || person.id,
-      })),
-    [casuals],
-  );
+      }));
+    }
+    return teamCrew.map((member) => ({
+      value: member.employee,
+      label: member.name,
+      sublabel:
+        [member.phone, member.idNumber].filter(Boolean).join(' · ') || member.employee,
+    }));
+  }, [casuals, teamCrew, isManager]);
 
   const amountValue = useMemo(() => {
     const quantity = Number(qty);
@@ -200,7 +219,7 @@ export function NewBreakageScreen() {
       <Card title="Breakage">
         <Segmented<BreakageType>
           value={type}
-          options={TYPE_OPTIONS}
+          options={typeOptions}
           onChange={(value) => {
             setType(value);
             if (error) setError(null);

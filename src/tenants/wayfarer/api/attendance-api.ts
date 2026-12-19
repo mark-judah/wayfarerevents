@@ -175,7 +175,18 @@ export type AttendanceBreakdown = {
     permanent: AttendanceBucket;
     day: AttendanceBucket;
     night: AttendanceBucket;
+    people: AttendanceBreakdownPerson[];
   }[];
+};
+
+export type AttendanceBreakdownPerson = {
+  id: string;
+  employee: string;
+  name: string;
+  date: string | null;
+  status: string | null;
+  shift: string;
+  employmentType: string;
 };
 
 export async function fetchAttendanceBreakdown(params: {

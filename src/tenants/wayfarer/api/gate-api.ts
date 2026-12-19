@@ -349,6 +349,13 @@ export type VehiclePlan = {
   purpose: string | null;
   notes: string | null;
   status: string;
+  vehicleArrived: boolean | null;
+  tasksCompleted: boolean | null;
+  actualNotes: string | null;
+  completedBy: string | null;
+  completedByName: string | null;
+  completedOn: string | null;
+  canComplete: boolean;
 };
 
 export type VehiclePlanVehicle = {
@@ -364,11 +371,17 @@ export type VehiclePlanDay = {
   purposes: string[];
 };
 
-export async function fetchVehiclePlans(date?: string): Promise<VehiclePlanDay> {
+export async function fetchVehiclePlans(
+  date?: string,
+  project?: string,
+): Promise<VehiclePlanDay> {
   const payload = await callScript<VehiclePlanDay>({
     method: 'GET',
     url: '/api/method/getVehiclePlans',
-    params: date ? { date } : {},
+    params: {
+      ...(date ? { date } : {}),
+      ...(project ? { project } : {}),
+    },
   });
   const data = payload.data;
   return {
@@ -399,6 +412,63 @@ export async function saveVehiclePlan(input: {
       destination: input.destination ?? '',
       purpose: input.purpose ?? '',
       notes: input.notes ?? '',
+    },
+  });
+  return payload.data;
+}
+
+export async function completeVehiclePlan(input: {
+  id: string;
+  vehicleArrived: boolean;
+  tasksCompleted: boolean;
+  actualNotes?: string;
+}): Promise<VehiclePlan> {
+  const payload = await callScript<VehiclePlan>({
+    method: 'POST',
+    url: '/api/method/completeVehiclePlan',
+    data: {
+      id: input.id,
+      vehicle_arrived: input.vehicleArrived ? 1 : 0,
+      tasks_completed: input.tasksCompleted ? 1 : 0,
+      actual_notes: input.actualNotes ?? '',
+    },
+  });
+  return payload.data;
+}
+
+export type VehicleRecord = {
+  id: string;
+  plate: string;
+  vehicleType: string | null;
+  make: string | null;
+  model: string | null;
+};
+
+export async function fetchVehicles(q = '', id = ''): Promise<VehicleRecord[]> {
+  const payload = await callScript<VehicleRecord[]>({
+    method: 'GET',
+    url: '/api/method/listVehicles',
+    params: { q, ...(id ? { id } : {}) },
+  });
+  return Array.isArray(payload.data) ? payload.data : [];
+}
+
+export async function saveVehicle(input: {
+  id?: string;
+  licensePlate: string;
+  vehicleType: string;
+  make?: string;
+  model?: string;
+}): Promise<VehicleRecord> {
+  const payload = await callScript<VehicleRecord>({
+    method: 'POST',
+    url: '/api/method/saveVehicle',
+    data: {
+      id: input.id ?? '',
+      license_plate: input.licensePlate,
+      vehicle_type: input.vehicleType,
+      make: input.make ?? '',
+      model: input.model ?? '',
     },
   });
   return payload.data;

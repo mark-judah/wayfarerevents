@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Screen } from '@/src/core/ui/Screen';
 import { Alert } from '@/src/core/ui/Card';
@@ -17,6 +17,7 @@ import {
 } from '@/src/tenants/wayfarer/api/costs-api';
 import { formatMoney } from '@/src/tenants/wayfarer/lib/format';
 import { StatusChip } from '../shared/StatusChip';
+import { PaymentDetailDialog } from './PaymentDetailDialog';
 
 function firstOfMonth(): string {
   return `${todayISO().slice(0, 8)}01`;
@@ -29,6 +30,7 @@ export function FinancePayScreen({ embedded = false }: { embedded?: boolean } = 
   const [direction, setDirection] = useState<'all' | 'in' | 'out'>('all');
   const [reloadKey, setReloadKey] = useState(0);
   const [items, setItems] = useState<PaymentLedgerEntry[]>([]);
+  const [selected, setSelected] = useState<PaymentLedgerEntry | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -131,7 +133,13 @@ export function FinancePayScreen({ embedded = false }: { embedded?: boolean } = 
         />
       ) : (
         items.map((payment) => (
-          <View key={`${payment.source}-${payment.id}`} style={s.card}>
+          <Pressable
+            key={`${payment.source}-${payment.id}`}
+            onPress={() => setSelected(payment)}
+            accessibilityRole="button"
+            accessibilityLabel={`Payment details for ${payment.category} ${formatMoney(payment.amount)}`}
+            style={({ pressed }) => [s.card, pressed ? { opacity: 0.85 } : null]}
+          >
             <View style={s.rowTop}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={s.title} numberOfLines={1}>{payment.category}</Text>
@@ -163,9 +171,10 @@ export function FinancePayScreen({ embedded = false }: { embedded?: boolean } = 
                 {formatMoney(payment.amount)}
               </Text>
             </View>
-          </View>
+          </Pressable>
         ))
       )}
+      <PaymentDetailDialog payment={selected} onClose={() => setSelected(null)} />
     </>
   );
 

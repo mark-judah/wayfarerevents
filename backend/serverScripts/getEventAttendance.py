@@ -97,9 +97,15 @@ all_crew = frappe.get_all(
 )
 
 crew = []
+seen_crew = {}
 for row in all_crew:
     assigned_shift = row.get("shift") or "Day"
     if assigned_shift == "Both" or assigned_shift == shift_name:
+        employee_key = row.get("employee")
+        if employee_key and seen_crew.get(employee_key):
+            continue
+        if employee_key:
+            seen_crew[employee_key] = 1
         crew.append(row)
 
 employees = []

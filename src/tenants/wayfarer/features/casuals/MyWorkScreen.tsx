@@ -87,6 +87,15 @@ function AssignmentCard({
             style={s.leaderAction}
           />
           <Button
+            label="Add crew"
+            size="sm"
+            variant="outline"
+            onPress={() =>
+              router.push({ pathname: '/crew/add', params: { event: assignment.id } })
+            }
+            style={s.leaderAction}
+          />
+          <Button
             label="Register crew"
             size="sm"
             variant="outline"
@@ -104,6 +113,15 @@ function AssignmentCard({
                 pathname: '/attendance/[id]',
                 params: { id: assignment.id, date: todayISO() },
               })
+            }
+            style={s.leaderAction}
+          />
+          <Button
+            label="Report breakage"
+            size="sm"
+            variant="outline"
+            onPress={() =>
+              router.push({ pathname: '/breakage/new', params: { event: assignment.id } })
             }
             style={s.leaderAction}
           />
@@ -157,8 +175,9 @@ export function MyWorkScreen() {
             ))
           )}
           <Text style={s.note}>
-            Team leaders can open their event team, register crew and mark attendance with
-            photos for events they lead.
+            Team leaders can open their event team to add or register crew, change shifts,
+            mark attendance, report breakages and complete vehicle plans for the events they
+            lead.
           </Text>
         </>
       ) : loading ? (

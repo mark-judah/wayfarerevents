@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Screen } from '@/src/core/ui/Screen';
 import { MilestoneStrip } from '@/src/core/ui/MilestoneTracker';
@@ -12,8 +12,9 @@ import { PillSelect } from '@/src/core/ui/PillSelect';
 import { SkeletonRows } from '@/src/core/ui/SkeletonList';
 import { useToast } from '@/src/core/ui/Toast';
 import { showDialog } from '@/src/core/ui/DialogHost';
+import { Dialog, DialogList, DialogRow } from '@/src/core/ui/Dialog';
 import { mapAxiosError } from '@/src/core/api/client';
-import { formatDateShort, todayISO } from '@/src/core/date';
+import { formatDateLong, formatDateShort, todayISO } from '@/src/core/date';
 import { COLORS, borderRadius, fontFamily, spacing } from '@/src/core/theme';
 import { approveClaim } from '@/src/tenants/wayfarer/api/claims-api';
 import {
@@ -33,8 +34,10 @@ import {
 import { formatMoney } from '@/src/tenants/wayfarer/lib/format';
 import { breakageMilestones, claimMilestones } from '@/src/tenants/wayfarer/lib/milestones';
 import { StatusChip, type ChipTone } from '../shared/StatusChip';
+import { PersonPhoto } from '../shared/PersonPhoto';
 import { useAuthStore } from '@/src/core/auth/store';
 import { canApproveClaims, canPayClaims, resolveRole } from '@/src/tenants/wayfarer/navigation';
+import { PaymentDetailDialog } from './PaymentDetailDialog';
 
 type CostView = 'claims' | 'pos' | 'centres' | 'payments' | 'breakages';
 
@@ -174,7 +177,23 @@ function ClaimsSection({
           const amount = claim.sanctioned > 0 ? claim.sanctioned : claim.claimed;
           const progress = claimMilestones(claim);
           return (
-            <View key={claim.id} style={s.card}>
+            <Pressable
+              key={claim.id}
+              onPress={
+                claim.project
+                  ? () =>
+                      router.push({
+                        pathname: '/claim/[id]',
+                        params: { id: claim.id, event: claim.project as string },
+                      })
+                  : undefined
+              }
+              accessibilityRole={claim.project ? 'button' : undefined}
+              accessibilityLabel={
+                claim.project ? `Open claim ${claim.id} for ${claim.employeeName}` : undefined
+              }
+              style={({ pressed }) => [s.card, pressed ? { opacity: 0.88 } : null]}
+            >
               <View style={s.rowTop}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={s.title} numberOfLines={1}>{claim.employeeName}</Text>
@@ -246,7 +265,7 @@ function ClaimsSection({
                   />
                 </View>
               ) : null}
-            </View>
+            </Pressable>
           );
         })
       )}
@@ -262,6 +281,7 @@ function PosSection({
   onLoaded?: () => void;
 }) {
   const [items, setItems] = useState<PurchaseOrder[]>([]);
+  const [selected, setSelected] = useState<PurchaseOrder | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -308,7 +328,13 @@ function PosSection({
         />
       ) : (
         items.map((po) => (
-          <View key={po.id} style={s.card}>
+          <Pressable
+            key={po.id}
+            onPress={() => setSelected(po)}
+            accessibilityRole="button"
+            accessibilityLabel={`Purchase order ${po.id} details`}
+            style={({ pressed }) => [s.card, pressed ? { opacity: 0.85 } : null]}
+          >
             <View style={s.rowTop}>
               <Text style={s.title} numberOfLines={1}>{po.supplierName}</Text>
               <StatusChip label={po.status ?? 'Draft'} tone="info" dot={false} />
@@ -324,9 +350,35 @@ function PosSection({
               <Text style={s.amount}>{formatMoney(po.amount)}</Text>
               <Text style={s.meta}>{po.status}</Text>
             </View>
-          </View>
+          </Pressable>
         ))
       )}
+      <Dialog
+        visible={!!selected}
+        onClose={() => setSelected(null)}
+        closeButton
+        align="left"
+        title={selected ? `PO ${selected.id}` : 'Purchase order'}
+        subtitle={selected?.supplierName}
+        actions={<Button label="Close" size="sm" variant="outline" onPress={() => setSelected(null)} />}
+      >
+        {selected ? (
+          <DialogList>
+            <DialogRow label="Supplier" value={selected.supplierName} />
+            <DialogRow label="Supplier code" value={selected.supplier} />
+            <DialogRow label="Status" value={selected.status ?? 'Draft'} />
+            <DialogRow label="Date" value={selected.date ? formatDateLong(selected.date) : undefined} />
+            <DialogRow
+              label="Expected date"
+              value={selected.scheduleDate ? formatDateLong(selected.scheduleDate) : undefined}
+            />
+            <DialogRow label="Amount" value={`${formatMoney(selected.amount)}${selected.currency ? ` ${selected.currency}` : ''}`} />
+            <DialogRow label="Event" value={selected.eventName ?? selected.project ?? undefined} />
+            <DialogRow label="Cost centre" value={selected.costCenter ?? undefined} />
+            <DialogRow label="Remarks" value={selected.remarks ?? undefined} />
+          </DialogList>
+        ) : null}
+      </Dialog>
     </>
   );
 }
@@ -339,6 +391,7 @@ function CentresSection({
   onLoaded?: () => void;
 }) {
   const [items, setItems] = useState<CostCenter[]>([]);
+  const [selected, setSelected] = useState<CostCenter | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -381,7 +434,13 @@ function CentresSection({
         <EmptyState icon="business-outline" title="No cost centres" body="Add a cost centre to get started." />
       ) : (
         items.map((centre) => (
-          <View key={centre.id} style={s.card}>
+          <Pressable
+            key={centre.id}
+            onPress={() => setSelected(centre)}
+            accessibilityRole="button"
+            accessibilityLabel={`Cost centre ${centre.name} details`}
+            style={({ pressed }) => [s.card, pressed ? { opacity: 0.85 } : null]}
+          >
             <View style={s.rowTop}>
               <Text style={s.title} numberOfLines={1}>{centre.name}</Text>
               <StatusChip label={centre.isGroup ? 'Group' : 'Cost centre'} tone={centre.isGroup ? 'neutral' : 'info'} dot={false} />
@@ -390,9 +449,28 @@ function CentresSection({
               {centre.fullName}
               {centre.parent ? ` · parent ${centre.parent}` : ''}
             </Text>
-          </View>
+          </Pressable>
         ))
       )}
+      <Dialog
+        visible={!!selected}
+        onClose={() => setSelected(null)}
+        closeButton
+        align="left"
+        title={selected?.name ?? 'Cost centre'}
+        subtitle={selected?.fullName}
+        actions={<Button label="Close" size="sm" variant="outline" onPress={() => setSelected(null)} />}
+      >
+        {selected ? (
+          <DialogList>
+            <DialogRow label="Name" value={selected.name} />
+            <DialogRow label="Full name" value={selected.fullName} />
+            <DialogRow label="Type" value={selected.isGroup ? 'Group' : 'Cost centre'} />
+            <DialogRow label="Parent" value={selected.parent ?? undefined} />
+            <DialogRow label="Company" value={selected.company ?? undefined} />
+          </DialogList>
+        ) : null}
+      </Dialog>
     </>
   );
 }
@@ -408,6 +486,7 @@ function PaymentsSection({
   const [toDate, setToDate] = useState(todayISO());
   const [direction, setDirection] = useState<'all' | 'in' | 'out'>('all');
   const [items, setItems] = useState<PaymentLedgerEntry[]>([]);
+  const [selected, setSelected] = useState<PaymentLedgerEntry | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -463,7 +542,13 @@ function PaymentsSection({
         />
       ) : (
         items.map((payment) => (
-          <View key={`${payment.source}-${payment.id}`} style={s.card}>
+          <Pressable
+            key={`${payment.source}-${payment.id}`}
+            onPress={() => setSelected(payment)}
+            accessibilityRole="button"
+            accessibilityLabel={`Payment details for ${payment.category} ${formatMoney(payment.amount)}`}
+            style={({ pressed }) => [s.card, pressed ? { opacity: 0.85 } : null]}
+          >
             <View style={s.rowTop}>
               <Text style={s.title} numberOfLines={1}>{payment.category}</Text>
               <StatusChip
@@ -485,9 +570,10 @@ function PaymentsSection({
             <Text style={[s.amount, payment.direction === 'In' && { color: COLORS.success }]}>
               {formatMoney(payment.amount)}
             </Text>
-          </View>
+          </Pressable>
         ))
       )}
+      <PaymentDetailDialog payment={selected} onClose={() => setSelected(null)} />
     </>
   );
 }
@@ -501,6 +587,7 @@ function BreakagesSection({
 }) {
   const toast = useToast();
   const [items, setItems] = useState<Breakage[]>([]);
+  const [selected, setSelected] = useState<Breakage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -615,7 +702,13 @@ function BreakagesSection({
         items.map((item) => {
           const progress = breakageMilestones(item);
           return (
-          <View key={item.id} style={s.card}>
+          <Pressable
+            key={item.id}
+            onPress={() => setSelected(item)}
+            accessibilityRole="button"
+            accessibilityLabel={`Breakage ${item.id} details`}
+            style={({ pressed }) => [s.card, pressed ? { opacity: 0.88 } : null]}
+          >
             <View style={s.rowTop}>
               <Text style={s.title} numberOfLines={1}>
                 {item.breakageType === 'Internal'
@@ -691,10 +784,64 @@ function BreakagesSection({
                 />
               </View>
             ) : null}
-          </View>
+          </Pressable>
           );
         })
       )}
+      <Dialog
+        visible={!!selected}
+        onClose={() => setSelected(null)}
+        closeButton
+        align="left"
+        title={selected ? `${selected.breakageType} breakage · ${formatMoney(selected.amount)}` : 'Breakage'}
+        subtitle={selected ? selected.id : undefined}
+        actions={<Button label="Close" size="sm" variant="outline" onPress={() => setSelected(null)} />}
+      >
+        {selected ? (
+          <>
+            {selected.photo ? (
+              <View style={s.dialogPhoto}>
+                <PersonPhoto photo={selected.photo} name={selected.breakageType} size={96} />
+              </View>
+            ) : null}
+            <DialogList>
+            <DialogRow label="Status" value={selected.status} />
+            <DialogRow label="Type" value={selected.breakageType} />
+            <DialogRow
+              label="Person / party"
+              value={
+                selected.breakageType === 'Internal'
+                  ? selected.employeeName ?? selected.employee ?? undefined
+                  : selected.breakageType === 'Customer'
+                    ? selected.customerName ?? selected.customer ?? undefined
+                    : [selected.outsiderName, selected.outsiderCompany].filter(Boolean).join(' · ') || undefined
+              }
+            />
+            {selected.breakageType === 'Internal' && selected.employee ? (
+              <DialogRow label="Employee code" value={selected.employee} />
+            ) : null}
+            <DialogRow label="Event" value={selected.projectName ?? selected.project ?? undefined} />
+            <DialogRow label="Item" value={selected.itemName ?? selected.item ?? undefined} />
+            <DialogRow label="Quantity" value={selected.qty > 0 ? String(selected.qty) : undefined} />
+            <DialogRow label="Rate" value={selected.rate > 0 ? formatMoney(selected.rate) : undefined} />
+            <DialogRow label="Amount" value={formatMoney(selected.amount)} />
+            {selected.deductedAmount > 0 ? (
+              <DialogRow label="Deducted" value={formatMoney(selected.deductedAmount)} />
+            ) : null}
+            {selected.outstanding > 0 ? (
+              <DialogRow label="Outstanding" value={formatMoney(selected.outstanding)} />
+            ) : null}
+            <DialogRow label="Date" value={selected.date ? formatDateLong(selected.date) : undefined} />
+            <DialogRow label="Description" value={selected.description ?? undefined} />
+            <DialogRow label="Recorded by" value={selected.recordedBy ?? undefined} />
+            <DialogRow label="Approved by" value={selected.approvedBy ?? undefined} />
+            <DialogRow label="Decision note" value={selected.decisionNote ?? undefined} />
+            <DialogRow label="Sales invoice" value={selected.salesInvoice ?? undefined} />
+            <DialogRow label="Salary slip" value={selected.salarySlip ?? undefined} />
+            </DialogList>
+          </>
+        ) : null}
+      </Dialog>
     </>
   );
 }
@@ -781,6 +928,7 @@ export function CostsScreen({ embedded = false }: { embedded?: boolean } = {}) {
 
 const s = StyleSheet.create({
   topButton: { alignSelf: 'flex-start', marginBottom: spacing.md },
+  dialogPhoto: { alignItems: 'flex-start', marginBottom: spacing.sm },
   card: {
     backgroundColor: COLORS.soft,
     borderRadius: borderRadius.xl,

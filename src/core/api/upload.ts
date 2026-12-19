@@ -1,3 +1,4 @@
+import { File } from 'expo-file-system';
 import { HttpError } from '@/src/core/api/client';
 import { requireApiUrl } from '@/src/core/config';
 import { storage, StorageKeys } from '@/src/core/storage';
@@ -37,6 +38,104 @@ export function newPhotoName(): string {
   return `crew-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}.jpg`;
 }
 
+const MIME_EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'image/heic': 'heic',
+  'image/heif': 'heif',
+};
+
+/** Keep the uploaded filename safe for a multipart header, and make sure its
+ *  extension matches the MIME type we send (photo pickers sometimes return a
+ *  bare name or a mismatched one). */
+export function normalizePhotoName(name: string | undefined, mimeType: string): string {
+  const cleaned = (name ?? '')
+    .trim()
+    .replace(/[^A-Za-z0-9._-]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  const base = cleaned || newPhotoName();
+  const expected = MIME_EXTENSIONS[mimeType.toLowerCase().split(';')[0].trim()];
+  const match = /\.([A-Za-z0-9]{2,5})$/.exec(base);
+  if (!match) return expected ? `${base}.${expected}` : base;
+  if (!expected) return base;
+  const current = match[1].toLowerCase();
+  const same = current === expected || (expected === 'jpg' && current === 'jpeg');
+  if (same) return base;
+  return `${base.slice(0, -match[0].length)}.${expected}`;
+}
+
+function encodeText(value: string): Uint8Array {
+  return new TextEncoder().encode(value);
+}
+
+function escapePartValue(value: string): string {
+  return value.replace(/[\r\n"]/g, '_');
+}
+
+function joinBytes(chunks: Uint8Array[]): Uint8Array {
+  let total = 0;
+  for (const chunk of chunks) total += chunk.length;
+  const result = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    result.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return result;
+}
+
+export type UploadMultipartInput = {
+  boundary: string;
+  fields: { name: string; value: string }[];
+  file: { fieldName: string; fileName: string; mimeType: string; bytes: Uint8Array };
+};
+
+/** Build the multipart/form-data body ourselves. Expo SDK 58 replaces global
+ *  fetch with expo/fetch, whose FormData serializer cannot read React Native's
+ *  `{ uri, name, type }` file parts (it throws "Unsupported FormDataPart
+ *  implementation"). Sending bytes avoids that path entirely. */
+export function buildUploadMultipart(input: UploadMultipartInput): Uint8Array {
+  const { boundary, fields, file } = input;
+  const chunks: Uint8Array[] = [];
+  const push = (text: string) => chunks.push(encodeText(text));
+  for (const field of fields) {
+    push(
+      `--${boundary}\r\n` +
+        `Content-Disposition: form-data; name="${escapePartValue(field.name)}"\r\n\r\n` +
+        `${field.value}\r\n`,
+    );
+  }
+  push(
+    `--${boundary}\r\n` +
+      `Content-Disposition: form-data; name="${escapePartValue(file.fieldName)}"; filename="${escapePartValue(file.fileName)}"\r\n` +
+      `Content-Type: ${file.mimeType}\r\n\r\n`,
+  );
+  chunks.push(file.bytes);
+  push(`\r\n--${boundary}--\r\n`);
+  return joinBytes(chunks);
+}
+
+function newBoundary(): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  let suffix = '';
+  for (let index = 0; index < 24; index += 1) {
+    suffix += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return `----WayfarerFieldFormBoundary${suffix}`;
+}
+
+async function readUploadBytes(uri: string): Promise<Uint8Array> {
+  const file = new File(uri);
+  const bytes = await file.bytes();
+  if (!bytes || bytes.length === 0) {
+    throw new Error('The selected photo is empty. Take or choose the photo again.');
+  }
+  return bytes;
+}
+
 function errorMessage(body: unknown, fallback: string): string {
   const data = body as { message?: unknown; _server_messages?: unknown } | null | undefined;
   if (typeof data?.message === 'string' && data.message.trim()) return data.message.trim();
@@ -70,39 +169,46 @@ export type UploadFileParams = {
 };
 
 /** Multipart upload to Frappe's standard upload_file endpoint. The Axios
- *  client defaults to JSON, so this uses fetch + FormData as the architecture
- *  study prescribes for uploads. */
+ *  client defaults to JSON, so this builds the multipart body and posts it with
+ *  fetch. */
 export async function uploadFile(params: UploadFileParams): Promise<UploadedFile> {
   const baseUrl = requireApiUrl();
   const cookie = await storage.get(StorageKeys.cookie);
-  const form = new FormData();
-  const filePart = {
-    uri: params.uri,
-    name: params.name ?? newPhotoName(),
-    type: params.mimeType ?? 'image/jpeg',
-  };
-  form.append('file', filePart as unknown as Blob);
-  if (params.isPrivate) form.append('is_private', '1');
-  if (params.doctype) form.append('doctype', params.doctype);
-  if (params.docname) form.append('docname', params.docname);
-  if (params.fieldname) form.append('fieldname', params.fieldname);
+  const mimeType = (params.mimeType ?? 'image/jpeg').trim() || 'image/jpeg';
+  const fileName = normalizePhotoName(params.name, mimeType);
+  const bytes = await readUploadBytes(params.uri);
+  const boundary = newBoundary();
+  const fields: { name: string; value: string }[] = [
+    { name: 'is_private', value: params.isPrivate ? '1' : '0' },
+  ];
+  if (params.doctype) fields.push({ name: 'doctype', value: params.doctype });
+  if (params.docname) fields.push({ name: 'docname', value: params.docname });
+  if (params.fieldname) fields.push({ name: 'fieldname', value: params.fieldname });
+  const body = buildUploadMultipart({
+    boundary,
+    fields,
+    file: { fieldName: 'file', fileName, mimeType, bytes },
+  });
 
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'Content-Type': `multipart/form-data; boundary=${boundary}`,
+  };
   if (cookie) headers.Cookie = cookie;
   const res = await fetch(`${baseUrl}/api/method/upload_file`, {
     method: 'POST',
     headers,
-    body: form,
+    body: body as unknown as BodyInit,
   });
   const text = await res.text();
-  let body: unknown = null;
+  let parsed: unknown = null;
   try {
-    body = text ? JSON.parse(text) : null;
+    parsed = text ? JSON.parse(text) : null;
   } catch {
-    body = text;
+    parsed = text;
   }
   if (!res.ok) {
-    throw new HttpError(res.status, errorMessage(body, 'The photo could not be uploaded.'), body);
+    throw new HttpError(res.status, errorMessage(parsed, 'The photo could not be uploaded.'), parsed);
   }
-  return parseUploadResponse(body);
+  return parseUploadResponse(parsed);
 }

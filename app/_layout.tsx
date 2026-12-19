@@ -106,12 +106,14 @@ export default function RootLayout() {
             <Stack.Screen name="casual/new" />
             <Stack.Screen name="crew/edit" />
             <Stack.Screen name="crew/add" />
+            <Stack.Screen name="crew/photo" />
             <Stack.Screen name="team/[id]" />
             <Stack.Screen name="claim/new" />
             <Stack.Screen name="claim/[id]" />
             <Stack.Screen name="claim/pay" />
             <Stack.Screen name="po/new" />
             <Stack.Screen name="cost-center/new" />
+            <Stack.Screen name="vehicle/new" />
             <Stack.Screen name="breakage/new" />
             <Stack.Screen name="payroll/pay" />
             <Stack.Screen name="supplier/new" />

@@ -6,6 +6,7 @@ import { COLORS, fontFamily, radius, spacing } from '@/src/core/theme';
 import { Screen } from '@/src/core/ui/Screen';
 import { MilestoneStrip } from '@/src/core/ui/MilestoneTracker';
 import { Button } from '@/src/core/ui/Button';
+import { Dialog, DialogList, DialogRow } from '@/src/core/ui/Dialog';
 import { StatusChip } from '../shared/StatusChip';
 import { ListCard, ListRow } from '../shared/List';
 import { useAuthStore } from '@/src/core/auth/store';
@@ -164,6 +165,7 @@ function EventHomeScreen({ role }: { role: WayfarerRole }) {
   const loadStats = useHomeStatsStore((s) => s.load);
   const [claims, setClaims] = useState<ClaimsSummary>(null);
   const [breakages, setBreakages] = useState<BreakageSummary>(null);
+  const [attendanceOpen, setAttendanceOpen] = useState(false);
 
   const loadFinanceSignals = useCallback(async () => {
     try {
@@ -309,7 +311,7 @@ function EventHomeScreen({ role }: { role: WayfarerRole }) {
               label="Attendance today"
               value={`${stats.attendance.present}/${stats.attendance.crewToday}`}
               sub={`${stats.attendance.half} half · ${stats.attendance.absent} absent · ${stats.attendance.unmarked} unmarked`}
-              onPress={() => router.push('/(tabs)/people?tab=attendance' as never)}
+              onPress={() => setAttendanceOpen(true)}
             />
             <KpiCard
               label="Open expense claims"
@@ -438,6 +440,51 @@ function EventHomeScreen({ role }: { role: WayfarerRole }) {
           })
         )}
       </View>
+
+      {owner && stats ? (
+        <Dialog
+          visible={attendanceOpen}
+          onClose={() => setAttendanceOpen(false)}
+          closeButton
+          align="left"
+          title="Attendance today"
+          subtitle={`${stats.attendance.present} present · ${stats.attendance.half} half · ${stats.attendance.absent} absent · ${stats.attendance.unmarked} unmarked`}
+          actions={
+            <>
+              <Button
+                label="Open attendance"
+                size="sm"
+                onPress={() => {
+                  setAttendanceOpen(false);
+                  router.push('/(tabs)/people?tab=attendance' as never);
+                }}
+              />
+              <Button
+                label="Close"
+                size="sm"
+                variant="outline"
+                onPress={() => setAttendanceOpen(false)}
+              />
+            </>
+          }
+        >
+          {stats.attendance.people && stats.attendance.people.length > 0 ? (
+            <DialogList>
+              {stats.attendance.people.map((person) => (
+                <DialogRow
+                  key={`${person.employee}-${person.eventId ?? ''}-${person.shift}`}
+                  label={person.name}
+                  value={[person.status, person.shift, person.eventName]
+                    .filter(Boolean)
+                    .join(' · ')}
+                />
+              ))}
+            </DialogList>
+          ) : (
+            <Text style={s.emptyText}>No attendance has been marked today yet.</Text>
+          )}
+        </Dialog>
+      ) : null}
 
       <View style={[s.section, { marginBottom: 0 }]}>
         <Text style={s.sectionTitle}>Needs attention</Text>

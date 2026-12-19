@@ -30,6 +30,7 @@ import { useAuthStore } from '@/src/core/auth/store';
 import { canViewCosts, resolveRole, ROLE_LABELS } from '@/src/tenants/wayfarer/navigation';
 import { EmploymentChip, NoPhotoChip, TeamLeaderChip } from '../shared/PersonChips';
 import { PersonPhoto } from '../shared/PersonPhoto';
+import { VehiclePlanView } from '../gate/VehiclePlanView';
 
 type ShiftValue = 'Day' | 'Night' | 'Both';
 
@@ -56,6 +57,11 @@ export function TeamScreen({ eventId }: { eventId: string }) {
   const [rate, setRate] = useState('0');
   const [role, setRole] = useState('');
   const [shift, setShift] = useState<ShiftValue>('Day');
+
+  const [shiftMember, setShiftMember] = useState<EventTeamCrew | null>(null);
+  const [shiftValue, setShiftValue] = useState<ShiftValue>('Day');
+  const [shiftBusy, setShiftBusy] = useState(false);
+  const [shiftError, setShiftError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!eventId) return;
@@ -101,6 +107,32 @@ export function TeamScreen({ eventId }: { eventId: string }) {
       toast.showError(message);
     } finally {
       setLeaderBusy(null);
+    }
+  };
+
+  const openShift = (member: EventTeamCrew) => {
+    setShiftMember(member);
+    setShiftValue(asShift(member.shift));
+    setShiftError(null);
+  };
+
+  const saveShift = async () => {
+    if (!shiftMember) return;
+    setShiftBusy(true);
+    setShiftError(null);
+    try {
+      await updateEventCrew({
+        eventId,
+        employeeId: shiftMember.employee,
+        shift: shiftValue,
+      });
+      toast.showSuccess(`${shiftMember.name} is now on the ${shiftValue} shift.`);
+      setShiftMember(null);
+      await load();
+    } catch (err) {
+      setShiftError(mapAxiosError(err).message);
+    } finally {
+      setShiftBusy(false);
     }
   };
 
@@ -305,9 +337,9 @@ export function TeamScreen({ eventId }: { eventId: string }) {
                     ) : null}
                   </View>
                 </View>
-                {team.viewer.canManageCrew ? (
+                {canAct ? (
                   <View style={s.memberActions}>
-                    {!member.isTeamLeader ? (
+                    {team.viewer.canManageCrew && !member.isTeamLeader ? (
                       <Button
                         label="Make team leader"
                         iconLeft="ribbon-outline"
@@ -318,13 +350,38 @@ export function TeamScreen({ eventId }: { eventId: string }) {
                         style={s.memberAction}
                       />
                     ) : null}
+                    {team.viewer.canManageCrew ? (
+                      <Button
+                        label="Edit terms"
+                        iconLeft="options-outline"
+                        size="sm"
+                        variant="outline"
+                        disabled={leaderBusy != null || termsBusy}
+                        onPress={() => openTerms(member)}
+                        style={s.memberAction}
+                      />
+                    ) : (
+                      <Button
+                        label="Shift"
+                        iconLeft="time-outline"
+                        size="sm"
+                        variant="outline"
+                        disabled={shiftBusy}
+                        onPress={() => openShift(member)}
+                        style={s.memberAction}
+                      />
+                    )}
                     <Button
-                      label="Edit terms"
-                      iconLeft="options-outline"
+                      label="Profile"
+                      iconLeft="person-circle-outline"
                       size="sm"
                       variant="outline"
-                      disabled={leaderBusy != null || termsBusy}
-                      onPress={() => openTerms(member)}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/crew/edit',
+                          params: { id: member.employee, event: eventId },
+                        })
+                      }
                       style={s.memberAction}
                     />
                   </View>
@@ -332,6 +389,16 @@ export function TeamScreen({ eventId }: { eventId: string }) {
               </View>
             ))
           )}
+
+          {canAct ? (
+            <>
+              <View style={s.listHead}>
+                <Text style={s.listTitle}>Vehicle plans</Text>
+                <Text style={s.listNote}>Confirm arrival and actuals</Text>
+              </View>
+              <VehiclePlanView projectId={eventId} embedded />
+            </>
+          ) : null}
 
           {team.viewer.canManageCrew && canManagePayroll ? (
             <Card title="Payroll">
@@ -406,7 +473,8 @@ export function TeamScreen({ eventId }: { eventId: string }) {
 
           <Text style={s.note}>
             A photo is required for each person before attendance can be marked. Team leaders
-            can register crew, add existing crew and mark attendance for the events they lead.
+            can register crew, add existing crew, change shifts, mark attendance, report
+            breakages and complete vehicle plans for the events they lead.
           </Text>
 
           <Dialog
@@ -467,6 +535,45 @@ export function TeamScreen({ eventId }: { eventId: string }) {
               autoCapitalize="words"
             />
             {termsError ? <Alert tone="danger">{termsError}</Alert> : null}
+          </Dialog>
+
+          <Dialog
+            visible={!!shiftMember}
+            onClose={() => {
+              if (!shiftBusy) setShiftMember(null);
+            }}
+            title={shiftMember ? `${shiftMember.name} · shift` : 'Shift'}
+            subtitle="Choose the shift this person works for this event."
+            busy={shiftBusy}
+            actions={
+              <>
+                <Button
+                  label="Cancel"
+                  variant="ghost"
+                  size="sm"
+                  disabled={shiftBusy}
+                  onPress={() => setShiftMember(null)}
+                />
+                <Button
+                  label="Save shift"
+                  size="sm"
+                  loading={shiftBusy}
+                  onPress={() => void saveShift()}
+                />
+              </>
+            }
+          >
+            <Text style={s.fieldLabel}>Shift for this event</Text>
+            <Segmented<ShiftValue>
+              value={shiftValue}
+              options={[
+                { value: 'Day', label: 'Day' },
+                { value: 'Night', label: 'Night' },
+                { value: 'Both', label: 'Both' },
+              ]}
+              onChange={(value) => setShiftValue(asShift(value))}
+            />
+            {shiftError ? <Alert tone="danger">{shiftError}</Alert> : null}
           </Dialog>
         </>
       ) : null}

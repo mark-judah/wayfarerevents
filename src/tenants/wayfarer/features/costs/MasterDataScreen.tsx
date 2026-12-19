@@ -28,8 +28,10 @@ import {
 import {
   createGateOption,
   fetchGateOptions,
+  fetchVehicles,
   type GateOptionKind,
   type GateOptions,
+  type VehicleRecord,
 } from '@/src/tenants/wayfarer/api/gate-api';
 import { formatMoney } from '@/src/tenants/wayfarer/lib/format';
 import { StatusChip } from '../shared/StatusChip';
@@ -41,6 +43,7 @@ type MasterView =
   | 'items'
   | 'customers'
   | 'suppliers'
+  | 'vehicles'
   | 'centres'
   | 'event_types'
   | 'purposes'
@@ -60,6 +63,7 @@ const VIEW_OPTIONS: { value: MasterView; label: string }[] = [
   { value: 'items', label: 'Items' },
   { value: 'customers', label: 'Customers' },
   { value: 'suppliers', label: 'Suppliers' },
+  { value: 'vehicles', label: 'Vehicles' },
   { value: 'centres', label: 'Cost centres' },
   { value: 'event_types', label: 'Event types' },
   { value: 'purposes', label: 'Visit purposes' },
@@ -128,6 +132,7 @@ export function MasterDataScreen() {
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [vehicles, setVehicles] = useState<VehicleRecord[]>([]);
   const [centres, setCentres] = useState<CostCenter[]>([]);
   const [gateOptions, setGateOptions] = useState<GateOptions | null>(null);
 
@@ -205,6 +210,20 @@ export function MasterDataScreen() {
             .finally(() => {
               if (active) setLoading(false);
             });
+        } else if (view === 'vehicles') {
+          fetchVehicles(q)
+            .then((data) => {
+              if (active) {
+                setVehicles(data);
+                setError(null);
+              }
+            })
+            .catch((err) => {
+              if (active) setError(mapAxiosError(err).message);
+            })
+            .finally(() => {
+              if (active) setLoading(false);
+            });
         } else {
           listCostCenters({ q })
             .then((data) => {
@@ -243,7 +262,9 @@ export function MasterDataScreen() {
         ? '/customer/new'
         : view === 'suppliers'
           ? '/supplier/new'
-          : '/cost-center/new';
+          : view === 'vehicles'
+            ? '/vehicle/new'
+            : '/cost-center/new';
 
   const addLabel =
     view === 'items'
@@ -252,9 +273,11 @@ export function MasterDataScreen() {
         ? 'New customer'
         : view === 'suppliers'
           ? 'New supplier'
-          : view === 'centres'
-            ? 'New cost centre'
-            : `New ${isOptionView(view) ? OPTION_VIEW_CONFIG[view].singular : 'option'}`;
+          : view === 'vehicles'
+            ? 'New vehicle'
+            : view === 'centres'
+              ? 'New cost centre'
+              : `New ${isOptionView(view) ? OPTION_VIEW_CONFIG[view].singular : 'option'}`;
 
   const optionList = useMemo(() => {
     if (!isOptionView(view) || !gateOptions) return [];
@@ -430,6 +453,37 @@ export function MasterDataScreen() {
                 {[supplier.supplierGroup, supplier.contactPerson, supplier.phone, supplier.email]
                   .filter(Boolean)
                   .join(' · ') || supplier.id}
+              </ListMeta>
+            </ListCard>
+          ))
+        )
+      ) : null}
+
+      {!loading && view === 'vehicles' ? (
+        vehicles.length === 0 ? (
+          <EmptyState
+            icon="car-outline"
+            title="No vehicles found"
+            body="Add a vehicle or change the search."
+          />
+        ) : (
+          vehicles.map((vehicle) => (
+            <ListCard
+              key={vehicle.id}
+              onPress={() => router.push({ pathname: '/vehicle/new', params: { id: vehicle.id } })}
+              accessibilityLabel={`Edit vehicle ${vehicle.plate}`}
+            >
+              <ListTop
+                left={<ListTitle lines={1}>{vehicle.plate}</ListTitle>}
+                right={
+                  vehicle.vehicleType ? (
+                    <StatusChip label={vehicle.vehicleType} tone="info" dot={false} />
+                  ) : undefined
+                }
+              />
+              <ListMeta>
+                {[vehicle.make, vehicle.model].filter(Boolean).join(' · ') ||
+                  'No make or model recorded'}
               </ListMeta>
             </ListCard>
           ))

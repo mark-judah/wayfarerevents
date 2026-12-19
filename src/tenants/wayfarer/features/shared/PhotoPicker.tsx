@@ -9,6 +9,16 @@ import { PersonPhoto } from './PersonPhoto';
 
 /** Capture or choose a crew photo and upload it immediately to Frappe. The
  *  returned value is the uploaded file_url saved on Employee.image. */
+function photoMimeType(asset: { mimeType?: string | null; fileName?: string | null; uri: string }): string {
+  if (asset.mimeType && asset.mimeType.startsWith('image/')) return asset.mimeType;
+  const name = `${asset.fileName ?? ''} ${asset.uri}`.toLowerCase();
+  if (name.includes('.png')) return 'image/png';
+  if (name.includes('.webp')) return 'image/webp';
+  if (name.includes('.heic')) return 'image/heic';
+  if (name.includes('.gif')) return 'image/gif';
+  return 'image/jpeg';
+}
+
 export function PhotoPicker({
   value,
   name,
@@ -50,7 +60,7 @@ export function PhotoPicker({
       const uploaded = await uploadFile({
         uri: asset.uri,
         name: asset.fileName ?? newPhotoName(),
-        mimeType: asset.mimeType ?? 'image/jpeg',
+        mimeType: photoMimeType(asset),
         isPrivate: false,
       });
       onChange(uploaded.fileUrl);

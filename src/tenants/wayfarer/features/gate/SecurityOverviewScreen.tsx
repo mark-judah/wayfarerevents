@@ -4,6 +4,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/src/core/ui/Screen';
 import { EmptyState } from '@/src/core/ui/EmptyState';
+import { Button } from '@/src/core/ui/Button';
+import { Dialog, DialogList, DialogRow } from '@/src/core/ui/Dialog';
 import { formatDateTime } from '@/src/core/date';
 import { COLORS, borderRadius, fontFamily, spacing } from '@/src/core/theme';
 import { fetchGateLogs, type GateLogEntry } from '@/src/tenants/wayfarer/api/gate-api';
@@ -23,6 +25,7 @@ export function SecurityOverviewScreen({
   onOpenGate?: () => void;
 } = {}) {
   const [items, setItems] = useState<GateLogEntry[]>([]);
+  const [selected, setSelected] = useState<GateLogEntry | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -99,7 +102,13 @@ export function SecurityOverviewScreen({
           <Text style={s.emptyText}>No one is on site right now.</Text>
         ) : (
           onSite.slice(0, 5).map((entry, index) => (
-            <View key={entry.id} style={[s.row, index > 0 ? s.divider : null]}>
+            <Pressable
+              key={entry.id}
+              onPress={() => setSelected(entry)}
+              accessibilityRole="button"
+              accessibilityLabel={`Gate entry details for ${entry.personName}`}
+              style={({ pressed }) => [s.row, index > 0 ? s.divider : null, pressed ? { opacity: 0.75 } : null]}
+            >
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={s.rowTitle} numberOfLines={1}>{entry.personName}</Text>
                 <Text style={s.rowMeta} numberOfLines={1}>
@@ -112,7 +121,7 @@ export function SecurityOverviewScreen({
                 ) : null}
               </View>
               <Text style={s.time}>{formatDateTime(entry.gateTime)}</Text>
-            </View>
+            </Pressable>
           ))
         )}
       </View>
@@ -127,7 +136,13 @@ export function SecurityOverviewScreen({
           />
         ) : (
           recent.map((entry, index) => (
-            <View key={entry.id} style={[s.row, index > 0 ? s.divider : null]}>
+            <Pressable
+              key={entry.id}
+              onPress={() => setSelected(entry)}
+              accessibilityRole="button"
+              accessibilityLabel={`Gate entry details for ${entry.personName}`}
+              style={({ pressed }) => [s.row, index > 0 ? s.divider : null, pressed ? { opacity: 0.75 } : null]}
+            >
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={s.rowTitle} numberOfLines={1}>{entry.personName}</Text>
                 <Text style={s.rowMeta} numberOfLines={1}>
@@ -139,10 +154,98 @@ export function SecurityOverviewScreen({
                 tone={entry.direction === 'In' && !entry.checkedOut ? 'success' : 'open'}
                 dot={entry.direction === 'In' && !entry.checkedOut}
               />
-            </View>
+            </Pressable>
           ))
         )}
       </View>
+
+      <Dialog
+        visible={!!selected}
+        onClose={() => setSelected(null)}
+        closeButton
+        align="left"
+        title={selected?.personName ?? 'Gate entry'}
+        subtitle={selected ? `${selected.personType} · ${formatDateTime(selected.gateTime)}` : undefined}
+        actions={<Button label="Close" size="sm" variant="outline" onPress={() => setSelected(null)} />}
+      >
+        {selected ? (
+          <DialogList>
+            <DialogRow
+              label="State"
+              value={
+                selected.direction === 'In' && !selected.checkedOut
+                  ? 'On site'
+                  : selected.direction === 'In'
+                    ? 'Checked out'
+                    : 'Out'
+              }
+            />
+            <DialogRow label="Direction" value={selected.direction} />
+            <DialogRow label="Person type" value={selected.personType} />
+            <DialogRow label="Person" value={selected.personName || undefined} />
+            <DialogRow label="Company" value={selected.company ?? undefined} />
+            <DialogRow label="Phone" value={selected.phone ?? undefined} />
+            <DialogRow
+              label="ID"
+              value={[selected.idType, selected.idNumber].filter(Boolean).join(' ') || undefined}
+            />
+            <DialogRow label="Visitor" value={selected.visitor ?? undefined} />
+            <DialogRow
+              label="Employee"
+              value={[selected.employeeName, selected.employee].filter(Boolean).join(' · ') || undefined}
+            />
+            <DialogRow label="Visit purpose" value={selected.visitPurpose ?? undefined} />
+            <DialogRow label="Purpose" value={selected.purpose ?? undefined} />
+            <DialogRow
+              label="Supplier"
+              value={[selected.supplierName, selected.supplier].filter(Boolean).join(' · ') || undefined}
+            />
+            <DialogRow label="Service" value={selected.contractorService ?? undefined} />
+            <DialogRow label="Supplier activity" value={selected.supplierActivity ?? undefined} />
+            <DialogRow label="Payment mode" value={selected.paymentMode ?? undefined} />
+            <DialogRow label="Purchase order" value={selected.purchaseOrder ?? undefined} />
+            <DialogRow
+              label="Delivery note"
+              value={selected.deliveryNoteName ?? selected.deliveryNote ?? undefined}
+            />
+            <DialogRow
+              label="Event"
+              value={selected.projectName ?? selected.project ?? undefined}
+            />
+            <DialogRow label="Driver" value={selected.driverName ?? undefined} />
+            <DialogRow
+              label="Vehicle"
+              value={
+                [
+                  selected.vehicleType,
+                  selected.vehicleRegistration ?? selected.vehicleNo ?? selected.vehicle,
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || undefined
+              }
+            />
+            <DialogRow label="Destination" value={selected.destination ?? undefined} />
+            <DialogRow label="Mileage" value={selected.mileage > 0 ? `${selected.mileage} km` : undefined} />
+            <DialogRow
+              label="Tools declared"
+              value={
+                selected.tools && selected.tools.length > 0
+                  ? selected.tools
+                      .map(
+                        (tool) =>
+                          `${tool.name} × ${tool.quantity}${tool.returned ? ' (returned)' : ''}`,
+                      )
+                      .join(', ')
+                  : undefined
+              }
+            />
+            <DialogRow label="Items" value={selected.items ?? undefined} />
+            <DialogRow label="Notes" value={selected.notes ?? undefined} />
+            <DialogRow label="Security officer" value={selected.securityOfficer ?? undefined} />
+            <DialogRow label="Duplicate flag" value={selected.duplicateFlag ?? undefined} />
+          </DialogList>
+        ) : null}
+      </Dialog>
     </>
   );
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Screen } from '@/src/core/ui/Screen';
 import { Alert } from '@/src/core/ui/Card';
@@ -9,8 +9,9 @@ import { Segmented } from '@/src/core/ui/Segmented';
 import { SkeletonRows } from '@/src/core/ui/SkeletonList';
 import { useToast } from '@/src/core/ui/Toast';
 import { showDialog } from '@/src/core/ui/DialogHost';
+import { Dialog, DialogList, DialogRow } from '@/src/core/ui/Dialog';
 import { mapAxiosError } from '@/src/core/api/client';
-import { formatDateShort } from '@/src/core/date';
+import { formatDateLong, formatDateShort } from '@/src/core/date';
 import { COLORS, borderRadius, fontFamily, spacing } from '@/src/core/theme';
 import {
   createSalesInvoice,
@@ -48,9 +49,19 @@ function statusTone(status: string | null): ChipTone {
   return 'neutral';
 }
 
+type DetailRowData = { label: string; value?: string };
+type SalesDetail = { title: string; subtitle?: string; rows: DetailRowData[] };
+
+function docStatusLabel(docstatus: number): string {
+  if (docstatus === 1) return 'Submitted';
+  if (docstatus === 2) return 'Cancelled';
+  return 'Draft';
+}
+
 export function SalesScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const toast = useToast();
   const [view, setView] = useState<SalesView>('invoices');
+  const [detail, setDetail] = useState<SalesDetail | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -274,7 +285,31 @@ export function SalesScreen({ embedded = false }: { embedded?: boolean } = {}) {
           />
         ) : (
           invoices.map((invoice) => (
-            <View key={invoice.id} style={s.card}>
+            <Pressable
+              key={invoice.id}
+              onPress={() =>
+                setDetail({
+                  title: invoice.id,
+                  subtitle: invoice.customerName,
+                  rows: [
+                    { label: 'Customer', value: invoice.customerName },
+                    { label: 'Customer code', value: invoice.customer },
+                    { label: 'Status', value: invoice.status ?? 'Draft' },
+                    { label: 'Document state', value: docStatusLabel(invoice.docstatus) },
+                    { label: 'Invoice date', value: invoice.date ? formatDateLong(invoice.date) : undefined },
+                    { label: 'Due date', value: invoice.dueDate ? formatDateLong(invoice.dueDate) : undefined },
+                    { label: 'Total', value: formatMoney(invoice.grandTotal) },
+                    { label: 'Outstanding', value: formatMoney(invoice.outstandingAmount) },
+                    { label: 'Event', value: invoice.projectName ?? invoice.project ?? undefined },
+                    { label: 'Cost centre', value: invoice.costCenter ?? undefined },
+                    { label: 'Remarks', value: invoice.remarks ?? undefined },
+                  ],
+                })
+              }
+              accessibilityRole="button"
+              accessibilityLabel={`Invoice ${invoice.id} details`}
+              style={({ pressed }) => [s.card, pressed ? { opacity: 0.88 } : null]}
+            >
               <View style={s.rowTop}>
                 <Text style={s.title} numberOfLines={1}>{invoice.customerName}</Text>
                 <StatusChip label={invoice.status ?? 'Draft'} tone={statusTone(invoice.status)} dot={false} />
@@ -315,7 +350,7 @@ export function SalesScreen({ embedded = false }: { embedded?: boolean } = {}) {
                   />
                 </View>
               ) : null}
-            </View>
+            </Pressable>
           ))
         )
       ) : null}
@@ -329,7 +364,30 @@ export function SalesScreen({ embedded = false }: { embedded?: boolean } = {}) {
           />
         ) : (
           orders.map((order) => (
-            <View key={order.id} style={s.card}>
+            <Pressable
+              key={order.id}
+              onPress={() =>
+                setDetail({
+                  title: order.id,
+                  subtitle: order.customerName,
+                  rows: [
+                    { label: 'Customer', value: order.customerName },
+                    { label: 'Customer code', value: order.customer },
+                    { label: 'Status', value: order.status ?? 'Draft' },
+                    { label: 'Document state', value: docStatusLabel(order.docstatus) },
+                    { label: 'Order date', value: order.date ? formatDateLong(order.date) : undefined },
+                    { label: 'Delivery date', value: order.deliveryDate ? formatDateLong(order.deliveryDate) : undefined },
+                    { label: 'Total', value: formatMoney(order.grandTotal) },
+                    { label: 'Billing status', value: order.billingStatus ?? 'Not billed' },
+                    { label: 'Event', value: order.projectName ?? order.project ?? undefined },
+                    { label: 'Cost centre', value: order.costCenter ?? undefined },
+                  ],
+                })
+              }
+              accessibilityRole="button"
+              accessibilityLabel={`Sales order ${order.id} details`}
+              style={({ pressed }) => [s.card, pressed ? { opacity: 0.88 } : null]}
+            >
               <View style={s.rowTop}>
                 <Text style={s.title} numberOfLines={1}>{order.customerName}</Text>
                 <StatusChip label={order.status ?? 'Draft'} tone={statusTone(order.status)} dot={false} />
@@ -358,7 +416,7 @@ export function SalesScreen({ embedded = false }: { embedded?: boolean } = {}) {
                   />
                 </View>
               ) : null}
-            </View>
+            </Pressable>
           ))
         )
       ) : null}
@@ -372,7 +430,27 @@ export function SalesScreen({ embedded = false }: { embedded?: boolean } = {}) {
           />
         ) : (
           quotations.map((quote) => (
-            <View key={quote.id} style={s.card}>
+            <Pressable
+              key={quote.id}
+              onPress={() =>
+                setDetail({
+                  title: quote.id,
+                  subtitle: quote.customerName,
+                  rows: [
+                    { label: 'Customer', value: quote.customerName },
+                    { label: 'Customer code', value: quote.customer },
+                    { label: 'Status', value: quote.status ?? 'Draft' },
+                    { label: 'Document state', value: docStatusLabel(quote.docstatus) },
+                    { label: 'Quotation date', value: quote.date ? formatDateLong(quote.date) : undefined },
+                    { label: 'Valid until', value: quote.validTill ? formatDateLong(quote.validTill) : undefined },
+                    { label: 'Total', value: formatMoney(quote.grandTotal) },
+                  ],
+                })
+              }
+              accessibilityRole="button"
+              accessibilityLabel={`Quotation ${quote.id} details`}
+              style={({ pressed }) => [s.card, pressed ? { opacity: 0.88 } : null]}
+            >
               <View style={s.rowTop}>
                 <Text style={s.title} numberOfLines={1}>{quote.customerName}</Text>
                 <StatusChip label={quote.status ?? 'Draft'} tone={statusTone(quote.status)} dot={false} />
@@ -395,7 +473,7 @@ export function SalesScreen({ embedded = false }: { embedded?: boolean } = {}) {
                   />
                 </View>
               ) : null}
-            </View>
+            </Pressable>
           ))
         )
       ) : null}
@@ -413,7 +491,27 @@ export function SalesScreen({ embedded = false }: { embedded?: boolean } = {}) {
             <>
               <Text style={s.sectionTitle}>Open invoices</Text>
               {receivables.map((invoice) => (
-                <View key={invoice.id} style={s.card}>
+                <Pressable
+                  key={invoice.id}
+                  onPress={() =>
+                    setDetail({
+                      title: invoice.id,
+                      subtitle: invoice.customerName,
+                      rows: [
+                        { label: 'Customer', value: invoice.customerName },
+                        { label: 'Status', value: invoice.status ?? 'Unpaid' },
+                        { label: 'Invoice date', value: invoice.date ? formatDateLong(invoice.date) : undefined },
+                        { label: 'Due date', value: invoice.dueDate ? formatDateLong(invoice.dueDate) : undefined },
+                        { label: 'Total', value: formatMoney(invoice.grandTotal) },
+                        { label: 'Outstanding', value: formatMoney(invoice.outstandingAmount) },
+                        { label: 'Event', value: invoice.projectName ?? invoice.project ?? undefined },
+                      ],
+                    })
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open invoice ${invoice.id} details`}
+                  style={({ pressed }) => [s.card, pressed ? { opacity: 0.88 } : null]}
+                >
                   <View style={s.rowTop}>
                     <Text style={s.title} numberOfLines={1}>{invoice.customerName}</Text>
                     <StatusChip label={invoice.status ?? 'Unpaid'} tone={statusTone(invoice.status)} dot={false} />
@@ -445,7 +543,7 @@ export function SalesScreen({ embedded = false }: { embedded?: boolean } = {}) {
                       style={s.action}
                     />
                   </View>
-                </View>
+                </Pressable>
               ))}
             </>
           ) : null}
@@ -458,7 +556,27 @@ export function SalesScreen({ embedded = false }: { embedded?: boolean } = {}) {
             />
           ) : (
             receipts.map((receipt) => (
-              <View key={receipt.id} style={s.card}>
+              <Pressable
+                key={receipt.id}
+                onPress={() =>
+                  setDetail({
+                    title: receipt.id,
+                    subtitle: receipt.customerName,
+                    rows: [
+                      { label: 'Customer', value: receipt.customerName },
+                      { label: 'Customer code', value: receipt.customer },
+                      { label: 'Date', value: receipt.date ? formatDateLong(receipt.date) : undefined },
+                      { label: 'Amount', value: formatMoney(receipt.amount) },
+                      { label: 'Mode', value: receipt.mode ?? undefined },
+                      { label: 'Reference', value: receipt.reference ?? undefined },
+                      { label: 'Remarks', value: receipt.remarks ?? undefined },
+                    ],
+                  })
+                }
+                accessibilityRole="button"
+                accessibilityLabel={`Receipt ${receipt.id} details`}
+                style={({ pressed }) => [s.card, pressed ? { opacity: 0.88 } : null]}
+              >
                 <View style={s.rowTop}>
                   <Text style={s.title} numberOfLines={1}>{receipt.customerName}</Text>
                   <Text style={s.amount}>{formatMoney(receipt.amount)}</Text>
@@ -468,11 +586,29 @@ export function SalesScreen({ embedded = false }: { embedded?: boolean } = {}) {
                     .filter(Boolean)
                     .join(' · ')}
                 </Text>
-              </View>
+              </Pressable>
             ))
           )}
         </>
       ) : null}
+
+      <Dialog
+        visible={!!detail}
+        onClose={() => setDetail(null)}
+        closeButton
+        align="left"
+        title={detail?.title ?? 'Details'}
+        subtitle={detail?.subtitle}
+        actions={<Button label="Close" size="sm" variant="outline" onPress={() => setDetail(null)} />}
+      >
+        {detail ? (
+          <DialogList>
+            {detail.rows.map((row) => (
+              <DialogRow key={row.label} label={row.label} value={row.value} />
+            ))}
+          </DialogList>
+        ) : null}
+      </Dialog>
     </>
   );
 

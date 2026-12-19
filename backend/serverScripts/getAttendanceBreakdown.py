@@ -91,6 +91,42 @@ sql = (
 )
 rows = frappe.db.sql(sql, params, as_dict=True)
 
+detail_sql = (
+    "SELECT a.name AS attendance, a.employee AS employee, "
+    "a.employee_name AS attendance_name, e.employee_name AS employee_name, "
+    "a.attendance_date AS attendance_date, a.status AS status, "
+    + shift_expr
+    + " AS shift_name, "
+    + category_expr
+    + " AS employment_type, a.custom_project AS project "
+    + "FROM `tabAttendance` a "
+    + "LEFT JOIN `tabEmployee` e ON e.name = a.employee "
+    + "WHERE "
+    + " AND ".join(where_parts)
+    + " ORDER BY a.custom_project ASC, a.attendance_date ASC, e.employee_name ASC"
+)
+detail_rows = frappe.db.sql(detail_sql, params, as_dict=True)
+people_by_event = {}
+for row in detail_rows:
+    project = row.get("project")
+    if not project:
+        continue
+    if project not in people_by_event:
+        people_by_event[project] = []
+    people_by_event[project].append(
+        {
+            "id": row.get("attendance"),
+            "employee": row.get("employee"),
+            "name": row.get("employee_name")
+            or row.get("attendance_name")
+            or row.get("employee"),
+            "date": str(row.get("attendance_date")) if row.get("attendance_date") else None,
+            "status": row.get("status"),
+            "shift": row.get("shift_name") or "Day",
+            "employmentType": row.get("employment_type") or "Casual",
+        }
+    )
+
 
 def empty_counts():
     return {"present": 0, "half": 0, "absent": 0, "total": 0}
@@ -175,6 +211,7 @@ for project_id in event_order:
             "permanent": bucket["permanent"],
             "day": bucket["day"],
             "night": bucket["night"],
+            "people": people_by_event.get(project_id) or [],
         }
     )
 by_event_list.sort(key=lambda item: item.get("event", {}).get("name") or "")

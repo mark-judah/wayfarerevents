@@ -138,8 +138,28 @@ SELECT
       AND a.status IN ('Present', 'Half Day', 'Absent')) AS marked
 """
     attendance_row = frappe.db.sql(attendance_sql, {"today": today}, as_dict=True)[0]
+    attendance_people_sql = """
+SELECT a.employee AS employee,
+       COALESCE(NULLIF(e.employee_name, ''), a.employee_name, a.employee) AS name,
+       a.status AS status,
+       COALESCE(NULLIF(a.shift, ''), 'Day') AS shift,
+       a.custom_project AS project,
+       p.project_name AS project_name
+FROM `tabAttendance` a
+JOIN `tabProject` p ON p.name = a.custom_project
+LEFT JOIN `tabEmployee` e ON e.name = a.employee
+WHERE a.attendance_date = %(today)s AND a.docstatus < 2
+  AND p.status = 'Open'
+  AND p.expected_start_date <= %(today)s
+  AND (p.expected_end_date IS NULL OR p.expected_end_date >= %(today)s)
+  AND a.status IN ('Present', 'Half Day', 'Absent')
+ORDER BY a.status ASC, name ASC
+LIMIT 200
+"""
+    attendance_people = frappe.db.sql(attendance_people_sql, {"today": today}, as_dict=True)
 else:
     attendance_row = {}
+    attendance_people = []
 
 
 # --- gate today --------------------------------------------------------------
@@ -195,6 +215,17 @@ frappe.flags.result = {
             "marked": marked,
             "unmarked": unmarked,
             "crewToday": crew_today,
+            "people": [
+                {
+                    "employee": person.get("employee"),
+                    "name": person.get("name") or person.get("employee"),
+                    "status": person.get("status"),
+                    "shift": person.get("shift") or "Day",
+                    "eventId": person.get("project"),
+                    "eventName": person.get("project_name") or person.get("project"),
+                }
+                for person in attendance_people
+            ],
         },
         "gate": {
             "in": gate_in,

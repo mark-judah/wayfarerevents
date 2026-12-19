@@ -1,10 +1,11 @@
-import { useCallback, useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Screen } from '@/src/core/ui/Screen';
 import { MilestoneStrip } from '@/src/core/ui/MilestoneTracker';
 import { Button } from '@/src/core/ui/Button';
 import { EmptyState } from '@/src/core/ui/EmptyState';
+import { Dialog, DialogList, DialogRow } from '@/src/core/ui/Dialog';
 import { formatDateShort } from '@/src/core/date';
 import { COLORS, fontFamily, radius, spacing } from '@/src/core/theme';
 import type { MyClaim } from '@/src/tenants/wayfarer/api/my-work-api';
@@ -26,13 +27,18 @@ function claimState(claim: MyClaim): { label: string; tone: ChipTone } {
   return { label: 'Pending', tone: 'warn' };
 }
 
-function ClaimCard({ claim }: { claim: MyClaim }) {
+function ClaimCard({ claim, onPress }: { claim: MyClaim; onPress: () => void }) {
   const state = claimState(claim);
   const amount = claim.sanctioned > 0 ? claim.sanctioned : claim.claimed;
   const progress = claimMilestones(claim);
 
   return (
-    <View style={s.card}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Claim ${claim.id} details`}
+      style={({ pressed }) => [s.card, pressed ? { opacity: 0.86 } : null]}
+    >
       <View style={s.topRow}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={s.title} numberOfLines={1}>
@@ -62,11 +68,12 @@ function ClaimCard({ claim }: { claim: MyClaim }) {
           {formatMoney(amount)}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
 export function MyClaimsScreen() {
+  const [selected, setSelected] = useState<MyClaim | null>(null);
   const data = useMyClaimsStore((s) => s.data);
   const loading = useMyClaimsStore((s) => s.loading);
   const error = useMyClaimsStore((s) => s.error);
@@ -121,11 +128,45 @@ export function MyClaimsScreen() {
               body="File a claim for transport, meals or other costs on an event you are assigned to."
             />
           ) : (
-            data.claims.map((claim) => <ClaimCard key={claim.id} claim={claim} />)
+            data.claims.map((claim) => (
+              <ClaimCard key={claim.id} claim={claim} onPress={() => setSelected(claim)} />
+            ))
           )}
           <Text style={s.note}>
             Approved claims wait for payment. Once the Project Manager pays, the claim shows Paid with the payment date and reference. This list shows your own claims only.
           </Text>
+          <Dialog
+            visible={!!selected}
+            onClose={() => setSelected(null)}
+            closeButton
+            align="left"
+            title={selected ? (selected.projectName ?? 'Expense claim') : 'Expense claim'}
+            subtitle={selected ? `${selected.id} · ${formatMoney(selected.sanctioned > 0 ? selected.sanctioned : selected.claimed)}` : undefined}
+            actions={
+              <Button label="Close" size="sm" variant="outline" onPress={() => setSelected(null)} />
+            }
+          >
+            {selected ? (
+              <DialogList>
+                <DialogRow label="Claim" value={selected.id} />
+                <DialogRow label="Status" value={claimState(selected).label} />
+                <DialogRow label="Approval" value={selected.approvalStatus ?? undefined} />
+                <DialogRow label="Event" value={selected.projectName ?? selected.project ?? undefined} />
+                <DialogRow label="Claim date" value={selected.date ? formatDateShort(selected.date) : undefined} />
+                <DialogRow label="Submitted" value={selected.createdAt ? formatDateShort(selected.createdAt) : undefined} />
+                <DialogRow label="Approved by" value={selected.approvedBy ?? undefined} />
+                <DialogRow label="Shift" value={selected.shift ?? undefined} />
+                <DialogRow label="Attendance" value={selected.attendance ?? undefined} />
+                <DialogRow label="Claimed" value={formatMoney(selected.claimed)} />
+                <DialogRow label="Sanctioned" value={formatMoney(selected.sanctioned)} />
+                <DialogRow label="Reimbursed" value={formatMoney(selected.reimbursed)} />
+                <DialogRow label="Paid on" value={selected.paymentDate ? formatDateShort(selected.paymentDate) : undefined} />
+                <DialogRow label="Payment mode" value={selected.modeOfPayment ?? undefined} />
+                <DialogRow label="Payment reference" value={selected.paymentReference ?? undefined} />
+                <DialogRow label="Payment entry" value={selected.paymentEntry ?? undefined} />
+              </DialogList>
+            ) : null}
+          </Dialog>
         </>
       ) : null}
     </Screen>

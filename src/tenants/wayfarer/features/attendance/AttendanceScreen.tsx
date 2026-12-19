@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Screen } from '@/src/core/ui/Screen';
 import { Alert } from '@/src/core/ui/Card';
 import { Button } from '@/src/core/ui/Button';
@@ -71,9 +71,11 @@ export function AttendanceScreen({ eventId, date }: { eventId: string; date: str
   const setAllMarks = useAttendanceStore((s) => s.setAllMarks);
   const save = useAttendanceStore((s) => s.save);
 
-  useEffect(() => {
-    if (eventId) load(eventId, selectedDate, shift);
-  }, [eventId, load, selectedDate, shift]);
+  useFocusEffect(
+    useCallback(() => {
+      if (eventId) load(eventId, selectedDate, shift);
+    }, [eventId, load, selectedDate, shift]),
+  );
 
   // The store is shared between event screens; never show the previous event's
   // crew or error for a frame while the new one loads.
@@ -201,7 +203,17 @@ export function AttendanceScreen({ eventId, date }: { eventId: string; date: str
               ].filter(Boolean);
               return (
                 <View key={member.employee} style={[s.crewRow, index > 0 && s.divider]}>
-                  <View style={s.crewHeader}>
+                  <Pressable
+                    onPress={() =>
+                      router.push({
+                        pathname: '/crew/edit',
+                        params: { id: member.employee, event: eventId },
+                      })
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open profile for ${member.name}`}
+                    style={({ pressed }) => [s.crewHeader, pressed ? { opacity: 0.8 } : null]}
+                  >
                     <PersonPhoto photo={member.photo} name={member.name} size={44} />
                     <View style={s.crewBody}>
                       <Text style={s.crewName} numberOfLines={1}>{member.name}</Text>
@@ -222,7 +234,7 @@ export function AttendanceScreen({ eventId, date }: { eventId: string; date: str
                     ) : status ? (
                       <StatusChip label={status} tone={STATUS_TONE[status]} />
                     ) : null}
-                  </View>
+                  </Pressable>
                   {member.conflictProject ? (
                     <Text style={s.conflict}>
                       Already marked on another event that day. It cannot be marked
@@ -241,7 +253,7 @@ export function AttendanceScreen({ eventId, date }: { eventId: string; date: str
                         iconLeft="camera-outline"
                         onPress={() =>
                           router.push({
-                            pathname: '/crew/edit',
+                            pathname: '/crew/photo',
                             params: { id: member.employee, event: eventId },
                           })
                         }
