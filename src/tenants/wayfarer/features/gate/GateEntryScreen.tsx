@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,6 +7,8 @@ import { Card, Alert } from '@/src/core/ui/Card';
 import { Input } from '@/src/core/ui/Input';
 import { Button } from '@/src/core/ui/Button';
 import { Dropdown } from '@/src/core/ui/Dropdown';
+import { DecisionChip } from '@/src/core/ui/DecisionChip';
+import { Dialog } from '@/src/core/ui/Dialog';
 import { Spinner } from '@/src/core/ui/Spinner';
 import { useToast } from '@/src/core/ui/Toast';
 import { showDialog } from '@/src/core/ui/DialogHost';
@@ -14,15 +16,18 @@ import { mapAxiosError } from '@/src/core/api/client';
 import { formatDateTime } from '@/src/core/date';
 import { COLORS, borderRadius, fontFamily, fontSize, spacing } from '@/src/core/theme';
 import {
+  fetchDeliveryNote,
   fetchGateOptions,
   lookupPlate,
   lookupVisitor,
   saveGateLog,
+  type DeliveryNoteInfo,
   type GateLinkOption,
   type GateOptions,
   type SaveGateLogInput,
   type VisitorMatch,
 } from '@/src/tenants/wayfarer/api/gate-api';
+import { saveSupplier } from '@/src/tenants/wayfarer/api/costs-api';
 import { splitFullName } from '@/src/tenants/wayfarer/lib/people-rules';
 import {
   GATE_ID_TYPES,
@@ -104,8 +109,21 @@ export function GateEntryScreen() {
   const [destination, setDestination] = useState('');
   const [mileage, setMileage] = useState('');
   const [deliveryNote, setDeliveryNote] = useState<GateLinkOption | null>(null);
+  const [deliveryNoteInfo, setDeliveryNoteInfo] = useState<DeliveryNoteInfo | null>(null);
+  const [deliveryNoteLoading, setDeliveryNoteLoading] = useState(false);
+  const [deliveryNoteError, setDeliveryNoteError] = useState<string | null>(null);
+  const [deliveryConfirmed, setDeliveryConfirmed] = useState(false);
+  const deliveryRequest = useRef(0);
 
   const [supplier, setSupplier] = useState<GateLinkOption | null>(null);
+  const [supplierDialogKind, setSupplierDialogKind] = useState<'supplier' | 'contractor' | null>(null);
+  const [supplierName, setSupplierName] = useState('');
+  const [supplierContact, setSupplierContact] = useState('');
+  const [supplierPhone, setSupplierPhone] = useState('');
+  const [supplierEmail, setSupplierEmail] = useState('');
+  const [supplierLocation, setSupplierLocation] = useState('');
+  const [supplierSaving, setSupplierSaving] = useState(false);
+  const [supplierError, setSupplierError] = useState<string | null>(null);
   const [contractorService, setContractorService] = useState<string | null>(null);
   const [supplierActivity, setSupplierActivity] = useState<string | null>(null);
   const [paymentMode, setPaymentMode] = useState<string | null>(null);
@@ -184,12 +202,97 @@ export function GateEntryScreen() {
         : current,
     );
   };
+  const resetDeliveryNote = () => {
+    deliveryRequest.current += 1;
+    setDeliveryNote(null);
+    setDeliveryNoteInfo(null);
+    setDeliveryNoteError(null);
+    setDeliveryNoteLoading(false);
+    setDeliveryConfirmed(false);
+  };
+
   const changePersonType = (value: string) => {
     setPersonType(value);
     setError(null);
     setVisitorMatch(null);
     if (!['Visitor', 'Contractor'].includes(value) && STANDARD_PERSON_TYPES.includes(value)) {
       setTools([]);
+    }
+    if (!['Supplier', 'Company Vehicle'].includes(value)) {
+      resetDeliveryNote();
+    }
+  };
+
+  const changeDeliveryNote = (option: GateLinkOption | null) => {
+    setDeliveryNote(option);
+    setDeliveryNoteInfo(null);
+    setDeliveryNoteError(null);
+    setDeliveryConfirmed(false);
+    const requestId = deliveryRequest.current + 1;
+    deliveryRequest.current = requestId;
+    if (!option) {
+      setDeliveryNoteLoading(false);
+      return;
+    }
+    setDeliveryNoteLoading(true);
+    fetchDeliveryNote(option.id)
+      .then((info) => {
+        if (requestId !== deliveryRequest.current) return;
+        setDeliveryNoteInfo(info);
+      })
+      .catch((err) => {
+        if (requestId !== deliveryRequest.current) return;
+        setDeliveryNoteError(mapAxiosError(err).message);
+      })
+      .finally(() => {
+        if (requestId === deliveryRequest.current) setDeliveryNoteLoading(false);
+      });
+  };
+
+  const openSupplierDialog = (kind: 'supplier' | 'contractor') => {
+    setSupplierDialogKind(kind);
+    setSupplierName('');
+    setSupplierContact('');
+    setSupplierPhone('');
+    setSupplierEmail('');
+    setSupplierLocation('');
+    setSupplierError(null);
+  };
+
+  const addGateSupplier = async () => {
+    if (!supplierDialogKind) return;
+    const name = supplierName.trim();
+    if (!name) {
+      setSupplierError(
+        `Enter the ${supplierDialogKind === 'contractor' ? 'contractor' : 'supplier'} name.`,
+      );
+      return;
+    }
+    setSupplierSaving(true);
+    setSupplierError(null);
+    try {
+      const saved = await saveSupplier({
+        supplierName: name,
+        supplierGroup: supplierDialogKind === 'contractor' ? 'Contractor' : 'Services',
+        supplierType: 'Company',
+        contactPerson: supplierContact.trim(),
+        contactPhone: supplierPhone.trim(),
+        contactEmail: supplierEmail.trim(),
+        location: supplierLocation.trim(),
+      });
+      setSupplier({
+        id: saved.id,
+        label: saved.name,
+        detail: [saved.supplierGroup, saved.id].filter(Boolean).join(' · '),
+      });
+      toast.showSuccess(
+        `${supplierDialogKind === 'contractor' ? 'Contractor' : 'Supplier'} ${saved.name} added.`,
+      );
+      setSupplierDialogKind(null);
+    } catch (err) {
+      setSupplierError(mapAxiosError(err).message);
+    } finally {
+      setSupplierSaving(false);
     }
   };
 
@@ -348,6 +451,9 @@ export function GateEntryScreen() {
     if (vehicleRequired && (!vehicleType || !plate)) {
       return fail('Choose the vehicle type and enter the number plate.');
     }
+    if (deliveryNote && !deliveryConfirmed) {
+      return fail('Confirm the goods on the delivery note before recording arrival.');
+    }
 
     const toolRows = tools
       .filter((row) => row.name.trim())
@@ -437,6 +543,7 @@ export function GateEntryScreen() {
         destination: destination.trim(),
         mileage: miles || 0,
         deliveryNote: deliveryNote?.id,
+        deliveryGoodsConfirmed: deliveryNote ? deliveryConfirmed : undefined,
         project: gateProject?.id,
         clientId,
       };
@@ -489,6 +596,7 @@ export function GateEntryScreen() {
         vehicleType: vehicleType || undefined,
         vehicleRegistration: plate || undefined,
         deliveryNote: deliveryNote?.id,
+        deliveryGoodsConfirmed: deliveryNote ? deliveryConfirmed : undefined,
         purchaseOrder: purchaseOrder?.id,
         project: gateProject?.id,
         clientId,
@@ -683,7 +791,7 @@ export function GateEntryScreen() {
             label="Delivery note"
             doctype="Delivery Note"
             value={deliveryNote}
-            onChange={setDeliveryNote}
+            onChange={changeDeliveryNote}
             placeholder="Optional delivery note"
           />
         </Card>
@@ -698,6 +806,14 @@ export function GateEntryScreen() {
             value={supplier}
             onChange={setSupplier}
             placeholder="Search contractor suppliers"
+          />
+          <Button
+            label="Add new contractor"
+            iconLeft="add-circle-outline"
+            size="sm"
+            variant="outline"
+            onPress={() => openSupplierDialog('contractor')}
+            style={s.addSupplierButton}
           />
           <OptionField
             kind="contractor_service"
@@ -729,6 +845,14 @@ export function GateEntryScreen() {
             onChange={setSupplier}
             placeholder="Search suppliers"
           />
+          <Button
+            label="Add new supplier"
+            iconLeft="add-circle-outline"
+            size="sm"
+            variant="outline"
+            onPress={() => openSupplierDialog('supplier')}
+            style={s.addSupplierButton}
+          />
           {nameField(personName, 'Actual person', 'First and last name', setPersonName)}
           {identityFields}
           <Input
@@ -742,7 +866,7 @@ export function GateEntryScreen() {
             label="Delivery note"
             doctype="Delivery Note"
             value={deliveryNote}
-            onChange={setDeliveryNote}
+            onChange={changeDeliveryNote}
             placeholder="Optional delivery note"
           />
           <LinkField
@@ -768,6 +892,80 @@ export function GateEntryScreen() {
             onChange={setPaymentMode}
             onCreated={addPaymentMode}
           />
+        </Card>
+      ) : null}
+
+      {deliveryNote ? (
+        <Card title="Delivery note goods">
+          {deliveryNoteLoading ? (
+            <Spinner label="Loading goods on this delivery note…" />
+          ) : deliveryNoteError ? (
+            <>
+              <Alert tone="warn">{deliveryNoteError}</Alert>
+              <Button
+                label="Try again"
+                size="sm"
+                variant="outline"
+                onPress={() => changeDeliveryNote(deliveryNote)}
+              />
+            </>
+          ) : deliveryNoteInfo ? (
+            <>
+              <Text style={s.dnMeta}>
+                {[
+                  deliveryNoteInfo.id,
+                  deliveryNoteInfo.customerName,
+                  deliveryNoteInfo.postingDate,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
+              {deliveryNoteInfo.projectName ? (
+                <Text style={s.dnMeta}>Event: {deliveryNoteInfo.projectName}</Text>
+              ) : null}
+              {deliveryNoteInfo.items.length === 0 ? (
+                <Text style={s.hint}>This delivery note has no goods listed.</Text>
+              ) : (
+                <View style={s.goodsList}>
+                  {deliveryNoteInfo.items.map((item, index) => (
+                    <View
+                      key={`${item.itemCode ?? 'item'}-${index}`}
+                      style={[s.goodsRow, index > 0 ? s.goodsDivider : null]}
+                    >
+                      <View style={s.goodsBody}>
+                        <Text style={s.goodsName}>
+                          {item.itemName ?? item.itemCode ?? 'Item'}
+                        </Text>
+                        {item.description &&
+                        item.description !== (item.itemName ?? item.itemCode) ? (
+                          <Text style={s.goodsDesc} numberOfLines={2}>
+                            {item.description}
+                          </Text>
+                        ) : null}
+                      </View>
+                      <Text style={s.goodsQty}>
+                        {item.qty} {item.uom ?? ''}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+              <Text style={s.hint}>
+                Check the goods at the gate against this list, then confirm before recording
+                arrival.
+              </Text>
+              <View style={s.confirmRow}>
+                <DecisionChip
+                  label={deliveryConfirmed ? 'Goods confirmed' : 'Confirm goods received'}
+                  selected={deliveryConfirmed}
+                  onPress={() => {
+                    setDeliveryConfirmed((value) => !value);
+                    if (error) setError(null);
+                  }}
+                />
+              </View>
+            </>
+          ) : null}
         </Card>
       ) : null}
 
@@ -862,6 +1060,80 @@ export function GateEntryScreen() {
           tap Check out on the open visit in the gate log.
         </Text>
       </View>
+
+      <Dialog
+        visible={!!supplierDialogKind}
+        onClose={() => {
+          if (!supplierSaving) setSupplierDialogKind(null);
+        }}
+        closeButton
+        align="left"
+        title={supplierDialogKind === 'contractor' ? 'Add contractor' : 'Add supplier'}
+        subtitle={
+          supplierDialogKind === 'contractor'
+            ? 'Saved in the Contractor group and selected for this gate entry.'
+            : 'Saved in the Services group and selected for this gate entry.'
+        }
+        busy={supplierSaving}
+        actions={
+          <>
+            <Button
+              label="Cancel"
+              variant="ghost"
+              size="sm"
+              disabled={supplierSaving}
+              onPress={() => setSupplierDialogKind(null)}
+            />
+            <Button
+              label={supplierDialogKind === 'contractor' ? 'Add contractor' : 'Add supplier'}
+              size="sm"
+              loading={supplierSaving}
+              onPress={() => void addGateSupplier()}
+            />
+          </>
+        }
+      >
+        <Input
+          label={supplierDialogKind === 'contractor' ? 'Contractor name' : 'Supplier name'}
+          value={supplierName}
+          onChangeText={(value) => {
+            setSupplierName(value);
+            if (supplierError) setSupplierError(null);
+          }}
+          placeholder="Business or person name"
+          autoCapitalize="words"
+        />
+        <Input
+          label="Contact person (optional)"
+          value={supplierContact}
+          onChangeText={setSupplierContact}
+          placeholder="Who to ask for"
+          autoCapitalize="words"
+        />
+        <Input
+          label="Phone (optional)"
+          value={supplierPhone}
+          onChangeText={setSupplierPhone}
+          placeholder="Phone number"
+          keyboardType="phone-pad"
+        />
+        <Input
+          label="Email (optional)"
+          value={supplierEmail}
+          onChangeText={setSupplierEmail}
+          placeholder="Email address"
+          keyboardType="email-address"
+          autoCapitalize="none"
+        />
+        <Input
+          label="Location (optional)"
+          value={supplierLocation}
+          onChangeText={setSupplierLocation}
+          placeholder="Area or town"
+          autoCapitalize="words"
+        />
+        {supplierError ? <Alert tone="danger">{supplierError}</Alert> : null}
+      </Dialog>
     </Screen>
   );
 }
@@ -893,6 +1165,49 @@ const s = StyleSheet.create({
     color: COLORS.primary,
     marginBottom: spacing.md,
   },
+  addSupplierButton: { alignSelf: 'flex-start', marginTop: -spacing.sm, marginBottom: spacing.md },
+  dnMeta: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize.xs,
+    color: COLORS.textSecondary,
+    marginBottom: spacing.xs,
+  },
+  goodsList: {
+    backgroundColor: COLORS.surfaceAlt,
+    borderRadius: borderRadius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    marginTop: spacing.xs,
+    marginBottom: spacing.sm,
+  },
+  goodsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+  },
+  goodsDivider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: COLORS.border,
+  },
+  goodsBody: { flex: 1, minWidth: 0 },
+  goodsName: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: fontSize.sm,
+    color: COLORS.text,
+  },
+  goodsDesc: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize.xs,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  goodsQty: {
+    fontFamily: fontFamily.monoBold,
+    fontSize: fontSize.sm,
+    color: COLORS.ink,
+  },
+  confirmRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
   employeeCard: {
     flexDirection: 'row',
     alignItems: 'center',

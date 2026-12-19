@@ -308,6 +308,32 @@ def tools_summary(tools):
     return text or None
 
 
+def delivery_goods_summary(delivery_note):
+    if not delivery_note:
+        return None
+    rows = frappe.get_all(
+        "Delivery Note Item",
+        filters={"parent": delivery_note, "parenttype": "Delivery Note"},
+        fields=["item_code", "item_name", "qty", "uom", "stock_uom"],
+        order_by="idx asc",
+        limit_page_length=200,
+    )
+    parts = []
+    for row in rows:
+        label = row.get("item_name") or row.get("item_code") or "Item"
+        quantity = frappe.utils.flt(row.get("qty"))
+        quantity_text = str(int(quantity)) if quantity == int(quantity) else str(quantity)
+        uom = row.get("uom") or row.get("stock_uom") or ""
+        part = str(label) + " x " + quantity_text
+        if uom:
+            part = part + " " + str(uom)
+        parts.append(part)
+    text = ", ".join(parts)
+    if len(text) > 500:
+        text = text[:500]
+    return text or None
+
+
 def upsert_visitor(person_name, id_type, id_number, phone, company):
     rows = frappe.get_all(
         "Visitor",
@@ -481,17 +507,9 @@ if not already_recorded:
 
     delivery_note = clean("delivery_note", 140)
     delivery_note_name = None
+    delivery_goods_confirmed = to_bool(frappe.form_dict.get("delivery_goods_confirmed"))
     project = clean("project", 140)
     project_name = None
-    if delivery_note:
-        delivery_note_name = (
-            frappe.db.get_value("Delivery Note", delivery_note, "customer_name")
-            or delivery_note
-        )
-        if not project:
-            project = frappe.db.get_value("Delivery Note", delivery_note, "project") or None
-    if project:
-        project_name = frappe.db.get_value("Project", project, "project_name") or project
 
     visit_purpose = clean("visit_purpose", 140)
     contractor_service = clean("contractor_service", 140)
@@ -532,6 +550,31 @@ if not already_recorded:
             delivery_note_name = original_doc.get("delivery_note_name")
         if not purchase_order:
             purchase_order = original_doc.get("purchase_order")
+
+    if delivery_note:
+        dn_row = frappe.db.get_value(
+            "Delivery Note",
+            delivery_note,
+            ["name", "customer_name", "project", "docstatus"],
+            as_dict=True,
+        )
+        if not dn_row:
+            frappe.throw("The selected delivery note was not found.")
+        if frappe.utils.cint(dn_row.get("docstatus")) == 2:
+            frappe.throw("That delivery note is cancelled.")
+        delivery_note_name = dn_row.get("customer_name") or delivery_note
+        if not project:
+            project = dn_row.get("project") or None
+        if original_doc and direction == "Out":
+            delivery_goods_confirmed = bool(original_doc.get("delivery_goods_confirmed"))
+        elif (
+            person_type in ("Supplier", "Company Vehicle")
+            and direction == "In"
+            and not delivery_goods_confirmed
+        ):
+            frappe.throw("Confirm the goods on the delivery note before recording arrival.")
+    if project:
+        project_name = frappe.db.get_value("Project", project, "project_name") or project
 
     if visit_purpose and not frappe.db.exists("Gate Purpose", visit_purpose):
         frappe.throw("Choose a valid visit purpose.")
@@ -678,7 +721,8 @@ if not already_recorded:
         duplicate_flag = visitor_result.get("flag")
         visitor_link = visitor.get("name") if visitor else None
 
-    items_text = clean("items", 500) or tools_summary(tools)
+    delivery_items_text = delivery_goods_summary(delivery_note)
+    items_text = clean("items", 500) or delivery_items_text or tools_summary(tools)
 
     doc_payload = {
         "doctype": "Gate Log",
@@ -700,6 +744,11 @@ if not already_recorded:
         "purchase_order": purchase_order if person_type == "Supplier" else None,
         "delivery_note": delivery_note if person_type in ("Supplier", "Company Vehicle") else None,
         "delivery_note_name": delivery_note_name,
+        "delivery_goods_confirmed": 1
+        if delivery_note
+        and person_type in ("Supplier", "Company Vehicle")
+        and delivery_goods_confirmed
+        else 0,
         "project": project,
         "project_name": project_name,
         "vehicle": vehicle_link,

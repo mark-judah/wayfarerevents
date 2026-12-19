@@ -385,6 +385,7 @@ def main():
         ("Gate Log", "vehicle_type", "Vehicle Type", "Link", "Vehicle Type", "vehicle_no", 0, 1),
         ("Gate Log", "tools", "Tools Declared", "Table", "Gate Log Item", "items", 0, 0),
         ("Gate Log", "duplicate_flag", "Duplicate Flag", "Small Text", None, "visitor", 1, 0),
+        ("Gate Log", "delivery_goods_confirmed", "Goods Confirmed", "Check", None, "delivery_note", 0, 0),
     ]
     for doctype, fieldname, label, fieldtype, options, after, read_only, in_list in fields:
         ok = ensure_custom_field(

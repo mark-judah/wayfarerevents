@@ -97,7 +97,16 @@ function GateRow({
         <LinkLine label="Activity" value={entry.supplierActivity} />
         <LinkLine label="Payment" value={entry.paymentMode} />
         <LinkLine label="PO" value={entry.purchaseOrder} />
-        <LinkLine label="Delivery" value={entry.deliveryNoteName ?? entry.deliveryNote} />
+        <LinkLine
+          label="Delivery"
+          value={
+            [entry.deliveryNote, entry.deliveryNoteName].filter(Boolean).join(' · ') || null
+          }
+        />
+        <LinkLine
+          label="Goods"
+          value={entry.deliveryGoodsConfirmed ? 'Confirmed against delivery note' : null}
+        />
         <LinkLine label="Event" value={entry.projectName ?? entry.project} />
         <LinkLine label="Driver" value={entry.driverName} />
         <LinkLine

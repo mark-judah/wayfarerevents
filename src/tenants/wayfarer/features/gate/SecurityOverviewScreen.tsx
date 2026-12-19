@@ -206,7 +206,20 @@ export function SecurityOverviewScreen({
             <DialogRow label="Purchase order" value={selected.purchaseOrder ?? undefined} />
             <DialogRow
               label="Delivery note"
-              value={selected.deliveryNoteName ?? selected.deliveryNote ?? undefined}
+              value={
+                [selected.deliveryNote, selected.deliveryNoteName].filter(Boolean).join(' · ') ||
+                undefined
+              }
+            />
+            <DialogRow
+              label="Goods confirmed"
+              value={
+                selected.deliveryNote
+                  ? selected.deliveryGoodsConfirmed
+                    ? 'Confirmed at gate'
+                    : 'Not confirmed'
+                  : undefined
+              }
             />
             <DialogRow
               label="Event"

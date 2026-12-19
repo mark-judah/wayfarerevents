@@ -53,6 +53,8 @@ if doctype == "Supplier":
         filters["supplier_group"] = "Contractor"
 elif doctype == "Employee":
     filters["status"] = "Active"
+elif doctype == "Delivery Note":
+    filters["docstatus"] = ["<", 2]
     if employee_type == "casual":
         filters["employment_type"] = "Casual"
     elif employee_type == "staff":

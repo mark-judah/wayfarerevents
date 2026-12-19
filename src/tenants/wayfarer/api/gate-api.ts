@@ -32,6 +32,7 @@ export type GateLogEntry = {
   purchaseOrder: string | null;
   deliveryNote: string | null;
   deliveryNoteName: string | null;
+  deliveryGoodsConfirmed?: boolean;
   project: string | null;
   projectName: string | null;
   vehicle: string | null;
@@ -136,6 +137,7 @@ export type SaveGateLogInput = {
   paymentMode?: string;
   purchaseOrder?: string;
   deliveryNote?: string;
+  deliveryGoodsConfirmed?: boolean;
   project?: string;
   vehicle?: string;
   vehicleType?: string;
@@ -182,6 +184,7 @@ export async function saveGateLog(input: SaveGateLogInput): Promise<SaveGateLogR
       payment_mode: input.paymentMode ?? '',
       purchase_order: input.purchaseOrder ?? '',
       delivery_note: input.deliveryNote ?? '',
+      delivery_goods_confirmed: input.deliveryGoodsConfirmed ? 1 : 0,
       project: input.project ?? '',
       vehicle: input.vehicle ?? '',
       vehicle_type: input.vehicleType ?? '',
@@ -198,6 +201,54 @@ export async function saveGateLog(input: SaveGateLogInput): Promise<SaveGateLogR
     },
   });
   return payload.data;
+}
+
+export type DeliveryNoteItem = {
+  itemCode: string | null;
+  itemName: string | null;
+  description: string | null;
+  qty: number;
+  uom: string | null;
+  warehouse: string | null;
+};
+
+export type DeliveryNoteInfo = {
+  id: string;
+  customer: string | null;
+  customerName: string | null;
+  postingDate: string | null;
+  status: string | null;
+  docstatus: number;
+  project: string | null;
+  projectName: string | null;
+  items: DeliveryNoteItem[];
+  itemCount: number;
+  totalQty: number;
+  grandTotal: number;
+};
+
+/** Delivery Note goods for the gate to verify and confirm before entry. */
+export async function fetchDeliveryNote(name: string): Promise<DeliveryNoteInfo> {
+  const payload = await callScript<DeliveryNoteInfo>({
+    method: 'GET',
+    url: '/api/method/getDeliveryNote',
+    params: { name },
+  });
+  const data = payload.data;
+  return {
+    id: data?.id ?? name,
+    customer: data?.customer ?? null,
+    customerName: data?.customerName ?? null,
+    postingDate: data?.postingDate ?? null,
+    status: data?.status ?? null,
+    docstatus: data?.docstatus ?? 0,
+    project: data?.project ?? null,
+    projectName: data?.projectName ?? null,
+    items: Array.isArray(data?.items) ? data.items : [],
+    itemCount: data?.itemCount ?? (Array.isArray(data?.items) ? data.items.length : 0),
+    totalQty: data?.totalQty ?? 0,
+    grandTotal: data?.grandTotal ?? 0,
+  };
 }
 
 export type GateOptions = {

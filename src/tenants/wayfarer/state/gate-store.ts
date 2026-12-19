@@ -52,6 +52,7 @@ function checkoutInput(entry: GateLogEntry, toolsReturned = false): SaveGateLogI
     paymentMode: entry.paymentMode ?? undefined,
     purchaseOrder: entry.purchaseOrder ?? undefined,
     deliveryNote: entry.deliveryNote ?? undefined,
+    deliveryGoodsConfirmed: entry.deliveryGoodsConfirmed ?? undefined,
     project: entry.project ?? undefined,
     vehicle: entry.vehicle ?? undefined,
     vehicleType: entry.vehicleType ?? undefined,

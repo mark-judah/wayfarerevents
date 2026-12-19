@@ -14,21 +14,33 @@ ALLOWED_ROLES = (
     "Purchase Manager",
     "Purchase User",
 )
+GATE_ROLES = (
+    "Security",
+    "Wayfarer Security",
+    "Guard",
+    "Wayfarer Guard",
+    "Security Supervisor",
+    "Wayfarer Security Supervisor",
+)
 
 user = frappe.session.user
 if not user or user == "Guest":
     frappe.throw("Not signed in.", frappe.AuthenticationError)
 
 allowed = user == "Administrator"
+gate_allowed = False
 if not allowed:
     for role_row in frappe.get_all(
         "Has Role",
         filters={"parent": user, "parenttype": "User"},
         fields=["role"],
     ):
-        if role_row.get("role") in ALLOWED_ROLES:
+        role_name = role_row.get("role")
+        if role_name in ALLOWED_ROLES:
             allowed = True
-if not allowed:
+        if role_name in GATE_ROLES:
+            gate_allowed = True
+if not allowed and not gate_allowed:
     frappe.throw("Not permitted.")
 
 
@@ -40,6 +52,8 @@ def clean(name, max_len=140):
 
 
 supplier_id = clean("id", 140)
+if supplier_id and not allowed:
+    frappe.throw("Only the Project Manager or Finance can edit an existing supplier.")
 supplier_name = clean("supplier_name", 140)
 group = clean("supplier_group", 80)
 supplier_type = clean("supplier_type", 40) or "Company"
