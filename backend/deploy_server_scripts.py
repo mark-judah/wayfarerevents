@@ -76,10 +76,9 @@ def main():
     else:
         paths = sorted(SCRIPTS.glob("*.py"))
 
-    # The OTA manifest endpoint must stay behind the old mobile-kit path and
-    # answer phones before sign-in.
+    # The OTA manifest endpoint must answer phones before sign-in.
     GUEST_SCRIPTS = {"otaManifest"}
-    API_METHODS = {"otaManifest": "upande_mobile.api.ota.manifest"}
+    API_METHODS = {"otaManifest": "wayfarer.api.ota.manifest"}
 
     failed = 0
     for path in paths:

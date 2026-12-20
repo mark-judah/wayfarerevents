@@ -81,5 +81,5 @@ export function EventsHubScreen() {
 
 const s = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  switcher: { paddingHorizontal: spacing.gutter, paddingTop: 5 },
+  switcher: { paddingHorizontal: spacing.gutter, paddingTop: 12 },
 });

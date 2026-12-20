@@ -7,13 +7,10 @@
  * signing config, driven by Gradle properties so no secret lands in the repo:
  *
  *   ./gradlew assembleRelease \
- *     -PUPANDE_STORE_FILE=/abs/path/release.keystore \
- *     -PUPANDE_STORE_PASSWORD=... \
- *     -PUPANDE_KEY_ALIAS=... \
- *     -PUPANDE_KEY_PASSWORD=...
- *
- * The UPANDE_* names are what the mobile-kit GitHub release workflow passes.
- * The older WAYFARER_* names still work for local builds.
+ *     -PWAYFARER_STORE_FILE=/abs/path/release.keystore \
+ *     -PWAYFARER_STORE_PASSWORD=... \
+ *     -PWAYFARER_KEY_ALIAS=... \
+ *     -PWAYFARER_KEY_PASSWORD=...
  *
  * Without those properties (a local release build, say) the build falls back to
  * debug signing instead of failing.
@@ -21,18 +18,12 @@
 
 const { withAppBuildGradle } = require('expo/config-plugins');
 
-const MARKER = 'UPANDE_STORE_FILE';
-const LEGACY_MARKER = 'WAYFARER_STORE_FILE';
+const MARKER = 'WAYFARER_STORE_FILE';
 
 const RELEASE_SIGNING_CONFIG = `
         release {
             if (project.hasProperty('${MARKER}')) {
                 storeFile file(project.property('${MARKER}'))
-                storePassword project.property('UPANDE_STORE_PASSWORD')
-                keyAlias project.property('UPANDE_KEY_ALIAS')
-                keyPassword project.property('UPANDE_KEY_PASSWORD')
-            } else if (project.hasProperty('${LEGACY_MARKER}')) {
-                storeFile file(project.property('${LEGACY_MARKER}'))
                 storePassword project.property('WAYFARER_STORE_PASSWORD')
                 keyAlias project.property('WAYFARER_KEY_ALIAS')
                 keyPassword project.property('WAYFARER_KEY_PASSWORD')
@@ -40,7 +31,7 @@ const RELEASE_SIGNING_CONFIG = `
         }`;
 
 const RELEASE_SIGNING_REFERENCE = `
-            if (project.hasProperty('${MARKER}') || project.hasProperty('${LEGACY_MARKER}')) {
+            if (project.hasProperty('${MARKER}')) {
                 signingConfig signingConfigs.release
             } else {
                 signingConfig signingConfigs.debug

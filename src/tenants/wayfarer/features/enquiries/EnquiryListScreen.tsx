@@ -174,7 +174,7 @@ export function EnquiryListScreen({ embedded = false }: { embedded?: boolean } =
 }
 
 const s = StyleSheet.create({
-  controls: { paddingHorizontal: spacing.gutter, paddingTop: spacing.sm },
+  controls: { paddingHorizontal: spacing.gutter, paddingTop: 12 },
   inlineError: {
     flexDirection: 'row',
     alignItems: 'center',

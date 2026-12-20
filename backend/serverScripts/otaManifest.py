@@ -1,6 +1,6 @@
 # OTA manifest body for Wayfarer Field.
 # The expo-updates client requests
-# /api/method/upande_mobile.api.ota.manifest?app=Wayfarer%20Field
+# /api/method/wayfarer.api.ota.manifest?app=Wayfarer%20Field
 # with the expo-runtime-version header. Server Scripts cannot read request
 # headers or set HTTP response headers, so this script serves the manifest for
 # the current runtime (1.5) and Nginx must add `expo-protocol-version: 1`.

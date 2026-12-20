@@ -15,8 +15,8 @@ import { formatMoney } from '@/src/tenants/wayfarer/lib/format';
 import { claimMilestones } from '@/src/tenants/wayfarer/lib/milestones';
 import { canApproveClaims, resolveRole } from '@/src/tenants/wayfarer/navigation';
 import { useEventDetailStore } from '@/src/tenants/wayfarer/state/event-detail-store';
-import { StatusChip } from '../shared/StatusChip';
-import { DetailHero, DetailNote, DetailRow, Section, SummaryCard } from '../shared/Detail';
+import { DetailNote, DetailRow, Section, SummaryCard } from '../shared/Detail';
+import { StickyDetailScreen } from '../shared/StickyDetailScreen';
 
 export function ClaimDetailScreen() {
   const params = useLocalSearchParams<{ id?: string; event?: string }>();
@@ -88,13 +88,31 @@ export function ClaimDetailScreen() {
   const difference = claim ? claim.claimed - claim.sanctioned : 0;
   const progress = claim ? claimMilestones(claim) : null;
 
+  if (showLoading || !claim || !detail) {
+    return (
+      <Screen
+        title="Claim"
+        back
+        loading={showLoading}
+        error={!claim && !showLoading ? error ?? 'Claim not found on this event.' : null}
+        onRetry={needsLoad ? () => load(eventId) : undefined}
+        onRefresh={matchesEvent ? refresh : undefined}
+      >
+        <View />
+      </Screen>
+    );
+  }
+
   return (
-    <Screen
-      title="Claim"
-      back
-      loading={showLoading}
-      error={!claim && !showLoading ? error ?? 'Claim not found on this event.' : null}
-      onRetry={needsLoad ? () => load(eventId) : undefined}
+    <StickyDetailScreen
+      genericTitle="Claim"
+      heading={claim.employeeName}
+      status={{ label: claim.status, tone: claim.statusTone }}
+      meta={[
+        { icon: 'calendar-outline', text: formatDateLong(claim.date) },
+        { icon: 'receipt-outline', text: claim.id },
+        { icon: 'business-outline', text: detail.event.name },
+      ]}
       onRefresh={matchesEvent ? refresh : undefined}
       footer={
         canApproveThis ? (
@@ -102,67 +120,50 @@ export function ClaimDetailScreen() {
         ) : undefined
       }
     >
-      {claim && detail ? (
-        <>
-          <DetailHero
-            chips={
-              <>
-                <StatusChip label={claim.status} tone={claim.statusTone} />
-                <Text style={s.date}>{formatDateLong(claim.date)}</Text>
-              </>
-            }
-            title={claim.employeeName}
-            subtitle={detail.event.name}
-            meta={[
-              { icon: 'receipt-outline', text: claim.id },
-              { icon: 'pricetag-outline', text: claim.approvalStatus ?? 'No approval state' },
-            ]}
-          />
+      <>
+            <SummaryCard>
+              <Text style={s.summaryLabel}>Claimed</Text>
+              <Text style={s.summaryValue} numberOfLines={1} adjustsFontSizeToFit>
+                {formatMoney(claim.claimed)}
+              </Text>
+              <View style={s.summaryDivider} />
+              <View style={s.metricRow}>
+                <Metric label="Sanctioned" value={formatMoney(claim.sanctioned)} />
+                <Metric label="Reimbursed" value={formatMoney(claim.reimbursed)} />
+                <Metric label="Difference" value={formatMoney(difference)} />
+              </View>
+            </SummaryCard>
 
-          <SummaryCard>
-            <Text style={s.summaryLabel}>Claimed</Text>
-            <Text style={s.summaryValue} numberOfLines={1} adjustsFontSizeToFit>
-              {formatMoney(claim.claimed)}
-            </Text>
-            <View style={s.summaryDivider} />
-            <View style={s.metricRow}>
-              <Metric label="Sanctioned" value={formatMoney(claim.sanctioned)} />
-              <Metric label="Reimbursed" value={formatMoney(claim.reimbursed)} />
-              <Metric label="Difference" value={formatMoney(difference)} />
-            </View>
-          </SummaryCard>
+            {progress ? (
+              <MilestoneTracker steps={progress.steps} style={{ marginBottom: spacing.md }} />
+            ) : null}
 
-          {progress ? (
-            <MilestoneTracker steps={progress.steps} style={{ marginBottom: spacing.md }} />
-          ) : null}
+            {claim.paymentDate || claim.paymentReference ? (
+              <Section title="Payment">
+                <DetailRow label="Paid on" value={claim.paymentDate ? formatDateLong(claim.paymentDate) : '—'} />
+                <DetailRow label="Reference" value={claim.paymentReference ?? '—'} />
+                <DetailRow label="Payment entry" value={claim.paymentEntry ?? '—'} />
+              </Section>
+            ) : null}
 
-          {claim.paymentDate || claim.paymentReference ? (
-            <Section title="Payment">
-              <DetailRow label="Paid on" value={claim.paymentDate ? formatDateLong(claim.paymentDate) : '—'} />
-              <DetailRow label="Reference" value={claim.paymentReference ?? '—'} />
-              <DetailRow label="Payment entry" value={claim.paymentEntry ?? '—'} />
+            <Section title="Claim details">
+              <DetailRow label="Event" value={detail.event.name} />
+              <DetailRow label="Employee" value={claim.employeeName} />
+              <DetailRow label="Employee ID" value={claim.employee} />
+              <DetailRow label="Status" value={claim.status} />
+              <DetailRow label="Approval" value={claim.approvalStatus ?? '—'} />
+              <DetailRow label="Shift" value={claim.shift ?? '—'} />
             </Section>
-          ) : null}
 
-          <Section title="Claim details">
-            <DetailRow label="Event" value={detail.event.name} />
-            <DetailRow label="Employee" value={claim.employeeName} />
-            <DetailRow label="Employee ID" value={claim.employee} />
-            <DetailRow label="Status" value={claim.status} />
-            <DetailRow label="Approval" value={claim.approvalStatus ?? '—'} />
-            <DetailRow label="Shift" value={claim.shift ?? '—'} />
-          </Section>
-
-          <DetailNote>
-            {claim.docstatus === 0
-              ? canApprove
-                ? 'Approval sanctions the full claimed amount and submits the claim for payment.'
-                : 'Only the Project Manager or Director can approve expense claims.'
-              : 'Approval submits the claim for payment. The Project Manager records payment and reference in the app.'}
-          </DetailNote>
-        </>
-      ) : null}
-    </Screen>
+            <DetailNote>
+              {claim.docstatus === 0
+                ? canApprove
+                  ? 'Approval sanctions the full claimed amount and submits the claim for payment.'
+                  : 'Only the Project Manager or Director can approve expense claims.'
+                : 'Approval submits the claim for payment. The Project Manager records payment and reference in the app.'}
+            </DetailNote>
+      </>
+    </StickyDetailScreen>
   );
 }
 

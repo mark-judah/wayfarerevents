@@ -206,7 +206,7 @@ export function ContactsScreen() {
 }
 
 const s = StyleSheet.create({
-  controls: { paddingHorizontal: spacing.gutter, paddingTop: 0 },
+  controls: { paddingHorizontal: spacing.gutter, paddingTop: 12 },
   inlineError: {
     fontFamily: fontFamily.regular,
     fontSize: 12,

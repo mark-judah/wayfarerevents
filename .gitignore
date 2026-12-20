@@ -53,9 +53,6 @@ yarn-error.log*
 __pycache__/
 *.pyc
 
-# @upande/mobile-kit: local answers and backups (not for git)
-upande-mobile-kit.json
-.upande-mobile-kit/
 
 # built by `npm run ota:build`; published to the Pages branch, not committed here
 ota/

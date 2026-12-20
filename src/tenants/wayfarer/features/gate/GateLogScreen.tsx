@@ -374,7 +374,7 @@ export function GateLogScreen({ embedded = false }: { embedded?: boolean } = {})
 }
 
 const s = StyleSheet.create({
-  controls: { paddingHorizontal: spacing.gutter, paddingTop: 0 },
+  controls: { paddingHorizontal: spacing.gutter, paddingTop: 12 },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
   searchField: { flex: 1, marginBottom: 0 },
   filterBtn: {

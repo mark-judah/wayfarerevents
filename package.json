@@ -14,11 +14,11 @@
     "test:ci": "jest --ci",
     "typecheck": "tsc --noEmit",
     "export:android": "expo export --platform android",
-    "version:next": "upande-mobile-kit version",
-    "version:apply": "upande-mobile-kit version --apply",
-    "version:notes": "upande-mobile-kit version --keep-version --notes",
-    "ota:build": "upande-mobile-kit publish-ota",
-    "kit:doctor": "upande-mobile-kit doctor"
+    "version:next": "node scripts/version.mjs",
+    "version:apply": "node scripts/version.mjs --apply",
+    "version:notes": "node scripts/version.mjs --notes",
+    "ota:build": "node scripts/publish-ota.mjs",
+    "doctor": "npx expo-doctor"
   },
   "dependencies": {
     "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
@@ -26,7 +26,6 @@
     "@expo/vector-icons": "^15.0.3",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-navigation/bottom-tabs": "^7.4.0",
-    "@upande/mobile-kit": "github:mark-judah/upande-mobile-kit#v0.18.1",
     "axios": "^1.15.2",
     "expo": "~58.1.4",
     "expo-build-properties": "~58.0.11",

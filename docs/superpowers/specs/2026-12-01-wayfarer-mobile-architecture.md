@@ -2,11 +2,11 @@
 
 Status: adopted — implemented 2026-12-01 (see `docs/superpowers/plans/2026-12-01-wayfarer-mobile-replacement.md`)
 Date: 2026-12-01
-Source studied: `/home/jk/Projects/upande-packhouse` (Expo app, 177 files excluding `node_modules`/`dist`)
+Reference: earlier Expo mobile architecture study
 
 ## Intent
 
-Build the Wayfarer field app from the "Wayfarer Field App" artifact as an **Expo React Native** app, reusing the architecture of the `upande_packhouse` mobile app: same shell, same layering, same API/auth approach, same state and UI conventions, same release process. The existing Next.js scaffold was **not** the target runtime and was replaced. Only the `create-next-app` scaffold was ever committed, so there was no BFF work to archive; git history is the record.
+Build the Wayfarer field app from the "Wayfarer Field App" artifact as an **Expo React Native** app with the shell, layering, API/auth approach, state and UI conventions, and release process described in this spec. The existing Next.js scaffold was **not** the target runtime and was replaced. Only the `create-next-app` scaffold was ever committed, so there was no BFF work to archive; git history is the record.
 
 The backend stays: Server Scripts of type API on the Wayfarer Frappe site, documented in `backend-rules.md`. The Expo app talks to them directly with the user's Frappe session cookie, exactly as packhouse does.
 

@@ -10,12 +10,11 @@ import { COLORS, fontFamily, spacing } from '@/src/core/theme';
 import { formatDays, formatMoney } from '@/src/tenants/wayfarer/lib/format';
 import { useCasualDetailStore } from '@/src/tenants/wayfarer/state/casual-detail-store';
 import { StatusChip } from '../shared/StatusChip';
-import { EmploymentChip } from '../shared/PersonChips';
-import { PersonPhoto } from '../shared/PersonPhoto';
 import { resetCrewPassword } from '@/src/tenants/wayfarer/api/people-api';
 import { useAuthStore } from '@/src/core/auth/store';
 import { canViewEvents, resolveRole } from '@/src/tenants/wayfarer/navigation';
-import { DetailHero, DetailNote, DetailRow, Section, SummaryCard } from '../shared/Detail';
+import { DetailNote, DetailRow, Section, SummaryCard } from '../shared/Detail';
+import { StickyDetailScreen, type DetailHeaderMeta } from '../shared/StickyDetailScreen';
 
 export function CasualDetailScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
@@ -72,180 +71,175 @@ export function CasualDetailScreen() {
     );
   };
 
+  if (!detail || !employee) {
+    return (
+      <Screen
+        title="Person"
+        back
+        loading={loading && !detail}
+        error={!detail ? error : null}
+        onRetry={() => load(id)}
+        onRefresh={refresh}
+      >
+        <View />
+      </Screen>
+    );
+  }
+
+  const meta: DetailHeaderMeta[] = [
+    {
+      icon: 'card-outline',
+      text: employee.designation ? `${employee.id} · ${employee.designation}` : employee.id,
+    },
+  ];
+  if (employee.location) meta.push({ icon: 'location-outline', text: employee.location });
+  if (employee.phone) meta.push({ icon: 'call-outline', text: employee.phone });
+
   return (
-    <Screen
-      title="Person"
-      back
-      loading={loading && !detail}
-      error={!detail ? error : null}
-      onRetry={() => load(id)}
+    <StickyDetailScreen
+      genericTitle="Person"
+      heading={employee.name}
+      status={{ label: employee.status, tone: employee.statusTone }}
+      meta={meta}
       onRefresh={refresh}
     >
-      {detail && employee ? (
-        <>
-          <View style={s.photoWrap}>
-            <PersonPhoto photo={employee.photo} name={employee.name} size={96} />
-          </View>
-          <DetailHero
-            chips={
-              <>
-                <StatusChip label={employee.status} tone={employee.statusTone} />
-                <EmploymentChip employmentType={employee.employmentType} />
-              </>
-            }
-            title={employee.name}
-            subtitle={
-              employee.designation
-                ? `${employee.id} · ${employee.designation}`
-                : employee.id
-            }
-            meta={[
-              ...(employee.location
-                ? [{ icon: 'location-outline' as const, text: employee.location }]
-                : []),
-              ...(employee.phone
-                ? [{ icon: 'call-outline' as const, text: employee.phone }]
-                : []),
-            ]}
-          />
+      <>
+            <SummaryCard>
+              <View style={s.metricRow}>
+                <Metric label="Events" value={String(detail.eventCount)} />
+                <Metric label="Worked" value={`${detail.summary.workedDays}d`} />
+                <Metric label="Last in" value={detail.summary.lastDateLabel} />
+              </View>
+              <View style={s.progressTrack}>
+                <View
+                  style={[
+                    s.progressFill,
+                    {
+                      width: `${
+                        detail.summary.workedDays > 0
+                          ? Math.round(
+                              (detail.summary.presentDays / detail.summary.workedDays) * 100,
+                            )
+                          : 0
+                      }%`,
+                    },
+                  ]}
+                />
+              </View>
+              <Text style={s.progressLabel}>
+                {detail.summary.presentDays} present · {detail.summary.halfDays} half ·{' '}
+                {detail.summary.absentDays} absent
+              </Text>
+            </SummaryCard>
 
-          <SummaryCard>
-            <View style={s.metricRow}>
-              <Metric label="Events" value={String(detail.eventCount)} />
-              <Metric label="Worked" value={`${detail.summary.workedDays}d`} />
-              <Metric label="Last in" value={detail.summary.lastDateLabel} />
-            </View>
-            <View style={s.progressTrack}>
-              <View
-                style={[
-                  s.progressFill,
-                  {
-                    width: `${
-                      detail.summary.workedDays > 0
-                        ? Math.round(
-                            (detail.summary.presentDays / detail.summary.workedDays) * 100,
-                          )
-                        : 0
-                    }%`,
-                  },
-                ]}
-              />
-            </View>
-            <Text style={s.progressLabel}>
-              {detail.summary.presentDays} present · {detail.summary.halfDays} half ·{' '}
-              {detail.summary.absentDays} absent
-            </Text>
-          </SummaryCard>
-
-          <Section title="Employee">
-            <DetailRow label="Employment type" value={employee.employmentType} />
-            <DetailRow label="Company" value={employee.company ?? '—'} />
-            <DetailRow label="Phone" value={employee.phone ?? '—'} />
-            <DetailRow label="Email" value={employee.email ?? '—'} />
-            <DetailRow label="ID number" value={employee.idNumber ?? '—'} />
-            <DetailRow label="Location" value={employee.location ?? '—'} />
-            <DetailRow label="Photo" value={employee.photo ? 'Uploaded' : 'Not uploaded'} />
-            <DetailRow label="App account" value={employee.hasAccount ? 'Yes' : 'Not yet created'} />
-            <DetailRow label="User" value={employee.userId ?? '—'} />
-            <DetailRow label="Joined" value={employee.dateOfJoiningLabel} />
-          </Section>
-
-          <Section title="Person actions">
-            <View style={s.actions}>
-              <Button
-                label="Edit profile"
-                iconLeft="create-outline"
-                variant="outline"
-                onPress={() => router.push({ pathname: '/crew/edit', params: { id: employee.id } })}
-                style={s.actionBtn}
-              />
-              <Button
-                label="Reset password"
-                iconLeft="key-outline"
-                variant="outline"
-                loading={resetting}
-                onPress={confirmReset}
-                style={s.actionBtn}
-              />
-            </View>
-          </Section>
-
-          {employee.nextOfKin || employee.nextOfKinPhone ? (
-            <Section title="Next of kin">
-              <DetailRow label="Name" value={employee.nextOfKin ?? '—'} />
-              <DetailRow label="Phone" value={employee.nextOfKinPhone ?? '—'} />
+            <Section title="Employee">
+              <DetailRow label="Employment type" value={employee.employmentType} />
+              <DetailRow label="Company" value={employee.company ?? '—'} />
+              <DetailRow label="Phone" value={employee.phone ?? '—'} />
+              <DetailRow label="Email" value={employee.email ?? '—'} />
+              <DetailRow label="ID number" value={employee.idNumber ?? '—'} />
+              <DetailRow label="Location" value={employee.location ?? '—'} />
+              <DetailRow label="Photo" value={employee.photo ? 'Uploaded' : 'Not uploaded'} />
+              <DetailRow label="App account" value={employee.hasAccount ? 'Yes' : 'Not yet created'} />
+              <DetailRow label="User" value={employee.userId ?? '—'} />
+              <DetailRow label="Joined" value={employee.dateOfJoiningLabel} />
             </Section>
-          ) : null}
 
-          <Section title="Attendance summary">
-            <DetailRow label="Present days" value={String(detail.summary.presentDays)} />
-            <DetailRow label="Half days" value={String(detail.summary.halfDays)} />
-            <DetailRow label="Absent days" value={String(detail.summary.absentDays)} />
-            <DetailRow label="Worked days" value={String(detail.summary.workedDays)} />
-            <DetailRow label="Last attendance" value={detail.summary.lastDateLabel} />
-          </Section>
+            <Section title="Person actions">
+              <View style={s.actions}>
+                <Button
+                  label="Edit profile"
+                  iconLeft="create-outline"
+                  variant="outline"
+                  onPress={() => router.push({ pathname: '/crew/edit', params: { id: employee.id } })}
+                  style={s.actionBtn}
+                />
+                <Button
+                  label="Reset password"
+                  iconLeft="key-outline"
+                  variant="outline"
+                  loading={resetting}
+                  onPress={confirmReset}
+                  style={s.actionBtn}
+                />
+              </View>
+            </Section>
 
-          <Section title={`Event history (${detail.assignments.length})`}>
-            {detail.assignments.length === 0 ? (
-              <Text style={s.muted}>Not assigned to an event.</Text>
-            ) : (
-              detail.assignments.map((assignment, index) => (
-                <Pressable
-                  key={`${assignment.id}-${index}`}
-                  disabled={!canOpenEvent}
-                  accessibilityRole={canOpenEvent ? 'button' : undefined}
-                  onPress={
-                    canOpenEvent
-                      ? () => router.push({ pathname: '/event/[id]', params: { id: assignment.id } })
-                      : undefined
-                  }
-                  style={({ pressed }) => [s.assignment, pressed && canOpenEvent && { opacity: 0.8 }]}
-                >
-                  <View style={s.assignmentTop}>
-                    <Text style={s.assignmentName} numberOfLines={1}>{assignment.name}</Text>
-                    <StatusChip label={assignment.status} tone={assignment.statusTone} dot={false} />
-                  </View>
-                  <Text style={s.assignmentMeta} numberOfLines={1}>
-                    {assignment.dateRange} / {assignment.role}
-                  </Text>
-                  <View style={s.assignmentBottom}>
-                    <Text style={s.assignmentMeta}>
-                      {formatDays(assignment.days)} / {formatMoney(assignment.rate)}/day
+            {employee.nextOfKin || employee.nextOfKinPhone ? (
+              <Section title="Next of kin">
+                <DetailRow label="Name" value={employee.nextOfKin ?? '—'} />
+                <DetailRow label="Phone" value={employee.nextOfKinPhone ?? '—'} />
+              </Section>
+            ) : null}
+
+            <Section title="Attendance summary">
+              <DetailRow label="Present days" value={String(detail.summary.presentDays)} />
+              <DetailRow label="Half days" value={String(detail.summary.halfDays)} />
+              <DetailRow label="Absent days" value={String(detail.summary.absentDays)} />
+              <DetailRow label="Worked days" value={String(detail.summary.workedDays)} />
+              <DetailRow label="Last attendance" value={detail.summary.lastDateLabel} />
+            </Section>
+
+            <Section title={`Event history (${detail.assignments.length})`}>
+              {detail.assignments.length === 0 ? (
+                <Text style={s.muted}>Not assigned to an event.</Text>
+              ) : (
+                detail.assignments.map((assignment, index) => (
+                  <Pressable
+                    key={`${assignment.id}-${index}`}
+                    disabled={!canOpenEvent}
+                    accessibilityRole={canOpenEvent ? 'button' : undefined}
+                    onPress={
+                      canOpenEvent
+                        ? () => router.push({ pathname: '/event/[id]', params: { id: assignment.id } })
+                        : undefined
+                    }
+                    style={({ pressed }) => [s.assignment, pressed && canOpenEvent && { opacity: 0.8 }]}
+                  >
+                    <View style={s.assignmentTop}>
+                      <Text style={s.assignmentName} numberOfLines={1}>{assignment.name}</Text>
+                      <StatusChip label={assignment.status} tone={assignment.statusTone} dot={false} />
+                    </View>
+                    <Text style={s.assignmentMeta} numberOfLines={1}>
+                      {assignment.dateRange} / {assignment.role}
                     </Text>
-                    <Text style={s.assignmentAmount}>{formatMoney(assignment.amount)}</Text>
-                  </View>
-                  <Text style={s.assignmentAttendance}>
-                    {assignment.attendance.presentDays} present / {assignment.attendance.halfDays}{' '}
-                    half / {assignment.attendance.absentDays} absent
-                  </Text>
-                </Pressable>
-              ))
-            )}
-          </Section>
+                    <View style={s.assignmentBottom}>
+                      <Text style={s.assignmentMeta}>
+                        {formatDays(assignment.days)} / {formatMoney(assignment.rate)}/day
+                      </Text>
+                      <Text style={s.assignmentAmount}>{formatMoney(assignment.amount)}</Text>
+                    </View>
+                    <Text style={s.assignmentAttendance}>
+                      {assignment.attendance.presentDays} present / {assignment.attendance.halfDays}{' '}
+                      half / {assignment.attendance.absentDays} absent
+                    </Text>
+                  </Pressable>
+                ))
+              )}
+            </Section>
 
-          <Section title={`Attendance history (${detail.attendance.length})`}>
-            {detail.attendance.length === 0 ? (
-              <Text style={s.muted}>No attendance recorded.</Text>
-            ) : (
-              detail.attendance.slice(0, 100).map((row) => (
-                <View key={row.id} style={s.historyRow}>
-                  <View style={s.historyBody}>
-                    <Text style={s.historyDate}>{row.dateLabel}</Text>
-                    <Text style={s.historyEvent} numberOfLines={1}>{row.eventName}</Text>
+            <Section title={`Attendance history (${detail.attendance.length})`}>
+              {detail.attendance.length === 0 ? (
+                <Text style={s.muted}>No attendance recorded.</Text>
+              ) : (
+                detail.attendance.slice(0, 100).map((row) => (
+                  <View key={row.id} style={s.historyRow}>
+                    <View style={s.historyBody}>
+                      <Text style={s.historyDate}>{row.dateLabel}</Text>
+                      <Text style={s.historyEvent} numberOfLines={1}>{row.eventName}</Text>
+                    </View>
+                    <StatusChip label={row.status} tone={row.statusTone} dot={false} />
                   </View>
-                  <StatusChip label={row.status} tone={row.statusTone} dot={false} />
-                </View>
-              ))
-            )}
-          </Section>
+                ))
+              )}
+            </Section>
 
-          <DetailNote>
-            The event a casual attended comes from Attendance.custom_project. Assignments come
-            from the event team table.
-          </DetailNote>
-        </>
-      ) : null}
-    </Screen>
+            <DetailNote>
+              The event a casual attended comes from Attendance.custom_project. Assignments come
+              from the event team table.
+            </DetailNote>
+      </>
+    </StickyDetailScreen>
   );
 }
 

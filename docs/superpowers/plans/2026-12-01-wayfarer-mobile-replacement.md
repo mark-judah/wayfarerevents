@@ -10,7 +10,7 @@ person-type gate workflow with configurable options, and the shared contact
 directory with call/SMS shortcuts. See the SDD ledger and final review.
 
 Spec: `docs/superpowers/specs/2026-12-01-wayfarer-mobile-architecture.md`
-Reference: `/home/jk/Projects/upande-packhouse`
+Reference: `docs/superpowers/specs/2026-12-01-wayfarer-mobile-architecture.md`
 Backend rules: `backend-rules.md`
 
 ## Goal

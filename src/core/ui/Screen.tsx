@@ -98,7 +98,11 @@ export function Screen({
     : undefined;
 
   const padding = contentPadded
-    ? { paddingHorizontal: spacing.gutter, paddingBottom: spacing.xxl }
+    ? {
+        paddingHorizontal: spacing.gutter,
+        paddingTop: back || pageBackdrop ? 0 : 12,
+        paddingBottom: spacing.xxl,
+      }
     : { padding: 0 };
 
   let body: ReactNode;
