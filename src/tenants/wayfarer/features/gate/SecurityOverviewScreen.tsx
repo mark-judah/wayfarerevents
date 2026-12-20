@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/src/core/ui/Screen';
 import { EmptyState } from '@/src/core/ui/EmptyState';
@@ -64,7 +65,12 @@ export function SecurityOverviewScreen({
 
   const body = (
     <>
-      <View style={s.hero}>
+      <LinearGradient
+        colors={['#284C1C', '#224117', '#1B3810']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={s.hero}
+      >
         <Text style={s.heroLabel}>On site right now</Text>
         <Text style={s.heroValue}>{onSite.length}</Text>
         <Text style={s.heroSub}>
@@ -75,7 +81,7 @@ export function SecurityOverviewScreen({
           <Pressable
             onPress={() => router.push('/gate/new')}
             accessibilityRole="button"
-            style={({ pressed }) => [s.heroAction, pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null]}
+            style={({ pressed }) => [s.heroAction, pressed ? { opacity: 0.85 } : null]}
           >
             <Ionicons name="add-circle-outline" size={18} color={COLORS.forest} />
             <Text style={s.heroActionText}>New entry</Text>
@@ -86,13 +92,13 @@ export function SecurityOverviewScreen({
               else router.push('/security');
             }}
             accessibilityRole="button"
-            style={({ pressed }) => [s.heroAction, pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null]}
+            style={({ pressed }) => [s.heroAction, pressed ? { opacity: 0.85 } : null]}
           >
             <Ionicons name="shield-checkmark-outline" size={18} color={COLORS.ink} />
             <Text style={s.heroActionText}>Gate log</Text>
           </Pressable>
         </View>
-      </View>
+      </LinearGradient>
 
       {error && items.length > 0 ? <Text style={s.inlineError}>{error}</Text> : null}
 
@@ -304,34 +310,34 @@ export function SecurityOverviewScreen({
 
 const s = StyleSheet.create({
   hero: {
-    backgroundColor: COLORS.ink,
     borderRadius: borderRadius.xl,
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 18,
     marginBottom: spacing.md,
   },
-  heroLabel: { fontFamily: fontFamily.semiBold, fontSize: 12, lineHeight: 16, color: COLORS.heroMuted },
+  heroLabel: { fontFamily: fontFamily.medium, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.86)' },
   heroValue: {
-    fontFamily: fontFamily.monoBold,
-    fontSize: 30,
-    lineHeight: 36,
-    letterSpacing: -0.5,
+    fontFamily: fontFamily.extraBold,
+    fontSize: 36,
+    lineHeight: 42,
+    letterSpacing: -0.9,
     color: COLORS.heroText,
-    marginTop: 6,
+    marginTop: 4,
   },
-  heroSub: { fontFamily: fontFamily.semiBold, fontSize: 12, lineHeight: 16, color: COLORS.spring, marginTop: 4 },
-  heroActions: { flexDirection: 'row', gap: 12, marginTop: 20 },
+  heroSub: { fontFamily: fontFamily.semiBold, fontSize: 13, lineHeight: 18, color: COLORS.lime, marginTop: 4 },
+  heroActions: { flexDirection: 'row', gap: 10, marginTop: 16 },
   heroAction: {
     flex: 1,
     minHeight: 44,
     paddingHorizontal: 12,
-    borderRadius: borderRadius.full,
-    backgroundColor: COLORS.canvas,
+    borderRadius: 14,
+    backgroundColor: COLORS.lime,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 6,
   },
-  heroActionText: { fontFamily: fontFamily.bold, fontSize: 12, lineHeight: 16, color: COLORS.ink },
+  heroActionText: { fontFamily: fontFamily.bold, fontSize: 14, lineHeight: 18, color: COLORS.text },
   inlineError: {
     fontFamily: fontFamily.regular,
     fontSize: 12,
@@ -341,14 +347,16 @@ const s = StyleSheet.create({
   },
   sectionTitle: {
     fontFamily: fontFamily.bold,
-    fontSize: 14,
-    lineHeight: 20,
-    color: COLORS.ink,
+    fontSize: 17,
+    lineHeight: 22,
+    color: COLORS.text,
     marginBottom: 10,
   },
   card: {
-    backgroundColor: COLORS.soft,
-    borderRadius: borderRadius.xl,
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     paddingHorizontal: spacing.md,
     paddingVertical: 4,
     marginBottom: spacing.md,
@@ -360,7 +368,7 @@ const s = StyleSheet.create({
     paddingVertical: 12,
   },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: COLORS.border },
-  rowTitle: { fontFamily: fontFamily.bold, fontSize: 16, lineHeight: 22, color: COLORS.ink },
+  rowTitle: { fontFamily: fontFamily.bold, fontSize: 16, lineHeight: 22, color: COLORS.text },
   rowMeta: { fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 16, color: COLORS.textSecondary, marginTop: 2 },
   rowTools: { fontFamily: fontFamily.mono, fontSize: 12, lineHeight: 16, color: COLORS.forest, marginTop: 2 },
   time: { fontFamily: fontFamily.mono, fontSize: 12, lineHeight: 16, color: COLORS.textSecondary, textAlign: 'right' },

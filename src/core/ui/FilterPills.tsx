@@ -1,12 +1,12 @@
 import { ScrollView, Pressable, StyleSheet, Text } from 'react-native';
-import { COLORS, fontFamily, radius } from '@/src/core/theme';
+import { COLORS, fontFamily } from '@/src/core/theme';
 
 export interface FilterPillOption<T extends string> {
   value: T;
   label: string;
 }
 
-/** Compact horizontal status filter pills from Ink & Spring Operations. */
+/** Compact filter pills: active deep green, inactive white with a soft border. */
 export function FilterPills<T extends string>({
   value,
   options,
@@ -33,11 +33,11 @@ export function FilterPills<T extends string>({
             accessibilityState={{ selected: active }}
             style={({ pressed }) => [
               s.pill,
-              { backgroundColor: active ? COLORS.ink : COLORS.soft },
-              pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null,
+              active ? s.pillActive : null,
+              pressed ? { opacity: 0.85 } : null,
             ]}
           >
-            <Text style={[s.label, { color: active ? COLORS.onPrimary : COLORS.text }]} numberOfLines={1}>
+            <Text style={[s.label, active ? s.labelActive : null]} numberOfLines={1}>
               {option.label}
             </Text>
           </Pressable>
@@ -48,14 +48,22 @@ export function FilterPills<T extends string>({
 }
 
 const s = StyleSheet.create({
-  track: { flexGrow: 0, marginBottom: 12 },
-  row: { gap: 8, paddingBottom: 4, paddingRight: 8 },
+  track: { flexGrow: 0, marginBottom: 20 },
+  row: { gap: 8, paddingBottom: 2, paddingRight: 8 },
   pill: {
-    minHeight: 44,
-    paddingHorizontal: 16,
-    borderRadius: radius.full,
+    minHeight: 34,
+    paddingHorizontal: 15,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { fontFamily: fontFamily.semiBold, fontSize: 12, lineHeight: 16 },
+  pillActive: {
+    backgroundColor: COLORS.forest,
+    borderColor: COLORS.forest,
+  },
+  label: { fontFamily: fontFamily.semiBold, fontSize: 13, lineHeight: 18, color: COLORS.text },
+  labelActive: { color: COLORS.onPrimary },
 });

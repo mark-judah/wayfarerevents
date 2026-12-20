@@ -34,18 +34,18 @@ export const TAB_CATALOG: Record<TabName, WayfarerTab> = {
   home: { name: 'home', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
   events: { name: 'events', label: 'Events', icon: 'calendar-outline', activeIcon: 'calendar' },
   people: { name: 'people', label: 'People', icon: 'people-outline', activeIcon: 'people' },
-  finance: { name: 'finance', label: 'Finance', icon: 'wallet-outline', activeIcon: 'wallet' },
+  finance: { name: 'finance', label: 'Wallet', icon: 'wallet-outline', activeIcon: 'wallet' },
   master: {
     name: 'master',
-    label: 'Master data',
-    icon: 'file-tray-stacked-outline',
-    activeIcon: 'file-tray-stacked',
+    label: 'Admin',
+    icon: 'shield-checkmark-outline',
+    activeIcon: 'shield-checkmark',
   },
   security: {
     name: 'security',
-    label: 'Security',
-    icon: 'shield-checkmark-outline',
-    activeIcon: 'shield-checkmark',
+    label: 'Inbox',
+    icon: 'file-tray-outline',
+    activeIcon: 'file-tray',
   },
   assignments: {
     name: 'assignments',
@@ -79,8 +79,8 @@ const MANAGEMENT_TABS: TabName[] = [
   'events',
   'people',
   'finance',
-  'master',
   'security',
+  'master',
 ];
 
 const ROLE_TABS: Record<WayfarerRole, TabName[]> = {

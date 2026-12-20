@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { Screen } from '@/src/core/ui/Screen';
 import { EmptyState } from '@/src/core/ui/EmptyState';
@@ -49,13 +50,18 @@ export function ClaimsScreen({ back = false }: { back?: boolean } = {}) {
       onRetry={load}
       onRefresh={refresh}
     >
-      <View style={s.summary}>
+      <LinearGradient
+        colors={['#284C1C', '#224117', '#1B3810']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={s.summary}
+      >
         <Text style={s.summaryLabel}>Claims filed</Text>
         <Text style={s.summaryValue}>{formatCompactMoney(total)}</Text>
         <Text style={s.summarySub}>
           across {withClaims.length} {withClaims.length === 1 ? 'event' : 'events'}
         </Text>
-      </View>
+      </LinearGradient>
 
       <Text style={s.note}>
         Claims are filed against an event. Open an event to see its claim lines.
@@ -105,30 +111,30 @@ export function ClaimsScreen({ back = false }: { back?: boolean } = {}) {
 
 const s = StyleSheet.create({
   summary: {
-    backgroundColor: COLORS.ink,
     borderRadius: radius.xl,
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 18,
     marginBottom: spacing.md,
   },
   summaryLabel: {
-    fontFamily: fontFamily.semiBold,
-    fontSize: 12,
-    lineHeight: 16,
-    color: COLORS.heroMuted,
+    fontFamily: fontFamily.medium,
+    fontSize: 14,
+    lineHeight: 20,
+    color: 'rgba(255,255,255,0.86)',
   },
   summaryValue: {
-    fontFamily: fontFamily.monoBold,
-    fontSize: 30,
-    lineHeight: 36,
-    letterSpacing: -0.5,
+    fontFamily: fontFamily.extraBold,
+    fontSize: 34,
+    lineHeight: 40,
+    letterSpacing: -0.8,
     color: COLORS.heroText,
     marginTop: 6,
   },
   summarySub: {
     fontFamily: fontFamily.regular,
-    fontSize: 14,
-    lineHeight: 20,
-    color: COLORS.heroMuted,
+    fontSize: 13,
+    lineHeight: 18,
+    color: COLORS.lime,
     marginTop: 4,
   },
   note: {

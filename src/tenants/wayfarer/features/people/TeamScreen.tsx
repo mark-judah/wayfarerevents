@@ -12,7 +12,7 @@ import { useToast } from '@/src/core/ui/Toast';
 import { showDialog } from '@/src/core/ui/DialogHost';
 import { mapAxiosError } from '@/src/core/api/client';
 import { formatDateRange, todayISO } from '@/src/core/date';
-import { COLORS, fontFamily, spacing, borderRadius } from '@/src/core/theme';
+import { COLORS, fontFamily, spacing } from '@/src/core/theme';
 import {
   fetchEventTeam,
   updateEventCrew,
@@ -617,8 +617,10 @@ const s = StyleSheet.create({
   listTitle: { fontFamily: fontFamily.bold, fontSize: 14, lineHeight: 20, color: COLORS.ink },
   listNote: { flexShrink: 1, fontFamily: fontFamily.regular, fontSize: 12, color: COLORS.textMuted },
   card: {
-    backgroundColor: COLORS.soft,
-    borderRadius: borderRadius.xl,
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     padding: spacing.md,
     marginBottom: spacing.md,
     gap: spacing.md,

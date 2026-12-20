@@ -45,7 +45,7 @@ function SettingsRow({
 }) {
   const content = (
     <>
-      <Ionicons name={icon} size={20} color={COLORS.ink} />
+      <Ionicons name={icon} size={20} color={COLORS.forest} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={s.rowLabel} numberOfLines={1}>{label}</Text>
         {detail ? <Text style={s.rowDetail} numberOfLines={1}>{detail}</Text> : null}
@@ -62,7 +62,7 @@ function SettingsRow({
       style={({ pressed }) => [
         s.row,
         last ? s.rowLast : null,
-        pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null,
+        pressed ? { opacity: 0.85 } : null,
       ]}
     >
       {content}
@@ -286,11 +286,11 @@ const s = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: radius.pill,
-    backgroundColor: COLORS.ink,
+    backgroundColor: COLORS.forest,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: COLORS.spring, fontFamily: fontFamily.bold, fontSize: 20, lineHeight: 26 },
+  avatarText: { color: COLORS.onPrimary, fontFamily: fontFamily.bold, fontSize: 20, lineHeight: 26 },
   name: { color: COLORS.text, fontFamily: fontFamily.bold, fontSize: 20, lineHeight: 26 },
   email: { color: COLORS.textSecondary, fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
   rolePill: {
@@ -303,22 +303,24 @@ const s = StyleSheet.create({
   },
   roleText: { color: COLORS.forest, fontFamily: fontFamily.semiBold, fontSize: 12, lineHeight: 16 },
   group: {
-    backgroundColor: COLORS.soft,
-    borderRadius: radius.xl,
-    padding: 16,
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingVertical: 14,
     marginBottom: 16,
-    gap: 8,
   },
   groupTitle: {
     color: COLORS.textSecondary,
     fontFamily: fontFamily.semiBold,
     fontSize: 12,
     lineHeight: 16,
-    paddingHorizontal: 4,
+    paddingHorizontal: 16,
+    marginBottom: 6,
   },
   groupBody: {
     backgroundColor: COLORS.surface,
-    borderRadius: radius.md,
+    borderRadius: 12,
     overflow: 'hidden',
   },
   row: {

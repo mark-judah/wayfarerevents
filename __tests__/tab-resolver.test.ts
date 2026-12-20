@@ -63,7 +63,7 @@ describe('resolveRole', () => {
 
 describe('tabsForRole', () => {
   it('gives the Director and Administrator every built area', () => {
-    const expected = ['home', 'events', 'people', 'finance', 'master', 'security'];
+    const expected = ['home', 'events', 'people', 'finance', 'security', 'master'];
     expect(tabsForRole('director').map((t) => t.name)).toEqual(expected);
     expect(tabsForRole('admin').map((t) => t.name)).toEqual(expected);
   });
@@ -74,8 +74,8 @@ describe('tabsForRole', () => {
       'events',
       'people',
       'finance',
-      'master',
       'security',
+      'master',
     ]);
   });
 
@@ -235,8 +235,8 @@ describe('tabsForRoles', () => {
       'events',
       'people',
       'finance',
-      'master',
       'security',
+      'master',
     ]);
     expect(names(['Wayfarer Guard', 'Employee'])).toEqual(['security']);
     expect(names([])).toEqual(['home', 'events', 'claims']);

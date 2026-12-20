@@ -31,7 +31,7 @@ export function PeopleHubScreen() {
   return (
     <Screen
       title="People"
-      subtitle="Crew directory and attendance"
+      subtitle="Crew directory"
       scroll={false}
       contentPadded={false}
       headerRight={
@@ -47,7 +47,7 @@ export function PeopleHubScreen() {
           {view === 'directory' && canCreate ? (
             <Button
               label="New person"
-              iconLeft="person-add-outline"
+              iconLeft="add"
               size="sm"
               onPress={() => router.push('/crew/edit')}
             />
@@ -80,5 +80,5 @@ export function PeopleHubScreen() {
 
 const s = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  switcher: { paddingHorizontal: spacing.gutter, paddingTop: spacing.sm },
+  switcher: { paddingHorizontal: spacing.gutter, paddingTop: 12 },
 });

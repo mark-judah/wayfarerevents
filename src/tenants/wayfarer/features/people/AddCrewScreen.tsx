@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Screen } from '@/src/core/ui/Screen';
 import { Button } from '@/src/core/ui/Button';
@@ -101,7 +101,7 @@ export function AddCrewScreen() {
           }
         />
       ) : (
-        <View style={s.list}>
+        <ScrollView style={s.listScroll} contentContainerStyle={s.list} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {results.map((person) => (
             <View key={person.id} style={s.card}>
               <View style={s.row}>
@@ -127,39 +127,44 @@ export function AddCrewScreen() {
               </View>
             </View>
           ))}
-        </View>
+        </ScrollView>
       )}
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  controls: { paddingHorizontal: spacing.gutter, paddingTop: spacing.lg },
+  controls: { paddingHorizontal: spacing.gutter, paddingTop: 8 },
   error: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.xs,
     color: COLORS.danger,
     marginBottom: spacing.sm,
   },
-  list: { paddingHorizontal: spacing.gutter, paddingBottom: 40 },
+  listScroll: { flex: 1 },
+  list: { paddingHorizontal: spacing.gutter, paddingBottom: 32 },
   card: {
-    backgroundColor: COLORS.surfaceVariant,
+    backgroundColor: COLORS.surface,
     borderRadius: borderRadius.xl,
-    padding: spacing.gutter,
-    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: spacing.md,
+    marginBottom: 14,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   body: { flex: 1 },
   name: {
-    fontFamily: fontFamily.semiBold,
-    fontSize: fontSize.md,
+    fontFamily: fontFamily.bold,
+    fontSize: 16.5,
+    lineHeight: 22,
     color: COLORS.text,
   },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 3 },
   meta: {
-    fontFamily: fontFamily.regular,
-    fontSize: 11,
+    fontFamily: fontFamily.mono,
+    fontSize: 11.5,
+    lineHeight: 16,
     color: COLORS.textSecondary,
-    marginTop: 4,
+    marginTop: 3,
   },
 });

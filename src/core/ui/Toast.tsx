@@ -51,10 +51,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         : 'information-circle';
   const tint =
     state?.kind === 'success'
-      ? COLORS.successContainer
+      ? COLORS.lime
       : state?.kind === 'error'
-        ? COLORS.errorContainer
-        : COLORS.infoContainer;
+        ? '#FFB4AB'
+        : COLORS.heroText;
 
   return (
     <ToastContext.Provider value={value}>
@@ -102,8 +102,8 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    borderRadius: borderRadius.sm,
-    backgroundColor: COLORS.inverseSurface,
+    borderRadius: borderRadius.lg,
+    backgroundColor: COLORS.forest,
     ...shadow.md,
     maxWidth: '90%',
   },

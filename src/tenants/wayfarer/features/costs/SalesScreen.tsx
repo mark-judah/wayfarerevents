@@ -12,7 +12,7 @@ import { showDialog } from '@/src/core/ui/DialogHost';
 import { Dialog, DialogList, DialogRow } from '@/src/core/ui/Dialog';
 import { mapAxiosError } from '@/src/core/api/client';
 import { formatDateLong, formatDateShort } from '@/src/core/date';
-import { COLORS, borderRadius, fontFamily, spacing } from '@/src/core/theme';
+import { COLORS, fontFamily, spacing } from '@/src/core/theme';
 import {
   createSalesInvoice,
   createSalesOrder,
@@ -223,7 +223,7 @@ export function SalesScreen({ embedded = false }: { embedded?: boolean } = {}) {
 
   const body = (
     <>
-      <Segmented<SalesView> value={view} options={VIEW_OPTIONS} onChange={switchView} />
+      <Segmented<SalesView> value={view} options={VIEW_OPTIONS} onChange={switchView} variant="dark" />
       <View style={s.topRow}>
         {view === 'invoices' ? (
           <Button
@@ -314,20 +314,20 @@ export function SalesScreen({ embedded = false }: { embedded?: boolean } = {}) {
                 <Text style={s.title} numberOfLines={1}>{invoice.customerName}</Text>
                 <StatusChip label={invoice.status ?? 'Draft'} tone={statusTone(invoice.status)} dot={false} />
               </View>
-              <Text style={s.meta} numberOfLines={1}>
+              <Text style={s.monoMeta} numberOfLines={1}>
                 {[invoice.id, invoice.date ? formatDateShort(invoice.date) : null, invoice.dueDate ? `due ${formatDateShort(invoice.dueDate)}` : null]
                   .filter(Boolean)
                   .join(' · ')}
               </Text>
               {invoice.projectName || invoice.project ? (
-                <Text style={s.meta} numberOfLines={1}>{invoice.projectName ?? invoice.project}</Text>
+                <Text style={s.eventLine} numberOfLines={1}>{invoice.projectName ?? invoice.project}</Text>
               ) : null}
               <View style={s.amountRow}>
                 <Text style={s.amount}>{formatMoney(invoice.grandTotal)}</Text>
                 {invoice.outstandingAmount > 0.05 ? (
                   <Text style={s.outstanding}>Due {formatMoney(invoice.outstandingAmount)}</Text>
                 ) : (
-                  <Text style={s.meta}>Fully paid</Text>
+                  <Text style={s.paidText}>Fully paid</Text>
                 )}
               </View>
               {invoice.outstandingAmount > 0.05 && invoice.docstatus === 1 ? (
@@ -335,7 +335,9 @@ export function SalesScreen({ embedded = false }: { embedded?: boolean } = {}) {
                   <Button
                     label="Record receipt"
                     size="sm"
+                    variant="ink"
                     iconLeft="cash-outline"
+                    fullWidth
                     onPress={() =>
                       router.push({
                         pathname: '/receipt/new',
@@ -616,7 +618,7 @@ export function SalesScreen({ embedded = false }: { embedded?: boolean } = {}) {
     return (
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: spacing.gutter, paddingTop: spacing.sm, paddingBottom: 120 }}
+        contentContainerStyle={{ paddingHorizontal: spacing.gutter, paddingTop: 0, paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -651,67 +653,91 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
-    marginBottom: spacing.md,
+    marginBottom: 20,
   },
   topButton: { alignSelf: 'flex-start' },
   card: {
-    backgroundColor: COLORS.soft,
-    borderRadius: borderRadius.xl,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    gap: spacing.sm,
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 16,
+    marginBottom: 16,
   },
   rowTop: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: 10,
   },
   title: {
     flex: 1,
     fontFamily: fontFamily.bold,
-    fontSize: 16,
+    fontSize: 17,
     lineHeight: 22,
-    color: COLORS.ink,
+    color: COLORS.text,
   },
   meta: {
     fontFamily: fontFamily.regular,
     fontSize: 14,
     lineHeight: 20,
     color: COLORS.textSecondary,
-    marginTop: 2,
+    marginTop: 4,
+  },
+  monoMeta: {
+    fontFamily: fontFamily.mono,
+    fontSize: 11.5,
+    lineHeight: 16,
+    color: COLORS.textSecondary,
+    marginTop: 8,
+  },
+  eventLine: {
+    fontFamily: fontFamily.regular,
+    fontSize: 13.5,
+    lineHeight: 19,
+    color: COLORS.textSecondary,
+    marginTop: 7,
   },
   amountRow: {
-    backgroundColor: COLORS.surface,
-    borderRadius: borderRadius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    backgroundColor: COLORS.surfaceAlt,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    minHeight: 41,
+    paddingVertical: 9,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
+    marginTop: 15,
   },
   amount: {
-    fontFamily: fontFamily.monoBold,
-    fontSize: 14,
+    fontFamily: fontFamily.bold,
+    fontSize: 15,
     lineHeight: 20,
-    color: COLORS.ink,
+    color: COLORS.text,
   },
   outstanding: {
-    fontFamily: fontFamily.monoBold,
-    fontSize: 14,
-    lineHeight: 20,
-    color: COLORS.danger,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 13.5,
+    lineHeight: 18,
+    color: COLORS.warn,
+  },
+  paidText: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: 13.5,
+    lineHeight: 18,
+    color: COLORS.textSecondary,
   },
   actions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
+    marginTop: 16,
   },
   action: { flexGrow: 1, flexBasis: 140 },
   hero: {
-    backgroundColor: COLORS.ink,
-    borderRadius: borderRadius.xl,
+    backgroundColor: COLORS.forest,
+    borderRadius: 20,
     padding: 20,
     marginBottom: spacing.md,
   },
@@ -722,10 +748,10 @@ const s = StyleSheet.create({
     color: COLORS.heroMuted,
   },
   heroValue: {
-    fontFamily: fontFamily.monoBold,
-    fontSize: 30,
-    lineHeight: 36,
-    letterSpacing: -0.5,
+    fontFamily: fontFamily.extraBold,
+    fontSize: 34,
+    lineHeight: 40,
+    letterSpacing: -0.8,
     color: COLORS.heroText,
     marginTop: 6,
   },
@@ -738,9 +764,9 @@ const s = StyleSheet.create({
   },
   sectionTitle: {
     fontFamily: fontFamily.bold,
-    fontSize: 14,
-    lineHeight: 20,
-    color: COLORS.ink,
+    fontSize: 16,
+    lineHeight: 22,
+    color: COLORS.text,
     marginTop: spacing.xs,
     marginBottom: spacing.sm,
   },

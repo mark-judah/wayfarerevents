@@ -21,7 +21,7 @@ function stateWord(state: MilestoneState): string {
   return 'pending';
 }
 
-/** Vertical milestone tracker (soft card, green dots, dates/details). */
+/** Vertical milestone tracker (white card, deep-green dots, dates/details). */
 export function MilestoneTracker({
   steps,
   style,
@@ -47,7 +47,7 @@ export function MilestoneTracker({
           ? COLORS.error
           : step.state === 'upcoming'
             ? COLORS.textMuted
-            : COLORS.ink;
+            : COLORS.text;
         const detailColor = isFailed
           ? COLORS.error
           : step.state === 'upcoming'
@@ -92,7 +92,7 @@ export function MilestoneTracker({
   );
 }
 
-/** Compact segmented progress bar with a one-line caption for list cards. */
+/** Segmented progress strip with stage labels and a caption, as on event cards. */
 export function MilestoneStrip({
   steps,
   caption,
@@ -120,19 +120,19 @@ export function MilestoneStrip({
         {steps.map((step, index) => {
           const color =
             step.state === 'done'
-              ? COLORS.forest
+              ? '#738D40'
               : step.state === 'current'
-                ? COLORS.ink
+                ? COLORS.lime
                 : step.state === 'failed'
                   ? COLORS.error
-                  : COLORS.softHigh;
+                  : '#DFE5DA';
           const labelColor =
             step.state === 'failed'
               ? COLORS.error
               : step.state === 'upcoming'
-                ? COLORS.textMuted
+                ? COLORS.textSecondary
                 : step.state === 'current'
-                  ? COLORS.ink
+                  ? COLORS.text
                   : COLORS.textSecondary;
           return (
             <View
@@ -192,7 +192,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 1,
   },
-  dot: { width: 9, height: 9, borderRadius: radius.pill },
+  dot: { width: 9, height: 9, borderRadius: 5 },
   dotUpcoming: {
     backgroundColor: COLORS.surface,
     borderWidth: 1.5,
@@ -201,7 +201,7 @@ const s = StyleSheet.create({
   halo: {
     width: 17,
     height: 17,
-    borderRadius: radius.pill,
+    borderRadius: 9,
     backgroundColor: COLORS.successContainer,
     alignItems: 'center',
     justifyContent: 'center',
@@ -217,21 +217,21 @@ const s = StyleSheet.create({
   },
   stripColumns: { flexDirection: 'row', alignItems: 'flex-start' },
   stripColumn: { flex: 1, minWidth: 0 },
-  stripColumnGap: { marginRight: 4 },
-  segment: { height: 6, borderRadius: 3 },
+  stripColumnGap: { marginRight: 3 },
+  segment: { height: 3.5, borderRadius: 2 },
   stripLabel: {
     fontFamily: fontFamily.semiBold,
-    fontSize: 10,
-    lineHeight: 13,
+    fontSize: 10.5,
+    lineHeight: 12.5,
     textAlign: 'center',
-    marginTop: 4,
-  },
-  stripLabelDense: { fontSize: 9, lineHeight: 12, marginTop: 3 },
-  stripCaption: {
-    fontFamily: fontFamily.mono,
-    fontSize: 11,
-    lineHeight: 15,
-    color: COLORS.textSecondary,
     marginTop: 6,
+  },
+  stripLabelDense: { fontSize: 9.5, lineHeight: 11.5, marginTop: 5 },
+  stripCaption: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#35432F',
+    marginTop: 10,
   },
 });

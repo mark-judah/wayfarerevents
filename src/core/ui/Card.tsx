@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, fontFamily, radius, spacing } from '@/src/core/theme';
 
-/** Soft tonal container from Ink & Spring Operations. */
+/** White bordered card from the Field Operations design. */
 export function Card({
   title,
   action,
@@ -32,7 +32,7 @@ type AlertTone = 'info' | 'success' | 'warn' | 'danger';
 
 export function Alert({ tone = 'info', children }: { tone?: AlertTone; children: ReactNode }) {
   const map = {
-    info: { bg: COLORS.soft, fg: COLORS.textSecondary, icon: 'information-circle-outline' as const },
+    info: { bg: COLORS.headerTintLight, fg: COLORS.textSecondary, icon: 'information-circle-outline' as const },
     success: { bg: COLORS.successContainer, fg: COLORS.forest, icon: 'checkmark-circle-outline' as const },
     warn: { bg: COLORS.warnContainer, fg: COLORS.warn, icon: 'warning-outline' as const },
     danger: { bg: COLORS.errorContainer, fg: COLORS.onErrorContainer, icon: 'alert-circle-outline' as const },
@@ -48,8 +48,10 @@ export function Alert({ tone = 'info', children }: { tone?: AlertTone; children:
 
 const s = StyleSheet.create({
   card: {
-    backgroundColor: COLORS.soft,
+    backgroundColor: COLORS.surface,
     borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     padding: spacing.md,
     marginBottom: spacing.md,
   },
@@ -63,7 +65,7 @@ const s = StyleSheet.create({
   title: {
     flexShrink: 1,
     fontFamily: fontFamily.bold,
-    fontSize: 16,
+    fontSize: 17,
     lineHeight: 22,
     color: COLORS.text,
   },
@@ -73,13 +75,13 @@ const s = StyleSheet.create({
     alignItems: 'flex-start',
     gap: spacing.sm,
     padding: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     marginBottom: spacing.md,
   },
   alertText: {
     flex: 1,
     fontFamily: fontFamily.regular,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 19,
   },
 });

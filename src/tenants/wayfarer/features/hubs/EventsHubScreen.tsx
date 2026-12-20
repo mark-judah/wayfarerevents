@@ -46,7 +46,7 @@ export function EventsHubScreen() {
   return (
     <Screen
       title="Events"
-      subtitle="Events, enquiries and on-site work"
+      subtitle="Manage events and enquiries."
       scroll={false}
       contentPadded={false}
       headerRight={
@@ -81,5 +81,5 @@ export function EventsHubScreen() {
 
 const s = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  switcher: { paddingHorizontal: spacing.gutter, paddingTop: spacing.sm },
+  switcher: { paddingHorizontal: spacing.gutter, paddingTop: 5 },
 });

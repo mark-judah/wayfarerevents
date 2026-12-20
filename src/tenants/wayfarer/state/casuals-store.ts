@@ -51,7 +51,7 @@ async function handleFailure(
 
 export const useCasualsStore = create<CasualsState>((set, get) => ({
   items: [],
-  group: 'all',
+  group: 'withEvent',
   query: '',
   loading: false,
   refreshing: false,
@@ -137,7 +137,7 @@ export const useCasualsStore = create<CasualsState>((set, get) => ({
     requestSeq += 1;
     set({
       items: [],
-      group: 'all',
+      group: 'withEvent',
       query: '',
       loading: false,
       refreshing: false,

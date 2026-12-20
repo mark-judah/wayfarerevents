@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { formatDayLabel, shiftISO, todayISO } from '@/src/core/date';
 import { useTokens } from '@/src/core/theme';
 
@@ -31,7 +31,7 @@ export function DateSelector({
     <View style={{ marginBottom: compact ? t.spacing[1] : t.spacing[4] }}>
       {compact ? null : (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: t.spacing[2] }}>
-          <Text style={{ color: t.colors.textSecondary, ...t.typography.labelSmall }}>
+          <Text style={{ color: t.colors.textPrimary, fontFamily: t.fontFamilies.sans700, fontSize: 13, lineHeight: 18 }}>
             {label}
           </Text>
           {value !== reset ? (
@@ -53,11 +53,11 @@ export function DateSelector({
           alignItems: 'center',
           gap: t.spacing[1],
           backgroundColor: t.colors.surfaceInput,
-          borderRadius: t.radii.md,
+          borderRadius: t.radii.lg,
           borderWidth: 1,
           borderColor: t.colors.borderPrimary,
           paddingHorizontal: t.spacing[1],
-          minHeight: 48,
+          minHeight: 50,
         }}
       >
         <Pressable
@@ -73,7 +73,7 @@ export function DateSelector({
           onPress={() => onChange(shiftISO(value, -1))}
           accessibilityLabel="Previous day"
         >
-          <MaterialCommunityIcons name="chevron-left" size={22} color={t.colors.textPrimary} />
+          <Ionicons name="chevron-back" size={22} color={t.colors.textPrimary} />
         </Pressable>
 
         <View style={{ flex: 1, alignItems: 'center' }}>
@@ -108,7 +108,7 @@ export function DateSelector({
           onPress={() => onChange(shiftISO(value, 1))}
           accessibilityLabel="Next day"
         >
-          <MaterialCommunityIcons name="chevron-right" size={22} color={atMax ? t.colors.textMuted : t.colors.textPrimary} />
+          <Ionicons name="chevron-forward" size={22} color={atMax ? t.colors.textMuted : t.colors.textPrimary} />
         </Pressable>
 
         {compact && value !== reset ? (

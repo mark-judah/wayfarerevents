@@ -4,8 +4,14 @@ import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, fontFamily, radius, shadow } from '@/src/core/theme';
+import { useAuthStore } from '@/src/core/auth/store';
 import { useTabs } from '@/src/composition/tab-resolver';
-import { ALL_TABS, TAB_CATALOG, type TabName } from '@/src/tenants/wayfarer/navigation';
+import {
+  ALL_TABS,
+  TAB_CATALOG,
+  resolveRole,
+  type TabName,
+} from '@/src/tenants/wayfarer/navigation';
 
 type TabBarProps = {
   state: {
@@ -25,11 +31,15 @@ type TabBarProps = {
   };
 };
 
-/** Floating pill navigation dock from Ink & Spring Operations. */
+/** Floating pill navigation dock, restyled in the Field Operations palette. */
 function FloatingTabBar({ state, insets, navigation, navigateToTab }: TabBarProps) {
   const safeInsets = useSafeAreaInsets();
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const tabs = useTabs();
+  const roles = useAuthStore((s) => s.roles);
+  const role = resolveRole(roles);
+  const isManagement =
+    role === 'director' || role === 'admin' || role === 'projectManager';
   const allowed = useMemo(() => new Set(tabs.map((tab) => tab.name)), [tabs]);
 
   useEffect(() => {
@@ -50,14 +60,7 @@ function FloatingTabBar({ state, insets, navigation, navigateToTab }: TabBarProp
   return (
     <View
       pointerEvents="box-none"
-      style={{
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: Math.max(safeInsets.bottom, insets.bottom, 12),
-        alignItems: 'center',
-        zIndex: 20,
-      }}
+      style={[s.wrap, { bottom: Math.max(safeInsets.bottom, insets.bottom, 12) }]}
     >
       <View
         style={[
@@ -71,13 +74,22 @@ function FloatingTabBar({ state, insets, navigation, navigateToTab }: TabBarProp
       >
         {visible.map((route) => {
           const tab = TAB_CATALOG[route.name as TabName];
+          const name = route.name as TabName;
           const active = route.name === current;
+          let label = tab?.label ?? route.name;
+          let icon = (active ? tab?.activeIcon : tab?.icon) as keyof typeof Ionicons.glyphMap;
+          if (name === 'finance') {
+            label = active ? 'Finance' : 'Wallet';
+          } else if (name === 'security' && !isManagement) {
+            label = 'Security';
+            icon = active ? 'shield-checkmark' : 'shield-checkmark-outline';
+          }
           return (
             <Pressable
               key={route.key}
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
-              accessibilityLabel={tab?.label ?? route.name}
+              accessibilityLabel={label}
               onPress={() => {
                 const focused = state.routes[state.index]?.key === route.key;
                 if (focused) return;
@@ -95,17 +107,17 @@ function FloatingTabBar({ state, insets, navigation, navigateToTab }: TabBarProp
               style={({ pressed }) => [
                 s.item,
                 active ? s.itemActive : null,
-                pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null,
+                pressed ? { opacity: 0.82 } : null,
               ]}
             >
               <Ionicons
-                name={(active ? tab?.activeIcon : tab?.icon) as keyof typeof Ionicons.glyphMap}
+                name={icon}
                 size={active ? 18 : 22}
-                color={active ? COLORS.onPrimary : COLORS.textMuted}
+                color={active ? COLORS.text : '#3E4B38'}
               />
               {active ? (
                 <Text style={s.label} numberOfLines={1}>
-                  {tab?.label ?? route.name}
+                  {label}
                 </Text>
               ) : null}
             </Pressable>
@@ -125,7 +137,10 @@ export default function TabsLayout() {
   if (current && TAB_CATALOG[current] && !allowed.has(current)) {
     return <Redirect href={`/(tabs)/${tabs[0].name}`} />;
   }
-  const ordered: TabName[] = [...tabs.map((item) => item.name), ...ALL_TABS.filter((name) => !allowed.has(name))];
+  const ordered: TabName[] = [
+    ...tabs.map((item) => item.name),
+    ...ALL_TABS.filter((name) => !allowed.has(name)),
+  ];
 
   return (
     <Tabs
@@ -154,23 +169,29 @@ export default function TabsLayout() {
 }
 
 const s = StyleSheet.create({
+  wrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 20,
+  },
   dock: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: COLORS.canvas,
+    backgroundColor: COLORS.surface,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 6,
-    maxWidth: 350,
-    marginHorizontal: 20,
+    maxWidth: 358,
+    marginHorizontal: 16,
     ...shadow.lg,
   },
   item: {
     minWidth: 44,
     minHeight: 44,
-    paddingHorizontal: 11,
+    paddingHorizontal: 10,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -178,14 +199,13 @@ const s = StyleSheet.create({
     gap: 6,
   },
   itemActive: {
-    backgroundColor: COLORS.ink,
-    paddingHorizontal: 8,
-    gap: 6,
+    backgroundColor: COLORS.lime,
+    paddingHorizontal: 10,
   },
   label: {
-    fontFamily: fontFamily.semiBold,
+    fontFamily: fontFamily.bold,
     fontSize: 12,
     lineHeight: 16,
-    color: COLORS.onPrimary,
+    color: COLORS.text,
   },
 });

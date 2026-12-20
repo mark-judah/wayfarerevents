@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/src/core/ui/Screen';
@@ -109,7 +110,12 @@ export function AttendanceOverviewScreen({ embedded = false }: { embedded?: bool
         compact
       />
 
-      <View style={s.hero}>
+      <LinearGradient
+        colors={['#284C1C', '#224117', '#1B3810']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={s.hero}
+      >
         <Text style={s.heroLabel}>
           Present today across {items.length} {items.length === 1 ? 'site' : 'sites'}
         </Text>
@@ -126,7 +132,7 @@ export function AttendanceOverviewScreen({ embedded = false }: { embedded?: bool
           <Text style={s.heroMeta}>Absent {summary.absent}</Text>
           <Text style={s.heroMeta}>Unmarked {summary.unmarked}</Text>
         </View>
-      </View>
+      </LinearGradient>
 
       <View style={s.linksRow}>
         <Button
@@ -218,29 +224,29 @@ export function AttendanceOverviewScreen({ embedded = false }: { embedded?: bool
 const s = StyleSheet.create({
   linksRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
   hero: {
-    backgroundColor: COLORS.ink,
     borderRadius: borderRadius.xl,
-    padding: spacing.lg,
+    paddingHorizontal: 20,
+    paddingVertical: 18,
     marginBottom: spacing.md,
   },
-  heroLabel: { fontFamily: fontFamily.semiBold, fontSize: 12, lineHeight: 16, color: COLORS.heroMuted },
+  heroLabel: { fontFamily: fontFamily.medium, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.86)' },
   heroValue: {
-    fontFamily: fontFamily.monoBold,
-    fontSize: 30,
-    lineHeight: 36,
-    letterSpacing: -0.5,
+    fontFamily: fontFamily.extraBold,
+    fontSize: 34,
+    lineHeight: 40,
+    letterSpacing: -0.8,
     color: COLORS.heroText,
     marginTop: 4,
   },
-  heroSub: { fontFamily: fontFamily.semiBold, fontSize: 12, lineHeight: 16, color: COLORS.spring, marginTop: 4 },
-  heroMetaRow: { flexDirection: 'row', gap: 12, marginTop: 12 },
-  heroMeta: { fontFamily: fontFamily.mono, fontSize: 12, lineHeight: 16, color: COLORS.heroMuted },
+  heroSub: { fontFamily: fontFamily.semiBold, fontSize: 13, lineHeight: 18, color: COLORS.lime, marginTop: 4 },
+  heroMetaRow: { flexDirection: 'row', gap: 14, marginTop: 12 },
+  heroMeta: { fontFamily: fontFamily.mono, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.78)' },
   count: { flex: 1, alignItems: 'center' },
   countValue: {
-    fontFamily: fontFamily.monoBold,
+    fontFamily: fontFamily.bold,
     fontSize: 16,
     lineHeight: 22,
-    color: COLORS.ink,
+    color: COLORS.text,
   },
   countLabel: {
     fontFamily: fontFamily.regular,
@@ -262,9 +268,9 @@ const s = StyleSheet.create({
   },
   sectionTitle: {
     fontFamily: fontFamily.bold,
-    fontSize: 14,
-    lineHeight: 20,
-    color: COLORS.ink,
+    fontSize: 17,
+    lineHeight: 22,
+    color: COLORS.text,
   },
   sectionMeta: {
     fontFamily: fontFamily.medium,
@@ -272,8 +278,10 @@ const s = StyleSheet.create({
     color: COLORS.textMuted,
   },
   eventRow: {
-    backgroundColor: COLORS.soft,
-    borderRadius: borderRadius.xl,
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     padding: spacing.md,
     marginBottom: spacing.md,
   },
@@ -291,7 +299,7 @@ const s = StyleSheet.create({
     fontFamily: fontFamily.bold,
     fontSize: 16,
     lineHeight: 22,
-    color: COLORS.ink,
+    color: COLORS.text,
   },
   eventMeta: {
     fontFamily: fontFamily.regular,

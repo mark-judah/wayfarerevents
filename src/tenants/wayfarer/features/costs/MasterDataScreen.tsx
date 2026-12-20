@@ -36,7 +36,7 @@ import {
 import { formatMoney } from '@/src/tenants/wayfarer/lib/format';
 import { StatusChip } from '../shared/StatusChip';
 import { ListCard, ListMeta, ListTitle, ListTop } from '../shared/List';
-import { SettingsButton } from '../shared/HeaderIconButton';
+import { HeaderIconButton, SettingsButton } from '../shared/HeaderIconButton';
 import { ShiftSettingsScreen } from '../attendance/ShiftSettingsScreen';
 
 type MasterView =
@@ -327,10 +327,9 @@ export function MasterDataScreen() {
         <View style={s.headerActions}>
           <SettingsButton />
           {showContacts ? (
-            <Button
+            <HeaderIconButton
+              icon="people-circle-outline"
               label="Contacts"
-              size="sm"
-              variant="outline"
               onPress={() => router.push('/contacts')}
             />
           ) : null}

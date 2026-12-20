@@ -26,12 +26,12 @@ export function PillSelect<T extends string>({
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? 'Choose view'}
-        style={({ pressed }) => [s.trigger, pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null]}
+        style={({ pressed }) => [s.trigger, pressed ? { opacity: 0.85 } : null]}
       >
         <Text style={s.triggerText} numberOfLines={1}>
           {selected?.label ?? 'Select'}
         </Text>
-        <Ionicons name="chevron-down" size={16} color={COLORS.ink} />
+        <Ionicons name="chevron-down" size={16} color={COLORS.forest} />
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
@@ -71,21 +71,23 @@ export function PillSelect<T extends string>({
 
 const s = StyleSheet.create({
   trigger: {
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderRadius: radius.full,
-    backgroundColor: COLORS.soft,
+    minHeight: 36,
+    paddingHorizontal: 12,
+    borderRadius: radius.md,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     alignSelf: 'flex-start',
   },
-  triggerText: { fontFamily: fontFamily.semiBold, fontSize: 12, lineHeight: 16, color: COLORS.ink },
+  triggerText: { fontFamily: fontFamily.bold, fontSize: 13, lineHeight: 18, color: COLORS.text },
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: COLORS.overlay },
   sheet: {
     backgroundColor: COLORS.surface,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
+    borderTopLeftRadius: radius.xxl,
+    borderTopRightRadius: radius.xxl,
     paddingHorizontal: 20,
     paddingTop: 12,
     maxHeight: '75%',
@@ -108,6 +110,6 @@ const s = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: COLORS.border,
   },
-  rowLabel: { fontFamily: fontFamily.semiBold, fontSize: 14, lineHeight: 20, color: COLORS.ink },
+  rowLabel: { fontFamily: fontFamily.semiBold, fontSize: 14, lineHeight: 20, color: COLORS.text },
   rowSub: { fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 16, color: COLORS.textSecondary, marginTop: 2 },
 });

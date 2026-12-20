@@ -39,14 +39,14 @@ beforeEach(() => {
 });
 
 describe('casuals store', () => {
-  it('loads the All group by default', async () => {
+  it('loads the On event group by default', async () => {
     mockedFetch.mockResolvedValue(page(['A'], false, null));
 
     await useCasualsStore.getState().load();
 
-    expect(mockedFetch).toHaveBeenCalledWith({ group: 'all', limit: 50, offset: 0 });
+    expect(mockedFetch).toHaveBeenCalledWith({ group: 'withEvent', limit: 50, offset: 0 });
     expect(useCasualsStore.getState().items.map((c) => c.id)).toEqual(['A']);
-    expect(useCasualsStore.getState().group).toBe('all');
+    expect(useCasualsStore.getState().group).toBe('withEvent');
   });
 
   it('reloads from the first page when the group changes', async () => {
@@ -54,10 +54,10 @@ describe('casuals store', () => {
     await useCasualsStore.getState().load();
     mockedFetch.mockResolvedValueOnce(page(['B'], false, null));
 
-    await useCasualsStore.getState().setGroup('withEvent');
+    await useCasualsStore.getState().setGroup('all');
 
-    expect(mockedFetch).toHaveBeenLastCalledWith({ group: 'withEvent', limit: 50, offset: 0 });
-    expect(useCasualsStore.getState().group).toBe('withEvent');
+    expect(mockedFetch).toHaveBeenLastCalledWith({ group: 'all', limit: 50, offset: 0 });
+    expect(useCasualsStore.getState().group).toBe('all');
     expect(useCasualsStore.getState().items.map((c) => c.id)).toEqual(['B']);
   });
 

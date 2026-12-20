@@ -71,7 +71,7 @@ export default function BiometricLockScreen() {
 
       <View style={s.main}>
         <View style={s.iconCircle}>
-          <Ionicons name="finger-print" size={38} color={COLORS.ink} />
+          <Ionicons name="finger-print" size={38} color={COLORS.forest} />
         </View>
         <View style={{ alignItems: 'center', gap: 4, maxWidth: 290 }}>
           <Text style={s.title}>
@@ -99,7 +99,7 @@ export default function BiometricLockScreen() {
           <Pressable
             onPress={() => void signInWithPassword()}
             accessibilityRole="button"
-            style={({ pressed }) => [s.secondaryBtn, pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null]}
+            style={({ pressed }) => [s.secondaryBtn, pressed ? { opacity: 0.85 } : null]}
           >
             <Text style={s.secondaryText}>Use password instead</Text>
           </Pressable>
@@ -116,14 +116,14 @@ const s = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   mark: {
-    width: 40,
-    height: 40,
-    borderRadius: 8,
-    backgroundColor: COLORS.ink,
+    width: 34,
+    height: 34,
+    borderRadius: 7,
+    backgroundColor: '#0B0E0C',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  markText: { color: COLORS.spring, fontFamily: fontFamily.bold, fontSize: 16, lineHeight: 22 },
+  markText: { color: COLORS.onPrimary, fontFamily: fontFamily.extraBold, fontSize: 16, lineHeight: 20 },
   brandText: { color: COLORS.text, fontFamily: fontFamily.bold, fontSize: 14, lineHeight: 20 },
   locked: { color: COLORS.textSecondary, fontFamily: fontFamily.mono, fontSize: 12, lineHeight: 16 },
   main: {
@@ -137,13 +137,13 @@ const s = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: radius.pill,
-    backgroundColor: COLORS.soft,
+    backgroundColor: COLORS.headerTintLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   title: {
     color: COLORS.text,
-    fontFamily: fontFamily.bold,
+    fontFamily: fontFamily.extraBold,
     fontSize: 28,
     lineHeight: 34,
     letterSpacing: -0.25,

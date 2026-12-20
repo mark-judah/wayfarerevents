@@ -12,16 +12,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/src/core/ui/Screen';
 import { Button } from '@/src/core/ui/Button';
 import { EmptyState } from '@/src/core/ui/EmptyState';
+import { FilterPills } from '@/src/core/ui/FilterPills';
 import { SearchField } from '@/src/core/ui/SearchField';
-import { Segmented } from '@/src/core/ui/Segmented';
 import { Spinner } from '@/src/core/ui/Spinner';
 import { SkeletonRows } from '@/src/core/ui/SkeletonList';
-import { COLORS, fontFamily, radius, spacing } from '@/src/core/theme';
+import { COLORS, fontFamily, spacing } from '@/src/core/theme';
 import type { CasualGroup } from '@/src/tenants/wayfarer/api/casuals-api';
-import {
-  filterCasuals,
-  type CasualSummary,
-} from '@/src/tenants/wayfarer/lib/casual-mappers';
+import { filterCasuals, type CasualSummary } from '@/src/tenants/wayfarer/lib/casual-mappers';
 import { useAuthStore } from '@/src/core/auth/store';
 import { canCreateCasuals, resolveRole } from '@/src/tenants/wayfarer/navigation';
 import { useCasualsStore } from '@/src/tenants/wayfarer/state/casuals-store';
@@ -30,40 +27,40 @@ import { PersonPhoto } from '../shared/PersonPhoto';
 
 function CasualCard({ casual }: { casual: CasualSummary }) {
   const event = casual.currentEvent;
-  const attendance = casual.attendance;
-  const marked = attendance.presentDays + attendance.halfDays + attendance.absentDays;
-  const reliability = marked > 0 ? Math.round((attendance.presentDays / marked) * 100) : null;
-
   return (
     <Pressable
       onPress={() => router.push({ pathname: '/casual/[id]', params: { id: casual.id } })}
       accessibilityRole="button"
       accessibilityLabel={`Open ${casual.name}`}
-      style={({ pressed }) => [s.card, pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null]}
+      style={({ pressed }) => [s.card, pressed ? { opacity: 0.85 } : null]}
     >
-      <PersonPhoto photo={casual.photo} name={casual.name} size={44} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <View style={s.titleRow}>
-          <Text style={s.name} numberOfLines={1}>{casual.name}</Text>
-          <EmploymentChip employmentType={casual.employmentType} />
-          {!casual.photo ? <NoPhotoChip /> : null}
+      <View style={s.topRow}>
+        <PersonPhoto photo={casual.photo} name={casual.name} size={40} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={s.titleRow}>
+            <Text style={s.name} numberOfLines={1}>{casual.name}</Text>
+            <EmploymentChip employmentType={casual.employmentType} />
+          </View>
+          <Text style={s.monoMeta} numberOfLines={1}>
+            {[casual.phone, casual.idNumber ? `ID ${casual.idNumber}` : casual.id]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
         </View>
-        <Text style={s.monoMeta} numberOfLines={1}>
-          {[casual.phone, casual.idNumber ? `ID ${casual.idNumber}` : casual.id]
-            .filter(Boolean)
-            .join(' · ')}
-        </Text>
-        <Text style={s.meta} numberOfLines={1}>
-          {event ? event.name : 'Available for work'}
-          {reliability != null ? ` · ${reliability}% attendance` : ''}
-        </Text>
+        <Ionicons name="chevron-forward" size={18} color={COLORS.textSecondary} />
       </View>
-      <Ionicons name="chevron-forward" size={18} color={COLORS.textSecondary} />
+      <View style={s.eventStrip}>
+        <Ionicons name="calendar-outline" size={16} color={COLORS.forest} />
+        <Text style={s.eventName} numberOfLines={1}>
+          {event ? event.name : 'Available for work'}
+        </Text>
+        {!casual.photo ? <NoPhotoChip /> : null}
+      </View>
     </Pressable>
   );
 }
 
-export function CasualsScreen({ embedded = false }: { embedded?: boolean } = {}) {
+export function CasualsScreen({ embedded = false }: { embedded?: boolean }) {
   const role = resolveRole(useAuthStore((s) => s.roles));
   const items = useCasualsStore((s) => s.items);
   const group = useCasualsStore((s) => s.group);
@@ -103,27 +100,27 @@ export function CasualsScreen({ embedded = false }: { embedded?: boolean } = {})
           <SearchField
             value={query}
             onChangeText={setQuery}
-            placeholder="Search name, phone, or Kenyan ID…"
+            placeholder="Search name, phone, or Kenyan ID..."
             style={s.searchField}
           />
           <Pressable
             onPress={() => setShowFilters((value) => !value)}
             accessibilityRole="button"
             accessibilityLabel="Filter people"
-            style={({ pressed }) => [s.filterBtn, pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null]}
+            style={({ pressed }) => [s.filterBtn, pressed ? { opacity: 0.85 } : null]}
           >
-            <Ionicons name="options-outline" size={18} color={COLORS.onPrimary} />
+            <Ionicons name="options-outline" size={20} color={COLORS.onPrimary} />
           </Pressable>
         </View>
         {showFilters ? (
-          <Segmented
+          <FilterPills<CasualGroup>
             value={group}
             options={[
               { value: 'all', label: `All (${items.length})` },
               { value: 'withEvent', label: `On event (${onEventCount})` },
               { value: 'noEvent', label: 'No event' },
             ]}
-            onChange={(next) => { void setGroup(next as CasualGroup); }}
+            onChange={(next) => { void setGroup(next); }}
           />
         ) : null}
         {error && items.length > 0 ? (
@@ -146,8 +143,8 @@ export function CasualsScreen({ embedded = false }: { embedded?: boolean } = {})
           <RefreshControl
             refreshing={refreshing}
             onRefresh={refresh}
-            tintColor={COLORS.primary}
-            colors={[COLORS.primary]}
+            tintColor={COLORS.forest}
+            colors={[COLORS.forest]}
           />
         }
         onEndReached={() => { void loadMore(); }}
@@ -178,7 +175,7 @@ export function CasualsScreen({ embedded = false }: { embedded?: boolean } = {})
   return (
     <Screen
       title="People"
-      subtitle={`${items.length} people · ${onEventCount} on events`}
+      subtitle="Crew directory"
       scroll={false}
       contentPadded={false}
       loading={loading && items.length === 0}
@@ -188,7 +185,7 @@ export function CasualsScreen({ embedded = false }: { embedded?: boolean } = {})
         canCreateCasuals(role) ? (
           <Button
             label="New person"
-            iconLeft="person-add-outline"
+            iconLeft="add"
             size="sm"
             onPress={() => router.push('/crew/edit')}
           />
@@ -201,14 +198,14 @@ export function CasualsScreen({ embedded = false }: { embedded?: boolean } = {})
 }
 
 const s = StyleSheet.create({
-  controls: { paddingHorizontal: spacing.gutter, paddingTop: spacing.sm },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+  controls: { paddingHorizontal: spacing.gutter, paddingTop: 0 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
   searchField: { flex: 1, marginBottom: 0 },
   filterBtn: {
     width: 44,
     height: 44,
-    borderRadius: 9999,
-    backgroundColor: COLORS.ink,
+    borderRadius: 14,
+    backgroundColor: COLORS.forest,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -225,18 +222,47 @@ const s = StyleSheet.create({
     flex: 1,
   },
   list: { flex: 1 },
-  listContent: { paddingHorizontal: spacing.gutter, paddingBottom: 120 },
+  listContent: { paddingHorizontal: spacing.gutter, paddingBottom: 24 },
   card: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 16,
+    marginBottom: 14,
+  },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  name: {
+    flexShrink: 1,
+    fontFamily: fontFamily.bold,
+    fontSize: 16.5,
+    lineHeight: 22,
+    color: COLORS.text,
+  },
+  monoMeta: {
+    fontFamily: fontFamily.mono,
+    fontSize: 11.5,
+    lineHeight: 16,
+    color: COLORS.textSecondary,
+    marginTop: 3,
+  },
+  eventStrip: {
+    marginTop: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    backgroundColor: COLORS.soft,
-    borderRadius: radius.xl,
-    padding: 16,
-    marginBottom: 12,
+    gap: 8,
+    backgroundColor: COLORS.surfaceAlt,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    minHeight: 41,
+    paddingVertical: 8,
   },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  name: { fontFamily: fontFamily.bold, fontSize: 16, lineHeight: 22, color: COLORS.ink },
-  monoMeta: { fontFamily: fontFamily.mono, fontSize: 12, lineHeight: 16, color: COLORS.textSecondary, marginTop: 2 },
-  meta: { fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, color: COLORS.textSecondary, marginTop: 2 },
+  eventName: {
+    flex: 1,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 13.5,
+    lineHeight: 19,
+    color: '#2F3F29',
+  },
 });

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTokens } from '@/src/core/theme';
 
-/** Shared list-card surface — soft tonal Ink & Spring container. */
+/** Shared list-card surface — white bordered container from the design. */
 export function ListCard({
   children,
   onPress,
@@ -14,14 +14,14 @@ export function ListCard({
   accessibilityLabel?: string;
 }) {
   const t = useTokens();
-  const surface = { backgroundColor: t.colors.surfaceCard, borderRadius: 24, padding: 16, marginBottom: 16 };
+  const surface = { backgroundColor: t.colors.surfaceCard, borderRadius: 20, borderWidth: 1, borderColor: t.colors.borderPrimary, padding: 16, marginBottom: 16 };
   if (onPress) {
     return (
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
-        style={({ pressed }) => [surface, { opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}
+        style={({ pressed }) => [surface, { opacity: pressed ? 0.85 : 1 }]}
       >
         {children}
       </Pressable>
@@ -115,7 +115,7 @@ export function ListRow({
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: t.spacing[3],
-    minHeight: 56,
+    minHeight: 54,
     paddingVertical: t.spacing[3],
     borderTopWidth: first ? 0 : 1,
     borderTopColor: t.colors.borderSecondary,
@@ -126,7 +126,7 @@ export function ListRow({
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? title}
-        style={({ pressed }) => [rowStyle, { opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}
+        style={({ pressed }) => [rowStyle, { opacity: pressed ? 0.8 : 1 }]}
       >
         {content}
       </Pressable>

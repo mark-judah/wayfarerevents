@@ -14,7 +14,6 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
-  borderRadius,
   COLORS,
   fontFamily,
   fontSize,
@@ -194,11 +193,11 @@ export function ItemPicker({ label, value, onChange, placeholder }: Props) {
 const s = StyleSheet.create({
   wrap: { marginBottom: spacing.md },
   label: {
-    fontFamily: fontFamily.medium,
-    fontSize: 12,
-    lineHeight: 16,
-    color: COLORS.textSecondary,
-    marginBottom: 6,
+    fontFamily: fontFamily.bold,
+    fontSize: 13,
+    lineHeight: 18,
+    color: COLORS.text,
+    marginBottom: 8,
   },
   field: {
     flexDirection: 'row',
@@ -210,8 +209,8 @@ const s = StyleSheet.create({
     borderColor: COLORS.border,
     backgroundColor: COLORS.soft,
     paddingHorizontal: 16,
-    paddingVertical: 10,
-    minHeight: 48,
+    paddingVertical: 12,
+    minHeight: 50,
     overflow: 'hidden',
   },
   value: { flex: 1, fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, color: COLORS.text },
@@ -245,11 +244,11 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     backgroundColor: COLORS.soft,
-    borderRadius: borderRadius.full,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: COLORS.border,
-    paddingHorizontal: 16,
-    minHeight: 48,
+    paddingHorizontal: 14,
+    minHeight: 44,
     marginBottom: spacing.md,
   },
   searchInput: {

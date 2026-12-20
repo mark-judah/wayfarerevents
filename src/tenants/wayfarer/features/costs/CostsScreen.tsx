@@ -15,7 +15,7 @@ import { showDialog } from '@/src/core/ui/DialogHost';
 import { Dialog, DialogList, DialogRow } from '@/src/core/ui/Dialog';
 import { mapAxiosError } from '@/src/core/api/client';
 import { formatDateLong, formatDateShort, todayISO } from '@/src/core/date';
-import { COLORS, borderRadius, fontFamily, spacing } from '@/src/core/theme';
+import { COLORS, fontFamily, spacing } from '@/src/core/theme';
 import { approveClaim } from '@/src/tenants/wayfarer/api/claims-api';
 import {
   chargeBreakage,
@@ -930,8 +930,10 @@ const s = StyleSheet.create({
   topButton: { alignSelf: 'flex-start', marginBottom: spacing.md },
   dialogPhoto: { alignItems: 'flex-start', marginBottom: spacing.sm },
   card: {
-    backgroundColor: COLORS.soft,
-    borderRadius: borderRadius.xl,
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     padding: spacing.md,
     marginBottom: spacing.md,
     gap: spacing.sm,
@@ -970,14 +972,14 @@ const s = StyleSheet.create({
     marginTop: 2,
   },
   progressBox: {
-    backgroundColor: COLORS.surface,
-    borderRadius: borderRadius.md,
+    backgroundColor: COLORS.soft,
+    borderRadius: 12,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
   strip: {
-    backgroundColor: COLORS.surface,
-    borderRadius: borderRadius.md,
+    backgroundColor: COLORS.soft,
+    borderRadius: 12,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     flexDirection: 'row',
@@ -993,8 +995,8 @@ const s = StyleSheet.create({
     marginTop: 2,
   },
   amountRow: {
-    backgroundColor: COLORS.surface,
-    borderRadius: borderRadius.md,
+    backgroundColor: COLORS.surfaceAlt,
+    borderRadius: 12,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     flexDirection: 'row',

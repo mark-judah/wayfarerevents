@@ -65,16 +65,16 @@ export function EventListScreen({ back = false, embedded = false }: { back?: boo
           <SearchField
             value={query}
             onChangeText={setQuery}
-            placeholder="Search events, venues, clients…"
+            placeholder="Search events, venues, clients..."
             style={s.searchField}
           />
           <Pressable
             onPress={() => setShowFilters((value) => !value)}
             accessibilityRole="button"
             accessibilityLabel="Filter events"
-            style={({ pressed }) => [s.filterBtn, pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null]}
+            style={({ pressed }) => [s.filterBtn, pressed ? { opacity: 0.85 } : null]}
           >
-            <Ionicons name="options-outline" size={18} color={COLORS.onPrimary} />
+            <Ionicons name="options-outline" size={20} color={COLORS.onPrimary} />
           </Pressable>
         </View>
         {showFilters ? (
@@ -160,14 +160,14 @@ export function EventListScreen({ back = false, embedded = false }: { back?: boo
 }
 
 const s = StyleSheet.create({
-  controls: { paddingHorizontal: spacing.gutter, paddingTop: spacing.sm },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+  controls: { paddingHorizontal: spacing.gutter, paddingTop: 0 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
   searchField: { flex: 1, marginBottom: 0 },
   filterBtn: {
     width: 44,
     height: 44,
-    borderRadius: 9999,
-    backgroundColor: COLORS.ink,
+    borderRadius: 14,
+    backgroundColor: COLORS.forest,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -184,5 +184,5 @@ const s = StyleSheet.create({
     flex: 1,
   },
   list: { flex: 1 },
-  listContent: { paddingHorizontal: spacing.gutter, paddingBottom: 120 },
+  listContent: { paddingHorizontal: spacing.gutter, paddingBottom: 24 },
 });

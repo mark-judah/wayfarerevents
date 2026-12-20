@@ -17,7 +17,7 @@ import { SearchField } from '@/src/core/ui/SearchField';
 import { SkeletonRows } from '@/src/core/ui/SkeletonList';
 import { dateOnly, formatDateShort } from '@/src/core/date';
 import { useAuthStore } from '@/src/core/auth/store';
-import { borderRadius, COLORS, fontFamily, spacing } from '@/src/core/theme';
+import { COLORS, fontFamily, spacing } from '@/src/core/theme';
 import {
   canViewContacts,
   resolveRole,
@@ -84,7 +84,7 @@ function ContactRow({ contact }: { contact: Contact }) {
             onPress={() => dial(contact.phone, 'tel')}
             accessibilityRole="button"
             accessibilityLabel={`Call ${contact.name}`}
-            style={({ pressed }) => [s.callBtn, pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null]}
+            style={({ pressed }) => [s.callBtn, pressed ? { opacity: 0.85 } : null]}
           >
             <Ionicons name="call-outline" size={20} color={COLORS.forest} />
           </Pressable>
@@ -92,9 +92,9 @@ function ContactRow({ contact }: { contact: Contact }) {
             onPress={() => dial(contact.phone, 'sms')}
             accessibilityRole="button"
             accessibilityLabel={`Message ${contact.name}`}
-            style={({ pressed }) => [s.chatBtn, pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null]}
+            style={({ pressed }) => [s.chatBtn, pressed ? { opacity: 0.85 } : null]}
           >
-            <Ionicons name="chatbubble-outline" size={20} color={COLORS.ink} />
+            <Ionicons name="chatbubble-outline" size={20} color={COLORS.forest} />
           </Pressable>
         </View>
       ) : null}
@@ -148,6 +148,7 @@ export function ContactsScreen() {
   return (
     <Screen
       title="Contacts"
+      back
       scroll={false}
       contentPadded={false}
       error={items.length === 0 ? error : null}
@@ -205,7 +206,7 @@ export function ContactsScreen() {
 }
 
 const s = StyleSheet.create({
-  controls: { paddingHorizontal: spacing.gutter, paddingTop: spacing.sm },
+  controls: { paddingHorizontal: spacing.gutter, paddingTop: 0 },
   inlineError: {
     fontFamily: fontFamily.regular,
     fontSize: 12,
@@ -213,31 +214,33 @@ const s = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   list: { flex: 1 },
-  listContent: { paddingHorizontal: spacing.gutter, paddingBottom: 120 },
+  listContent: { paddingHorizontal: spacing.gutter, paddingBottom: 24 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     padding: 16,
-    marginBottom: 12,
-    borderRadius: borderRadius.xl,
-    backgroundColor: COLORS.soft,
+    marginBottom: 14,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
   },
   avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: COLORS.ink,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.forest,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
-    fontFamily: fontFamily.bold,
-    fontSize: 12,
-    color: COLORS.spring,
+    fontFamily: fontFamily.extraBold,
+    fontSize: 13,
+    color: COLORS.onPrimary,
   },
   body: { flex: 1, minWidth: 0 },
-  name: { fontFamily: fontFamily.bold, fontSize: 16, lineHeight: 22, color: COLORS.ink },
+  name: { fontFamily: fontFamily.bold, fontSize: 16, lineHeight: 22, color: COLORS.text },
   detail: {
     fontFamily: fontFamily.regular,
     fontSize: 14,
@@ -261,18 +264,18 @@ const s = StyleSheet.create({
   },
   actions: { flexDirection: 'row', gap: 6 },
   callBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: COLORS.surface,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: COLORS.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
   },
   chatBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: COLORS.surface,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: COLORS.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
   },

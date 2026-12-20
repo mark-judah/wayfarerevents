@@ -58,5 +58,5 @@ export function FinanceHubScreen() {
 
 const s = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  switcher: { paddingHorizontal: spacing.gutter, paddingTop: spacing.sm },
+  switcher: { paddingHorizontal: spacing.gutter, paddingTop: 12 },
 });

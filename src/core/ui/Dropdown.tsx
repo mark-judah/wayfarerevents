@@ -74,8 +74,10 @@ export function Dropdown({
       {label ? (
         <Text
           style={{
-            color: t.colors.textSecondary,
-            ...t.typography.labelSmall,
+            color: t.colors.textPrimary,
+            fontFamily: t.fontFamilies.sans700,
+            fontSize: 13,
+            lineHeight: 18,
             marginBottom: t.spacing[2],
           }}
         >
@@ -94,14 +96,13 @@ export function Dropdown({
           flexDirection: 'row',
           alignItems: 'center',
           gap: t.spacing[2],
-          minHeight: 48,
-          paddingHorizontal: t.spacing[4],
-          borderRadius: t.radii.md,
+          minHeight: 50,
+          paddingHorizontal: 16,
+          borderRadius: 16,
           borderWidth: 1,
           borderColor: t.colors.borderPrimary,
           backgroundColor: t.colors.surfaceInput,
-          opacity: disabled ? 0.36 : pressed ? 0.85 : 1,
-          transform: [{ scale: pressed ? 0.97 : 1 }],
+          opacity: disabled ? 0.42 : pressed ? 0.85 : 1,
         })}
       >
         {iconName ? (

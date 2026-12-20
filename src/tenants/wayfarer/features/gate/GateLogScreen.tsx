@@ -15,7 +15,7 @@ import { EmptyState } from '@/src/core/ui/EmptyState';
 import { SkeletonRows } from '@/src/core/ui/SkeletonList';
 import { SearchField } from '@/src/core/ui/SearchField';
 import { Button } from '@/src/core/ui/Button';
-import { Segmented } from '@/src/core/ui/Segmented';
+import { FilterPills } from '@/src/core/ui/FilterPills';
 import { Spinner } from '@/src/core/ui/Spinner';
 import { useToast } from '@/src/core/ui/Toast';
 import { showDialog } from '@/src/core/ui/DialogHost';
@@ -280,13 +280,13 @@ export function GateLogScreen({ embedded = false }: { embedded?: boolean } = {})
             onPress={() => setShowFilters((value) => !value)}
             accessibilityRole="button"
             accessibilityLabel="Filter gate log"
-            style={({ pressed }) => [s.filterBtn, pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null]}
+            style={({ pressed }) => [s.filterBtn, pressed ? { opacity: 0.85 } : null]}
           >
-            <Ionicons name="options-outline" size={18} color={COLORS.onPrimary} />
+            <Ionicons name="options-outline" size={20} color={COLORS.onPrimary} />
           </Pressable>
         </View>
         {showFilters ? (
-          <Segmented
+          <FilterPills
             value={direction}
             options={DIRECTION_OPTIONS.map((option) => ({
               value: option.value,
@@ -374,14 +374,14 @@ export function GateLogScreen({ embedded = false }: { embedded?: boolean } = {})
 }
 
 const s = StyleSheet.create({
-  controls: { paddingHorizontal: spacing.gutter, paddingTop: spacing.sm },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+  controls: { paddingHorizontal: spacing.gutter, paddingTop: 0 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
   searchField: { flex: 1, marginBottom: 0 },
   filterBtn: {
     width: 44,
     height: 44,
-    borderRadius: 9999,
-    backgroundColor: COLORS.ink,
+    borderRadius: 14,
+    backgroundColor: COLORS.forest,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -401,15 +401,15 @@ const s = StyleSheet.create({
   listContent: { paddingHorizontal: spacing.gutter, paddingBottom: 120 },
   typePill: {
     paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: COLORS.softMid,
+    paddingVertical: 3,
+    borderRadius: 7,
+    backgroundColor: COLORS.surfaceAlt,
   },
   personType: {
-    fontFamily: fontFamily.semiBold,
-    fontSize: 12,
-    lineHeight: 16,
-    color: COLORS.text,
+    fontFamily: fontFamily.bold,
+    fontSize: 11,
+    lineHeight: 15,
+    color: COLORS.textSecondary,
   },
   time: {
     flexShrink: 1,
@@ -420,10 +420,10 @@ const s = StyleSheet.create({
     textAlign: 'right',
   },
   detailStrip: {
-    marginTop: 4,
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    paddingHorizontal: 16,
+    marginTop: 8,
+    backgroundColor: COLORS.surfaceAlt,
+    borderRadius: 12,
+    paddingHorizontal: 12,
     paddingVertical: 8,
   },
   linkLine: {
@@ -444,7 +444,7 @@ const s = StyleSheet.create({
     fontFamily: fontFamily.regular,
     fontSize: 12,
     lineHeight: 16,
-    color: COLORS.ink,
+    color: COLORS.text,
   },
   detail: {
     fontFamily: fontFamily.regular,
@@ -472,32 +472,32 @@ const s = StyleSheet.create({
   toolsBox: {
     marginTop: spacing.sm,
     gap: 4,
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    paddingHorizontal: 16,
+    backgroundColor: COLORS.surfaceAlt,
+    borderRadius: 12,
+    paddingHorizontal: 12,
     paddingVertical: 10,
   },
   toolLine: {
     fontFamily: fontFamily.regular,
     fontSize: 12,
     lineHeight: 16,
-    color: COLORS.ink,
+    color: COLORS.text,
   },
   detailLabel: { fontFamily: fontFamily.semiBold, fontSize: 12, color: COLORS.textSecondary },
   checkoutBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    minHeight: 44,
+    gap: 5,
+    minHeight: 40,
     paddingHorizontal: 14,
-    borderRadius: 999,
-    backgroundColor: COLORS.ink,
+    borderRadius: 12,
+    backgroundColor: COLORS.forest,
     overflow: 'hidden',
   },
   checkoutText: {
-    fontFamily: fontFamily.semiBold,
-    fontSize: 12,
+    fontFamily: fontFamily.bold,
+    fontSize: 13,
     color: COLORS.onPrimary,
   },
   checkedOut: {

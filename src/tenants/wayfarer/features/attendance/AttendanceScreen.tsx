@@ -363,8 +363,10 @@ const s = StyleSheet.create({
     color: COLORS.textSecondary,
   },
   crewList: {
-    backgroundColor: COLORS.soft,
-    borderRadius: borderRadius.xl,
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     paddingHorizontal: spacing.md,
     marginBottom: spacing.md,
   },

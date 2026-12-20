@@ -7,7 +7,7 @@ import { Button } from '@/src/core/ui/Button';
 import { EmptyState } from '@/src/core/ui/EmptyState';
 import { Dialog, DialogList, DialogRow } from '@/src/core/ui/Dialog';
 import { formatDateShort } from '@/src/core/date';
-import { COLORS, fontFamily, radius, spacing } from '@/src/core/theme';
+import { COLORS, fontFamily, spacing } from '@/src/core/theme';
 import type { MyClaim } from '@/src/tenants/wayfarer/api/my-work-api';
 import { formatMoney } from '@/src/tenants/wayfarer/lib/format';
 import { claimMilestones } from '@/src/tenants/wayfarer/lib/milestones';
@@ -181,8 +181,10 @@ const s = StyleSheet.create({
     marginBottom: spacing.md,
   },
   card: {
-    backgroundColor: COLORS.soft,
-    borderRadius: radius.xl,
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     padding: spacing.md,
     marginBottom: spacing.md,
     gap: spacing.sm,
@@ -207,14 +209,14 @@ const s = StyleSheet.create({
     marginTop: 2,
   },
   progressBox: {
-    backgroundColor: COLORS.surface,
-    borderRadius: radius.md,
+    backgroundColor: COLORS.soft,
+    borderRadius: 12,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
   strip: {
-    backgroundColor: COLORS.surface,
-    borderRadius: radius.md,
+    backgroundColor: COLORS.surfaceAlt,
+    borderRadius: 12,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     flexDirection: 'row',

@@ -487,8 +487,10 @@ const s = StyleSheet.create({
     marginBottom: spacing.md,
   },
   card: {
-    backgroundColor: COLORS.soft,
-    borderRadius: borderRadius.xl,
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     padding: spacing.md,
     marginBottom: spacing.md,
     gap: spacing.sm,
@@ -508,8 +510,8 @@ const s = StyleSheet.create({
     marginTop: 2,
   },
   strip: {
-    backgroundColor: COLORS.surface,
-    borderRadius: borderRadius.md,
+    backgroundColor: COLORS.soft,
+    borderRadius: 12,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     gap: 6,

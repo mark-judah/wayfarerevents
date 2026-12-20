@@ -41,31 +41,29 @@ export function DateRangeFilter({
         style={({ pressed }) => ({
           flexDirection: 'row',
           alignItems: 'center',
-          gap: t.spacing[2],
-          minHeight: 48,
-          paddingHorizontal: t.spacing[4],
-          borderRadius: t.radii.md,
-          backgroundColor: t.colors.surfaceInput,
-          borderWidth: 1,
-          borderColor: t.colors.borderPrimary,
+          gap: 12,
+          minHeight: 50,
+          paddingHorizontal: 16,
+          borderRadius: 14,
+          backgroundColor: t.colors.surfaceAlt,
           marginBottom: t.spacing[4],
           opacity: pressed ? 0.85 : 1,
-          transform: [{ scale: pressed ? 0.97 : 1 }],
         })}
       >
-        <Ionicons name="calendar-outline" size={18} color={t.colors.textMuted} />
+        <Ionicons name="calendar-outline" size={20} color={t.colors.forest} />
         <Text
           numberOfLines={1}
           style={{
             flex: 1,
             color: t.colors.textPrimary,
-            fontFamily: t.fontFamilies.mono,
-            fontSize: 14,
+            fontFamily: t.fontFamilies.sans700,
+            fontSize: 16,
+            lineHeight: 22,
           }}
         >
-          {formatDateShort(fromDate)} – {formatDateShort(toDate)}
+          {formatDateShort(fromDate)} - {formatDateShort(toDate)}
         </Text>
-        <Ionicons name="chevron-down" size={18} color={t.colors.textMuted} />
+        <Ionicons name="chevron-down" size={20} color={t.colors.textSecondary} />
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>

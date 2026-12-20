@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useTokens } from '@/src/core/theme';
+import { COLORS, fontFamily } from '@/src/core/theme';
 
 type Props = {
   value: string;
@@ -14,7 +14,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** White pill search bar with ink focus border. */
+/** Rounded search field matching the Events / People screens. */
 export function SearchField({
   value,
   onChangeText,
@@ -25,36 +25,21 @@ export function SearchField({
   style,
 }: Props) {
   const [focused, setFocused] = useState(false);
-  const t = useTokens();
 
   return (
     <View
       style={[
         s.wrap,
-        {
-          gap: t.spacing[2],
-          minHeight: 48,
-          backgroundColor: t.colors.surface,
-          borderRadius: t.radii.full,
-          paddingLeft: t.spacing[4],
-          paddingRight: t.spacing[2],
-          marginBottom: t.spacing[4],
-          borderWidth: 1,
-          borderColor: focused ? t.colors.borderFocus : t.colors.borderPrimary,
-        },
+        focused ? { borderColor: COLORS.forest, backgroundColor: COLORS.surface } : null,
         style,
       ]}
     >
-      <Ionicons
-        name="search"
-        size={18}
-        color={t.colors.textMuted}
-      />
+      <Ionicons name="search-outline" size={19} color={COLORS.textSecondary} />
       <TextInput
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={t.colors.textMuted}
+        placeholderTextColor={COLORS.textMuted}
         underlineColorAndroid="transparent"
         autoCapitalize="none"
         autoCorrect={false}
@@ -62,25 +47,20 @@ export function SearchField({
         onSubmitEditing={onSubmit}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={[s.input, { color: t.colors.textPrimary, fontFamily: t.fontFamilies.sans, fontSize: 14 }]}
+        style={s.input}
       />
       {value ? (
         <Pressable
           onPress={() => onChangeText('')}
           hitSlop={10}
           accessibilityLabel="Clear search"
-          
         >
-          <Ionicons name="close-circle" size={21} color={t.colors.textSecondary} />
+          <Ionicons name="close-circle" size={19} color={COLORS.textMuted} />
         </Pressable>
       ) : null}
       {onSubmit && showAction ? (
-        <Pressable
-          onPress={onSubmit}
-          hitSlop={10}
-          
-        >
-          <Text style={{ color: t.colors.textPrimary, fontFamily: t.fontFamilies.sans600, fontSize: 12 }}>{actionLabel}</Text>
+        <Pressable onPress={onSubmit} hitSlop={10}>
+          <Text style={s.action}>{actionLabel}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -88,6 +68,28 @@ export function SearchField({
 }
 
 const s = StyleSheet.create({
-  wrap: { flexDirection: 'row', alignItems: 'center' },
-  input: { flex: 1, paddingVertical: 8 },
+  wrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 44,
+    backgroundColor: COLORS.soft,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 14,
+    marginBottom: 16,
+  },
+  input: {
+    flex: 1,
+    paddingVertical: 8,
+    color: COLORS.text,
+    fontFamily: fontFamily.regular,
+    fontSize: 14,
+  },
+  action: {
+    color: COLORS.forest,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 12,
+  },
 });

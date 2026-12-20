@@ -39,7 +39,7 @@ export function OfflineBanner() {
       ]}
     >
       <View style={s.banner}>
-        <Ionicons name="cloud-offline-outline" size={18} color={COLORS.inverseOnSurface} />
+        <Ionicons name="cloud-offline-outline" size={18} color={COLORS.lime} />
         <Text style={s.text} numberOfLines={1}>
           You&apos;re offline — check your network connection
         </Text>
@@ -64,8 +64,8 @@ const s = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderRadius: borderRadius.sm,
-    backgroundColor: COLORS.inverseSurface,
+    borderRadius: borderRadius.lg,
+    backgroundColor: COLORS.forest,
     ...shadow.md,
     maxWidth: '90%',
   },

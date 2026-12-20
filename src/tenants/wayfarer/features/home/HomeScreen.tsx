@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS, fontFamily, radius, spacing } from '@/src/core/theme';
 import { Screen } from '@/src/core/ui/Screen';
 import { MilestoneStrip } from '@/src/core/ui/MilestoneTracker';
@@ -9,10 +10,11 @@ import { Button } from '@/src/core/ui/Button';
 import { Dialog, DialogList, DialogRow } from '@/src/core/ui/Dialog';
 import { StatusChip } from '../shared/StatusChip';
 import { ListCard, ListRow } from '../shared/List';
+import { SettingsButton } from '../shared/HeaderIconButton';
 import { useAuthStore } from '@/src/core/auth/store';
 import { displayName } from '@/src/core/auth/helpers';
 import { formatDateShort } from '@/src/core/date';
-import { formatCompactMoney, formatMoney, initials } from '@/src/tenants/wayfarer/lib/format';
+import { formatCompactMoney, formatMoney } from '@/src/tenants/wayfarer/lib/format';
 import { summariseEvents } from '@/src/tenants/wayfarer/lib/summary';
 import { eventMilestones } from '@/src/tenants/wayfarer/lib/milestones';
 import {
@@ -52,6 +54,10 @@ function usePersonName() {
   return { fullName, email, firstName: name.split(' ')[0] || 'there' };
 }
 
+function withoutCurrency(value: number): string {
+  return formatMoney(value).replace(/^KES\s*/, '');
+}
+
 const TAB_DETAIL: Record<string, string> = {
   assignments: 'Events where you are on the team',
   people: 'People directory and attendance',
@@ -60,50 +66,8 @@ const TAB_DETAIL: Record<string, string> = {
   security: 'Gate log and on-site security',
   finance: 'Sales, costs and payments',
   events: 'Events, enquiries and schedules',
+  master: 'Items, customers, suppliers and lists',
 };
-
-function ProfileHeader({
-  fullName,
-  email,
-  firstName,
-}: {
-  fullName: string | null;
-  email: string | null;
-  firstName: string;
-}) {
-  return (
-    <View style={s.header}>
-      <View style={s.headerLeft}>
-        <Pressable
-          onPress={() => router.push('/settings')}
-          accessibilityRole="button"
-          accessibilityLabel="Open profile settings"
-          style={({ pressed }) => [s.avatar, pressed ? { opacity: 0.85 } : null]}
-        >
-          <Text style={s.avatarText}>{initials(fullName || email)}</Text>
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <Text style={s.hello} numberOfLines={1}>
-            Hello, {firstName}
-          </Text>
-          <View style={s.metaRow}>
-            <Text style={s.metaText} numberOfLines={1}>
-              {todayLine()}
-            </Text>
-          </View>
-        </View>
-      </View>
-      <Pressable
-        onPress={() => router.push('/settings')}
-        accessibilityRole="button"
-        accessibilityLabel="Settings"
-        style={({ pressed }) => [s.settingsBtn, pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null]}
-      >
-        <Ionicons name="settings-outline" size={20} color={COLORS.ink} />
-      </Pressable>
-    </View>
-  );
-}
 
 type ClaimsSummary = {
   pendingCount: number;
@@ -117,18 +81,37 @@ type BreakageSummary = {
   pendingAmount: number;
 } | null;
 
-type KpiCardProps = {
+type AttentionRow = {
+  key: string;
+  title: string;
+  subtitle: string;
+  tone?: 'danger' | 'warn' | 'info';
+  icon?: keyof typeof Ionicons.glyphMap;
+  onPress: () => void;
+};
+
+function KpiCard({
+  label,
+  value,
+  sub,
+  icon,
+  onPress,
+}: {
   label: string;
   value: string;
   sub: string;
+  icon: keyof typeof Ionicons.glyphMap;
   onPress?: () => void;
-};
-
-function KpiCard({ label, value, sub, onPress }: KpiCardProps) {
+}) {
   const content = (
     <>
-      <Text style={s.kpiLabel} numberOfLines={1}>{label}</Text>
-      <Text style={s.kpiValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      <View style={s.kpiTop}>
+        <Ionicons name={icon} size={15} color={COLORS.forest} />
+        <Text style={s.kpiLabel} numberOfLines={1}>{label}</Text>
+      </View>
+      <Text style={s.kpiValue} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
       <Text style={s.kpiSub} numberOfLines={2}>{sub}</Text>
     </>
   );
@@ -138,7 +121,7 @@ function KpiCard({ label, value, sub, onPress }: KpiCardProps) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [s.kpiCard, pressed ? { opacity: 0.85, transform: [{ scale: 0.98 }] } : null]}
+      style={({ pressed }) => [s.kpiCard, pressed ? { opacity: 0.82 } : null]}
     >
       {content}
     </Pressable>
@@ -152,7 +135,7 @@ export function WayfarerHomeScreen() {
 }
 
 function EventHomeScreen({ role }: { role: WayfarerRole }) {
-  const { fullName, email, firstName } = usePersonName();
+  const { firstName } = usePersonName();
   const items = usePortfolioStore((s) => s.items);
   const loading = usePortfolioStore((s) => s.loading);
   const error = usePortfolioStore((s) => s.error);
@@ -224,28 +207,14 @@ function EventHomeScreen({ role }: { role: WayfarerRole }) {
   const openClaimsCount = (claims?.pendingCount ?? 0) + (claims?.awaitingCount ?? 0);
   const openClaimsAmount = (claims?.pendingAmount ?? 0) + (claims?.awaitingAmount ?? 0);
 
-  const attentionRows: {
-    key: string;
-    title: string;
-    subtitle: string;
-    tone?: 'danger' | 'warn' | 'info';
-    onPress: () => void;
-  }[] = [];
-  if (owner && stats && stats.attendance.unmarked > 0) {
-    attentionRows.push({
-      key: 'attendance',
-      title: 'Attendance still unmarked',
-      subtitle: `${stats.attendance.unmarked} crew not marked today`,
-      tone: 'warn',
-      onPress: () => router.push('/(tabs)/people?tab=attendance' as never),
-    });
-  }
+  const attentionRows: AttentionRow[] = [];
   if (claims && openClaimsCount > 0) {
     attentionRows.push({
       key: 'claims',
       title: 'Expense claims need action',
       subtitle: `${claims.pendingCount} pending · ${claims.awaitingCount} awaiting payment · ${formatMoney(openClaimsAmount)}`,
       tone: 'warn',
+      icon: 'document-text-outline',
       onPress: () => router.push('/(tabs)/finance?tab=costs' as never),
     });
   }
@@ -255,7 +224,18 @@ function EventHomeScreen({ role }: { role: WayfarerRole }) {
       title: 'Breakages pending decision',
       subtitle: `${breakages.pendingCount} awaiting approval · ${formatMoney(breakages.pendingAmount)}`,
       tone: 'warn',
+      icon: 'warning-outline',
       onPress: () => router.push('/(tabs)/finance?tab=costs' as never),
+    });
+  }
+  if (owner && stats && stats.attendance.unmarked > 0) {
+    attentionRows.push({
+      key: 'attendance',
+      title: 'Attendance still unmarked',
+      subtitle: `${stats.attendance.unmarked} crew not marked today`,
+      tone: 'warn',
+      icon: 'checkbox-outline',
+      onPress: () => router.push('/(tabs)/people?tab=attendance' as never),
     });
   }
   for (const row of summary.attention.slice(0, 4)) {
@@ -270,31 +250,56 @@ function EventHomeScreen({ role }: { role: WayfarerRole }) {
 
   return (
     <Screen
+      title={`Hello, ${firstName}`}
+      subtitle={todayLine()}
+      titleSize="md"
+      pageBackdrop
       loading={loading && items.length === 0}
       error={items.length === 0 ? error : null}
       onRetry={load}
       onRefresh={refresh}
+      headerRight={<SettingsButton />}
     >
-      <ProfileHeader fullName={fullName} email={email} firstName={firstName} />
       <ImpersonationBanner />
       <PasswordChangeNotice />
 
-      {/* Financial snapshot — no action buttons on the owner overview. */}
-      <View style={s.hero}>
-        <Text style={s.heroLabel}>Revenue this month</Text>
-        <Text style={s.heroAmount} numberOfLines={1} adjustsFontSizeToFit>
-          {formatMoney(summary.totalRevenue)}
-        </Text>
-        <Text style={s.heroMeta} numberOfLines={1}>
-          Profit <Text style={s.heroMetaAccent}>{formatMoney(summary.totalProfit)}</Text> · Due{' '}
-          {formatMoney(outstanding)} · {summary.openCount} active
-        </Text>
-      </View>
+      <LinearGradient
+        colors={['#284C1C', '#224117', '#1B3810']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={s.hero}
+      >
+        <View style={s.heroTop}>
+          <Text style={s.heroLabel}>Revenue this month</Text>
+          <View style={s.heroIcon}>
+            <Ionicons name="trending-up" size={17} color={COLORS.lime} />
+          </View>
+        </View>
+        <View style={s.heroAmountRow}>
+          <Text style={s.heroCurrency}>KES</Text>
+          <Text style={s.heroAmount} numberOfLines={1} adjustsFontSizeToFit>
+            {withoutCurrency(summary.totalRevenue)}
+          </Text>
+        </View>
+        <View style={s.heroDivider} />
+        <View style={s.heroMetaRow}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={s.heroMetaLabel}>Profit</Text>
+            <Text style={s.heroProfit} numberOfLines={1}>
+              {formatMoney(summary.totalProfit)}
+            </Text>
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={s.heroMetaLabel}>Due</Text>
+            <Text style={s.heroDue} numberOfLines={1}>
+              {formatMoney(outstanding)}
+            </Text>
+          </View>
+        </View>
+      </LinearGradient>
 
       {error && items.length > 0 ? (
-        <Text style={{ color: COLORS.error, fontFamily: fontFamily.regular, fontSize: 12, marginBottom: 12 }}>
-          {error}
-        </Text>
+        <Text style={s.inlineError}>{error}</Text>
       ) : null}
 
       {owner && stats ? (
@@ -303,18 +308,21 @@ function EventHomeScreen({ role }: { role: WayfarerRole }) {
           <View style={s.kpiGrid}>
             <KpiCard
               label="Visitors on site"
+              icon="person-add-outline"
               value={String(stats.gate.onSite)}
               sub={`${stats.gate.in} in · ${stats.gate.out} out today`}
               onPress={() => router.push('/(tabs)/security?tab=gate' as never)}
             />
             <KpiCard
               label="Attendance today"
+              icon="checkbox-outline"
               value={`${stats.attendance.present}/${stats.attendance.crewToday}`}
               sub={`${stats.attendance.half} half · ${stats.attendance.absent} absent · ${stats.attendance.unmarked} unmarked`}
               onPress={() => setAttendanceOpen(true)}
             />
             <KpiCard
               label="Open expense claims"
+              icon="document-text-outline"
               value={claims ? formatCompactMoney(openClaimsAmount) : '—'}
               sub={
                 claims
@@ -325,18 +333,21 @@ function EventHomeScreen({ role }: { role: WayfarerRole }) {
             />
             <KpiCard
               label="People"
+              icon="people-outline"
               value={String(stats.casuals.total)}
               sub={`${stats.casuals.withEvent} on events · ${stats.casuals.withoutEvent} available`}
               onPress={() => router.push('/(tabs)/people')}
             />
             <KpiCard
               label="Open enquiries"
+              icon="chatbubble-ellipses-outline"
               value={String(stats.enquiries.open)}
               sub={`${stats.enquiries.withQuotation} quoted · ${stats.enquiries.withProject} converted`}
               onPress={() => router.push('/(tabs)/events?tab=enquiries' as never)}
             />
             <KpiCard
               label="Pending breakages"
+              icon="warning-outline"
               value={breakages ? String(breakages.pendingCount) : '—'}
               sub={
                 breakages
@@ -357,12 +368,14 @@ function EventHomeScreen({ role }: { role: WayfarerRole }) {
           <View style={s.kpiGrid}>
             <KpiCard
               label="Open expense claims"
+              icon="document-text-outline"
               value={String(openClaimsCount)}
               sub={`${claims.pendingCount} pending · ${claims.awaitingCount} awaiting`}
               onPress={() => router.push('/(tabs)/finance?tab=costs' as never)}
             />
             <KpiCard
               label="Claims to settle"
+              icon="cash-outline"
               value={formatCompactMoney(openClaimsAmount)}
               sub={`${summary.liveCount} live · ${summary.openCount} open events`}
               onPress={() => router.push('/(tabs)/finance?tab=payments' as never)}
@@ -378,8 +391,10 @@ function EventHomeScreen({ role }: { role: WayfarerRole }) {
             onPress={() => router.push('/(tabs)/events' as never)}
             accessibilityRole="button"
             hitSlop={8}
+            style={s.seeAllRow}
           >
             <Text style={s.seeAll}>All events</Text>
+            <Ionicons name="arrow-forward" size={15} color="#35432F" />
           </Pressable>
         </View>
         {todayEvents.length === 0 ? (
@@ -401,41 +416,44 @@ function EventHomeScreen({ role }: { role: WayfarerRole }) {
               balanceDue: event.balanceDue,
             });
             return (
-            <Pressable
-              key={event.id}
-              onPress={() => router.push({ pathname: '/event/[id]', params: { id: event.id } })}
-              accessibilityRole="button"
-              accessibilityLabel={`Open event ${event.name}`}
-              style={({ pressed }) => [s.softCard, s.eventCard, pressed ? { opacity: 0.85, transform: [{ scale: 0.98 }] } : null]}
-            >
-              <View style={s.eventTop}>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={s.eventName} numberOfLines={1}>{event.name}</Text>
-                  <Text style={s.eventMeta} numberOfLines={1}>
-                    {event.venue || event.dateRange}
-                    {event.venue && event.dateRange ? ` · ${event.dateRange}` : ''}
-                  </Text>
+              <Pressable
+                key={event.id}
+                onPress={() => router.push({ pathname: '/event/[id]', params: { id: event.id } })}
+                accessibilityRole="button"
+                accessibilityLabel={`Open event ${event.name}`}
+                style={({ pressed }) => [s.eventCard, pressed ? { opacity: 0.85 } : null]}
+              >
+                <View style={s.eventTop}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={s.eventName} numberOfLines={1}>{event.name}</Text>
+                    <Text style={s.eventMeta} numberOfLines={1}>
+                      {event.venue || event.dateRange}
+                      {event.venue && event.dateRange ? ` · ${event.dateRange}` : ''}
+                    </Text>
+                  </View>
+                  <StatusChip
+                    label={event.live ? 'Live' : event.status}
+                    tone={event.live ? 'live' : event.statusTone}
+                    dot={false}
+                  />
                 </View>
-                <StatusChip
-                  label={event.live ? 'Live' : event.status}
-                  tone={event.live ? 'live' : event.statusTone}
-                  dot={event.live}
-                />
-              </View>
-              <View style={s.progressBox}>
-                <MilestoneStrip steps={progress.steps} caption={progress.caption} />
-              </View>
-              <View style={s.eventStrip}>
-                <Text style={s.eventStripLeft} numberOfLines={1}>
-                  {event.crewCount} crew · {formatMoney(event.balanceDue > 0 ? event.balanceDue : event.orderValue)}
-                  {event.balanceDue > 0 ? ' due' : ' value'}
-                </Text>
-                <Text style={s.eventStripBorder} />
-                <Text style={s.eventDate} numberOfLines={1}>
-                  {event.startDate ? formatDateShort(event.startDate) : ''}
-                </Text>
-              </View>
-            </Pressable>
+                <View style={s.progressBox}>
+                  <MilestoneStrip steps={progress.steps} caption={progress.caption} />
+                </View>
+                <View style={s.eventBottom}>
+                  <Text style={s.eventStripLeft} numberOfLines={1}>
+                    {event.crewCount} crew ·{' '}
+                    {event.balanceDue > 0
+                      ? `${formatMoney(event.balanceDue)} due`
+                      : `${formatMoney(event.orderValue)} value`}
+                  </Text>
+                  {event.startDate ? (
+                    <View style={s.datePill}>
+                      <Text style={s.datePillText}>{formatDateShort(event.startDate)}</Text>
+                    </View>
+                  ) : null}
+                </View>
+              </Pressable>
             );
           })
         )}
@@ -488,39 +506,49 @@ function EventHomeScreen({ role }: { role: WayfarerRole }) {
 
       <View style={[s.section, { marginBottom: 0 }]}>
         <Text style={s.sectionTitle}>Needs attention</Text>
-        <ListCard>
+        <View style={s.attentionCard}>
           {attentionRows.length === 0 ? (
-            <ListRow title="All clear" subtitle="Nothing needs a decision right now." chevron={false} />
+            <View style={s.attentionRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.attentionTitle}>All clear</Text>
+                <Text style={s.attentionSub}>Nothing needs a decision right now.</Text>
+              </View>
+            </View>
           ) : (
             attentionRows.slice(0, 6).map((row, index) => (
-              <ListRow
+              <Pressable
                 key={row.key}
-                first={index === 0}
-                title={row.title}
-                subtitle={
+                onPress={row.onPress}
+                accessibilityRole="button"
+                accessibilityLabel={row.title}
+                style={({ pressed }) => [
+                  s.attentionRow,
+                  index > 0 ? s.attentionDivider : null,
+                  pressed ? { opacity: 0.78 } : null,
+                ]}
+              >
+                {row.icon ? (
+                  <View style={s.attentionIcon}>
+                    <Ionicons name={row.icon} size={13} color={COLORS.forest} />
+                  </View>
+                ) : null}
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={s.attentionTitle} numberOfLines={1}>{row.title}</Text>
                   <Text
+                    style={[
+                      s.attentionSub,
+                      row.tone === 'danger' ? { color: COLORS.error } : null,
+                    ]}
                     numberOfLines={2}
-                    style={{
-                      color:
-                        row.tone === 'danger'
-                          ? COLORS.error
-                          : row.tone === 'warn'
-                            ? COLORS.warn
-                            : COLORS.textSecondary,
-                      fontFamily: fontFamily.regular,
-                      fontSize: 12,
-                      lineHeight: 16,
-                    }}
                   >
                     {row.subtitle}
                   </Text>
-                }
-                chevron
-                onPress={row.onPress}
-              />
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={COLORS.textSecondary} />
+              </Pressable>
             ))
           )}
-        </ListCard>
+        </View>
       </View>
     </Screen>
   );
@@ -528,25 +556,35 @@ function EventHomeScreen({ role }: { role: WayfarerRole }) {
 
 /** Roles that do not see the event portfolio (HR and field roles). */
 function FieldHomeScreen({ role }: { role: WayfarerRole }) {
-  const { fullName, email, firstName } = usePersonName();
+  const { firstName } = usePersonName();
   const actions = tabsForRole(role).filter((tab) => tab.name !== 'home');
 
   return (
-    <Screen>
-      <ProfileHeader fullName={fullName} email={email} firstName={firstName} />
+    <Screen
+      title={`Hello, ${firstName}`}
+      subtitle={ROLE_LABELS[role]}
+      titleSize="md"
+      pageBackdrop
+      headerRight={<SettingsButton />}
+    >
       <ImpersonationBanner />
       <PasswordChangeNotice />
-      <View style={s.fieldHero}>
+      <LinearGradient
+        colors={['#284C1C', '#224117', '#1B3810']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={s.fieldHero}
+      >
         <Text style={s.fieldRole}>{ROLE_LABELS[role]}</Text>
         <Text style={s.fieldTitle}>Your work</Text>
         <Text style={s.fieldSub}>Everything for today, without the event books.</Text>
-      </View>
+      </LinearGradient>
       <ListCard>
         {actions.map((tab, index) => (
           <ListRow
             key={tab.name}
             first={index === 0}
-            leading={<Ionicons name={tab.icon as keyof typeof Ionicons.glyphMap} size={20} color={COLORS.textSecondary} />}
+            leading={<Ionicons name={tab.icon as keyof typeof Ionicons.glyphMap} size={20} color={COLORS.forest} />}
             title={tab.label}
             subtitle={TAB_DETAIL[tab.name] ?? 'Open'}
             chevron
@@ -571,117 +609,256 @@ function FieldHomeScreen({ role }: { role: WayfarerRole }) {
 }
 
 const s = StyleSheet.create({
-  header: {
+  inlineError: {
+    color: COLORS.error,
+    fontFamily: fontFamily.regular,
+    fontSize: 12,
+    marginBottom: 12,
+  },
+  hero: {
+    borderRadius: radius.xl,
+    paddingHorizontal: 20,
+    paddingVertical: 18,
+    marginBottom: 26,
+    minHeight: 169,
+  },
+  heroTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
-    paddingTop: 20,
-    paddingBottom: 12,
   },
-  headerLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
-    backgroundColor: COLORS.ink,
+  heroLabel: {
+    color: 'rgba(255,255,255,0.86)',
+    fontFamily: fontFamily.medium,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  heroIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    backgroundColor: 'rgba(255,255,255,0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: COLORS.spring, fontFamily: fontFamily.bold, fontSize: 14, lineHeight: 20 },
-  hello: { color: COLORS.ink, fontFamily: fontFamily.bold, fontSize: 14, lineHeight: 20 },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-  metaText: { color: COLORS.textMuted, fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 16 },
-  settingsBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
-    backgroundColor: COLORS.soft,
-    alignItems: 'center',
-    justifyContent: 'center',
+  heroAmountRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 7,
+    marginTop: 8,
   },
-  hero: {
-    backgroundColor: COLORS.ink,
-    borderRadius: radius.xl,
-    padding: 20,
-    marginBottom: spacing.lg,
-  },
-  heroLabel: { color: 'rgba(255,255,255,0.8)', fontFamily: fontFamily.semiBold, fontSize: 12, lineHeight: 16 },
-  heroAmount: {
+  heroCurrency: {
     color: COLORS.heroText,
-    fontFamily: fontFamily.monoBold,
-    fontSize: 30,
-    lineHeight: 36,
-    letterSpacing: -0.5,
-    marginTop: 6,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 15,
+    lineHeight: 20,
   },
-  heroMeta: {
-    color: COLORS.heroMuted,
+  heroAmount: {
+    flexShrink: 1,
+    color: COLORS.heroText,
+    fontFamily: fontFamily.extraBold,
+    fontSize: 36,
+    lineHeight: 42,
+    letterSpacing: -0.9,
+  },
+  heroDivider: {
+    height: 1,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    marginVertical: 10,
+  },
+  heroMetaRow: { flexDirection: 'row', gap: 16 },
+  heroMetaLabel: {
+    color: 'rgba(255,255,255,0.84)',
+    fontFamily: fontFamily.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    marginBottom: 4,
+  },
+  heroProfit: {
+    color: COLORS.lime,
+    fontFamily: fontFamily.monoBold,
+    fontSize: 14,
+    lineHeight: 19,
+  },
+  heroDue: {
+    color: COLORS.heroText,
     fontFamily: fontFamily.mono,
+    fontSize: 13.5,
+    lineHeight: 19,
+  },
+  section: { marginBottom: 26 },
+  sectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sectionTitle: {
+    color: COLORS.text,
+    fontFamily: fontFamily.bold,
+    fontSize: 20,
+    lineHeight: 26,
+    letterSpacing: -0.2,
+    marginBottom: 8,
+  },
+  seeAllRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginBottom: 12,
+  },
+  seeAll: {
+    color: '#35432F',
+    fontFamily: fontFamily.semiBold,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  kpiCard: {
+    width: '48%',
+    flexGrow: 1,
+    backgroundColor: COLORS.soft,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E9EFE4',
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    paddingBottom: 8,
+    minHeight: 102,
+  },
+  kpiTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  kpiLabel: {
+    flexShrink: 1,
+    color: COLORS.text,
+    fontFamily: fontFamily.bold,
+    fontSize: 12.5,
+    lineHeight: 17,
+  },
+  kpiValue: {
+    color: COLORS.text,
+    fontFamily: fontFamily.bold,
+    fontSize: 24,
+    lineHeight: 30,
+    letterSpacing: -0.3,
+    marginTop: 2,
+  },
+  kpiSub: {
+    color: COLORS.textSecondary,
+    fontFamily: fontFamily.regular,
     fontSize: 12,
     lineHeight: 16,
     marginTop: 4,
   },
-  heroMetaAccent: { color: COLORS.spring, fontFamily: fontFamily.monoBold },
-  section: { marginBottom: spacing.lg },
-  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionTitle: {
-    color: COLORS.ink,
-    fontFamily: fontFamily.bold,
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 10,
-  },
-  seeAll: { color: COLORS.textMuted, fontFamily: fontFamily.semiBold, fontSize: 12, lineHeight: 16, marginBottom: 10 },
-  kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  kpiCard: {
-    width: '47.5%',
-    flexGrow: 1,
-    backgroundColor: COLORS.soft,
-    borderRadius: radius.xl,
-    padding: 16,
-    minHeight: 112,
-  },
-  kpiLabel: { color: COLORS.textSecondary, fontFamily: fontFamily.semiBold, fontSize: 12, lineHeight: 16 },
-  kpiValue: {
-    color: COLORS.ink,
-    fontFamily: fontFamily.monoBold,
-    fontSize: 24,
-    lineHeight: 30,
-    letterSpacing: -0.3,
-    marginTop: 6,
-  },
-  kpiSub: { color: COLORS.textSecondary, fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 16, marginTop: 4 },
   softCard: {
     backgroundColor: COLORS.soft,
-    borderRadius: radius.xl,
+    borderRadius: 20,
     padding: 16,
   },
-  emptyText: { color: COLORS.textSecondary, fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
-  eventCard: { marginBottom: 12, gap: 10 },
-  eventTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
-  eventName: { color: COLORS.ink, fontFamily: fontFamily.bold, fontSize: 16, lineHeight: 22 },
-  eventMeta: { color: COLORS.textSecondary, fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, marginTop: 2 },
-  progressBox: {
-    backgroundColor: COLORS.surface,
-    borderRadius: radius.md,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+  emptyText: {
+    color: COLORS.textSecondary,
+    fontFamily: fontFamily.regular,
+    fontSize: 14,
+    lineHeight: 20,
   },
-  eventStrip: {
+  eventCard: {
     backgroundColor: COLORS.surface,
-    borderRadius: radius.md,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 16,
+    marginBottom: 14,
+  },
+  eventTop: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
     gap: 8,
   },
-  eventStripLeft: { flex: 1, color: COLORS.textSecondary, fontFamily: fontFamily.mono, fontSize: 12, lineHeight: 16 },
-  eventStripBorder: { width: StyleSheet.hairlineWidth, height: 16, backgroundColor: COLORS.border },
-  eventDate: { color: COLORS.ink, fontFamily: fontFamily.monoBold, fontSize: 12, lineHeight: 16 },
+  eventName: {
+    color: COLORS.text,
+    fontFamily: fontFamily.bold,
+    fontSize: 17,
+    lineHeight: 22,
+  },
+  eventMeta: {
+    color: COLORS.textSecondary,
+    fontFamily: fontFamily.regular,
+    fontSize: 13.5,
+    lineHeight: 19,
+    marginTop: 2,
+  },
+  progressBox: {
+    backgroundColor: COLORS.soft,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    marginTop: 12,
+  },
+  eventBottom: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginTop: 13,
+  },
+  eventStripLeft: {
+    flex: 1,
+    color: COLORS.textSecondary,
+    fontFamily: fontFamily.mono,
+    fontSize: 11.5,
+    lineHeight: 16,
+  },
+  datePill: {
+    backgroundColor: COLORS.successContainer,
+    borderRadius: 8,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+  datePillText: {
+    color: COLORS.forest,
+    fontFamily: fontFamily.monoBold,
+    fontSize: 11,
+    lineHeight: 14,
+  },
+  attentionCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 16,
+  },
+  attentionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 13,
+    minHeight: 54,
+  },
+  attentionDivider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#E9EEE6',
+  },
+  attentionIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: COLORS.successContainer,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  attentionTitle: {
+    color: COLORS.text,
+    fontFamily: fontFamily.bold,
+    fontSize: 14.5,
+    lineHeight: 19,
+  },
+  attentionSub: {
+    color: COLORS.textSecondary,
+    fontFamily: fontFamily.regular,
+    fontSize: 12,
+    lineHeight: 16,
+    marginTop: 2,
+  },
   fieldHero: {
-    backgroundColor: COLORS.ink,
     borderRadius: radius.xl,
     padding: 20,
     marginBottom: spacing.lg,
@@ -689,12 +866,18 @@ const s = StyleSheet.create({
   fieldRole: { color: COLORS.heroMuted, fontFamily: fontFamily.semiBold, fontSize: 12, lineHeight: 16 },
   fieldTitle: {
     color: COLORS.heroText,
-    fontFamily: fontFamily.bold,
+    fontFamily: fontFamily.extraBold,
     fontSize: 28,
     lineHeight: 34,
-    letterSpacing: -0.25,
+    letterSpacing: -0.4,
     marginTop: 4,
   },
   fieldSub: { color: COLORS.heroMuted, fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, marginTop: 4 },
-  fieldHint: { color: COLORS.textMuted, fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 16, marginTop: 16 },
+  fieldHint: {
+    color: COLORS.textMuted,
+    fontFamily: fontFamily.regular,
+    fontSize: 12,
+    lineHeight: 16,
+    marginTop: 16,
+  },
 });

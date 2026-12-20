@@ -188,12 +188,12 @@ const s = StyleSheet.create({
     flex: 1,
   },
   list: { flex: 1 },
-  listContent: { paddingHorizontal: spacing.gutter, paddingBottom: 120 },
+  listContent: { paddingHorizontal: spacing.gutter, paddingBottom: 24 },
   progressBox: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
+    backgroundColor: COLORS.surfaceAlt,
+    borderRadius: 12,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 10,
     marginTop: spacing.sm,
   },
   date: {

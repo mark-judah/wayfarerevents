@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { COLORS, fontFamily, radius } from '@/src/core/theme';
+import { COLORS, fontFamily } from '@/src/core/theme';
 
 export type ChipTone =
   | 'live'
@@ -12,23 +12,27 @@ export type ChipTone =
   | 'danger'
   | 'neutral';
 
+const GREEN = { bg: COLORS.successContainer, fg: COLORS.forest };
+const NEUTRAL = { bg: COLORS.surfaceAlt, fg: COLORS.textSecondary };
+const WARN = { bg: COLORS.warnContainer, fg: COLORS.warn };
+
 const TONES: Record<ChipTone, { bg: string; fg: string; dot?: string }> = {
-  live: { bg: COLORS.successContainer, fg: COLORS.forest, dot: COLORS.spring },
-  open: { bg: COLORS.softMid, fg: COLORS.textSecondary },
-  completed: { bg: COLORS.soft, fg: COLORS.textSecondary },
-  cancelled: { bg: COLORS.errorContainer, fg: COLORS.onErrorContainer },
-  warn: { bg: COLORS.warnContainer, fg: COLORS.warn },
-  info: { bg: COLORS.softMid, fg: COLORS.textSecondary },
-  success: { bg: COLORS.successContainer, fg: COLORS.forest },
-  danger: { bg: COLORS.errorContainer, fg: COLORS.onErrorContainer },
-  neutral: { bg: COLORS.soft, fg: COLORS.textSecondary },
+  live: { ...GREEN, dot: COLORS.spring },
+  open: GREEN,
+  completed: NEUTRAL,
+  cancelled: WARN,
+  warn: WARN,
+  info: NEUTRAL,
+  success: GREEN,
+  danger: WARN,
+  neutral: NEUTRAL,
 };
 
-/** Ink & Spring status pill. */
+/** Compact status chip from the Field Operations design. */
 export function StatusChip({
   label,
   tone = 'neutral',
-  dot = true,
+  dot = false,
   inverse = false,
 }: {
   label: string;
@@ -51,10 +55,10 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: radius.full,
+    paddingVertical: 3,
+    borderRadius: 7,
     alignSelf: 'flex-start',
   },
-  dot: { width: 6, height: 6, borderRadius: radius.full },
-  label: { fontFamily: fontFamily.semiBold, fontSize: 12, lineHeight: 16 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  label: { fontFamily: fontFamily.bold, fontSize: 11, lineHeight: 15 },
 });

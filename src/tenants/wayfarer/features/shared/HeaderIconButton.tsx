@@ -18,9 +18,9 @@ export function HeaderIconButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={4}
-      style={({ pressed }) => [s.btn, pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null]}
+      style={({ pressed }) => [s.btn, pressed ? { opacity: 0.85 } : null]}
     >
-      <Ionicons name={icon} size={20} color={COLORS.ink} />
+      <Ionicons name={icon} size={20} color={COLORS.text} />
     </Pressable>
   );
 }
@@ -40,8 +40,10 @@ const s = StyleSheet.create({
   btn: {
     width: 44,
     height: 44,
-    borderRadius: radius.pill,
-    backgroundColor: COLORS.soft,
+    borderRadius: radius.md,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
   },

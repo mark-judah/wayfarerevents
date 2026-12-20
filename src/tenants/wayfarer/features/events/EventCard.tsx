@@ -1,13 +1,13 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { COLORS, fontFamily, radius, spacing } from '@/src/core/theme';
+import { COLORS, fontFamily } from '@/src/core/theme';
 import { MilestoneStrip } from '@/src/core/ui/MilestoneTracker';
 import { formatMoney, formatPercent } from '@/src/tenants/wayfarer/lib/format';
 import { eventMilestones } from '@/src/tenants/wayfarer/lib/milestones';
 import type { EventSummary } from '@/src/tenants/wayfarer/lib/event-mappers';
 import { StatusChip } from '../shared/StatusChip';
 
-/** Unified interactive event card: soft tonal container with a white fact strip. */
+/** Event list card from the Events design. */
 export function EventCard({ event }: { event: EventSummary }) {
   const progress = eventMilestones({
     status: event.status,
@@ -30,38 +30,38 @@ export function EventCard({ event }: { event: EventSummary }) {
       onPress={open}
       accessibilityRole="button"
       accessibilityLabel={`Open ${event.name}`}
-      style={({ pressed }) => [s.card, pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null]}
+      style={({ pressed }) => [s.card, pressed ? { opacity: 0.85 } : null]}
     >
       <View style={s.top}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <View style={s.titleRow}>
-            <Text style={s.title} numberOfLines={1}>
-              {event.name}
-            </Text>
-            <StatusChip
-              label={event.live ? 'Live' : event.status}
-              tone={event.live ? 'live' : event.statusTone}
-              dot={event.live}
-            />
-          </View>
+          <Text style={s.title} numberOfLines={1}>
+            {event.name}
+          </Text>
           <Text style={s.meta} numberOfLines={1}>
             {event.dateRange}
             {event.venue ? ` · ${event.venue}` : ''}
           </Text>
         </View>
+        <StatusChip
+          label={event.live ? 'Live' : event.status}
+          tone={event.live ? 'live' : event.statusTone}
+          dot={false}
+        />
       </View>
 
       <View style={s.progressBox}>
         <MilestoneStrip steps={progress.steps} caption={progress.caption} />
       </View>
 
-      <View style={s.strip}>
-        <Text style={s.stripLeft} numberOfLines={1}>
+      <View style={s.bottomRow}>
+        <Text style={s.bottomMeta} numberOfLines={1}>
           {event.crewCount} crew · {formatPercent(event.margin)} margin
         </Text>
-        <Text style={s.stripValue} numberOfLines={1}>
-          {formatMoney(event.orderValue)}
-        </Text>
+        <View style={s.amountPill}>
+          <Text style={s.amountText} numberOfLines={1}>
+            {formatMoney(event.orderValue)}
+          </Text>
+        </View>
       </View>
     </Pressable>
   );
@@ -69,55 +69,59 @@ export function EventCard({ event }: { event: EventSummary }) {
 
 const s = StyleSheet.create({
   card: {
-    backgroundColor: COLORS.soft,
-    borderRadius: radius.xl,
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     padding: 16,
-    marginBottom: 12,
-    gap: 10,
+    marginBottom: 14,
   },
-  top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
   title: {
     flexShrink: 1,
     fontFamily: fontFamily.bold,
-    fontSize: 16,
+    fontSize: 17,
     lineHeight: 22,
-    color: COLORS.ink,
+    color: COLORS.text,
   },
   meta: {
     fontFamily: fontFamily.regular,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13.5,
+    lineHeight: 19,
     color: COLORS.textSecondary,
     marginTop: 2,
   },
   progressBox: {
-    backgroundColor: COLORS.surface,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    backgroundColor: COLORS.soft,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    marginTop: 12,
   },
-  strip: {
-    backgroundColor: COLORS.surface,
-    borderRadius: radius.md,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+  bottomRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: 10,
+    marginTop: 13,
   },
-  stripLeft: {
+  bottomMeta: {
     flex: 1,
     fontFamily: fontFamily.mono,
-    fontSize: 12,
+    fontSize: 11.5,
     lineHeight: 16,
     color: COLORS.textSecondary,
   },
-  stripValue: {
+  amountPill: {
+    backgroundColor: COLORS.successContainer,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  amountText: {
     fontFamily: fontFamily.monoBold,
-    fontSize: 14,
-    lineHeight: 20,
-    color: COLORS.ink,
+    fontSize: 13,
+    lineHeight: 17,
+    color: COLORS.forest,
   },
 });

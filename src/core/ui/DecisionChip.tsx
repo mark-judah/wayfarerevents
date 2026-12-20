@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { borderRadius, COLORS, fontFamily, spacing } from '@/src/core/theme';
+import { COLORS, fontFamily, spacing } from '@/src/core/theme';
 
 type Props = {
   label: string;
@@ -30,8 +30,10 @@ const s = StyleSheet.create({
   chip: {
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.full,
-    backgroundColor: COLORS.soft,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',
     flex: 1,
@@ -39,7 +41,8 @@ const s = StyleSheet.create({
     overflow: 'hidden',
   },
   chipSelected: {
-    backgroundColor: COLORS.hero,
+    backgroundColor: COLORS.forest,
+    borderColor: COLORS.forest,
   },
   chipDisabled: { opacity: 0.38 },
   label: {

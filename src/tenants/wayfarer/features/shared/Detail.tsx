@@ -69,7 +69,7 @@ export function DetailHero({
 export function SummaryCard({ children }: { children: ReactNode }) {
   const t = useTokens();
   return (
-    <View style={{ backgroundColor: t.colors.surfaceCard, borderRadius: 24, padding: 16, marginBottom: 16 }}>
+    <View style={{ backgroundColor: t.colors.surfaceCard, borderRadius: 20, borderWidth: 1, borderColor: t.colors.borderPrimary, padding: 16, marginBottom: 16 }}>
       {children}
     </View>
   );

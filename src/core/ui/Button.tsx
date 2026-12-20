@@ -1,7 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, fontFamily, radius } from '@/src/core/theme';
+import { COLORS, fontFamily } from '@/src/core/theme';
 
 type Props = {
   label: string;
@@ -17,7 +17,7 @@ type Props = {
   singleLine?: boolean;
 };
 
-/** Ink & Spring pill button. */
+/** Field Operations button: lime primary, deep-green ink, bordered outline. */
 export function Button({
   label,
   onPress,
@@ -42,21 +42,27 @@ export function Button({
     : isGhost
       ? 'transparent'
       : isInk
-        ? COLORS.ink
+        ? COLORS.forest
         : isGold
-        ? COLORS.warnContainer
-        : danger
-          ? COLORS.error
-          : COLORS.forest;
+          ? COLORS.successContainer
+          : danger
+            ? COLORS.error
+            : COLORS.lime;
   const fg = isOutline
-    ? (danger ? COLORS.error : COLORS.text)
+    ? danger
+      ? COLORS.error
+      : COLORS.text
     : isGhost
-      ? (danger ? COLORS.error : COLORS.forest)
+      ? danger
+        ? COLORS.error
+        : COLORS.forest
       : isInk
         ? COLORS.onPrimary
-      : isGold
-        ? COLORS.warn
-        : COLORS.onPrimary;
+        : isGold
+          ? COLORS.forest
+          : danger
+            ? COLORS.onError
+            : COLORS.text;
   const minHeight = sm ? 44 : 48;
 
   return (
@@ -69,14 +75,18 @@ export function Button({
         s.btn,
         {
           minHeight,
-          paddingHorizontal: sm ? 14 : 20,
+          paddingHorizontal: sm ? 15 : 18,
           backgroundColor: bg,
-          borderColor: isOutline ? (danger ? COLORS.error : COLORS.border) : 'transparent',
+          borderColor: isOutline
+            ? danger
+              ? COLORS.error
+              : COLORS.border
+            : 'transparent',
           borderWidth: isOutline ? 1 : 0,
           alignSelf: fullWidth ? 'stretch' : undefined,
           width: fullWidth ? '100%' : undefined,
-          opacity: isDisabled ? 0.36 : pressed ? 0.85 : 1,
-          transform: [{ scale: pressed && !isDisabled ? 0.97 : 1 }],
+          opacity: isDisabled ? 0.45 : pressed ? 0.85 : 1,
+          transform: [{ scale: pressed && !isDisabled ? 0.98 : 1 }],
         },
         style,
       ]}
@@ -85,13 +95,13 @@ export function Button({
         <ActivityIndicator color={fg} />
       ) : (
         <View style={[s.inner, { gap: sm ? 6 : 8 }]}>
-          {iconLeft ? <Ionicons name={iconLeft} size={sm ? 16 : 18} color={fg} /> : null}
+          {iconLeft ? <Ionicons name={iconLeft} size={sm ? 17 : 18} color={fg} /> : null}
           <Text
             numberOfLines={1}
             style={{
               fontFamily: fontFamily.bold,
-              fontSize: sm ? 12 : 14,
-              lineHeight: sm ? 16 : 20,
+              fontSize: sm ? 14 : 14,
+              lineHeight: sm ? 18 : 20,
               color: fg,
               flexShrink: 1,
             }}
@@ -106,7 +116,7 @@ export function Button({
 
 const s = StyleSheet.create({
   btn: {
-    borderRadius: radius.pill,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },

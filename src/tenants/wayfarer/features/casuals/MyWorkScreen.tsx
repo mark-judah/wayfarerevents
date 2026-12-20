@@ -8,7 +8,6 @@ import { EmptyState } from '@/src/core/ui/EmptyState';
 import { Spinner } from '@/src/core/ui/Spinner';
 import { formatDateRange, todayISO } from '@/src/core/date';
 import {
-  borderRadius,
   COLORS,
   fontFamily,
   fontSize,
@@ -231,7 +230,7 @@ const s = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.md,
     backgroundColor: COLORS.surfaceVariant,
-    borderRadius: borderRadius.sm,
+    borderRadius: 12,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     marginTop: spacing.md,
