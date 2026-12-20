@@ -1,13 +1,13 @@
 {
-  "id": "44385911-a94b-4680-b54b-a27e89fe183f",
-  "createdAt": "2026-12-20T18:07:50.690Z",
+  "id": "ad4d2bef-69ac-4adf-8da1-98a850c8f173",
+  "createdAt": "2026-12-20T19:54:21.135Z",
   "runtimeVersion": "1.5",
   "launchAsset": {
-    "hash": "tDF11UJBb5UNWA6FVp1xJV1p8nNY6yvuXldK57Q071I",
-    "key": "entry-53001a89f0612b7dda9e708186d17325",
+    "hash": "OzQ4GGMpAPn2E_uwM3X85ZzMKBVps7hp2ay88pvMxIw",
+    "key": "entry-88569147bf3e69049028ece6f4c8cb6f",
     "contentType": "application/javascript",
     "fileExtension": ".hbc",
-    "url": "https://mark-judah.github.io/wayfarerevents/ota/android/1.5/_expo/static/js/android/entry-53001a89f0612b7dda9e708186d17325.hbc"
+    "url": "https://mark-judah.github.io/wayfarerevents/ota/android/1.5/_expo/static/js/android/entry-88569147bf3e69049028ece6f4c8cb6f.hbc"
   },
   "assets": [
     {
@@ -464,7 +464,7 @@
     "expoClient": {
       "name": "Wayfarer Field",
       "slug": "wayfarer-field",
-      "version": "1.5.6",
+      "version": "1.5.7",
       "runtimeVersion": "1.5",
       "orientation": "portrait",
       "icon": "./assets/icon.png",
@@ -481,7 +481,7 @@
       },
       "android": {
         "package": "com.wayfarerevents.field",
-        "versionCode": 5506,
+        "versionCode": 5507,
         "adaptiveIcon": {
           "backgroundColor": "#0B0F0C",
           "foregroundImage": "./assets/adaptive-icon.png"
@@ -556,68 +556,27 @@
         "apiUrl": "http://162.35.44.124",
         "otaBaseUrl": "https://mark-judah.github.io/wayfarerevents/ota",
         "runtimeSdk": 58,
-        "mobileKit": {
-          "_help": "All of the kit's settings for this app live here. Edit the lists under \"release\"; the kit manages nativeBaseline and apkTag itself.",
-          "sites": {
-            "production": "http://162.35.44.124"
-          },
-          "versionCodeBase": 0,
-          "runtimeMajorBase": 0,
-          "release": {
-            "_help": "Decides APK or OTA for you. \"apk\": folders/files (globs) that need a new APK when they change, e.g. \"modules/**\". \"ota\": folders/files that are safe over the air, e.g. \"assets/fonts/**\". Built in: app/**, src/**, tests, docs, *.md are OTA; android/**, ios/**, patches/**, plugins/** are APK. A changed file in neither list builds an APK to be safe, and the release says which file to list.",
-            "apk": [
-              "assets/icon.png",
-              "assets/adaptive-icon.png",
-              "assets/splash-icon.png",
-              "assets/favicon.png"
-            ],
-            "ota": [
-              "assets/wayfarer-mark.png",
-              "eslint.config.js",
-              "jest.config.js",
-              "tsconfig.json",
-              ".env.example"
-            ]
-          },
-          "nativeBaseline": {
-            "hash": "b3bca08f1794",
-            "parts": {
-              "@react-native-async-storage/async-storage": "2.2.0",
-              "@upande/mobile-kit (native modules and plugins)": "aa74c930dfd0",
-              "expo": "58.1.4",
-              "expo-build-properties": "58.0.12",
-              "expo-constants": "58.0.16",
-              "expo-dev-client": "58.0.23",
-              "expo-font": "58.0.12",
-              "expo-image-picker": "58.0.10",
-              "expo-linear-gradient": "58.0.4",
-              "expo-linking": "58.0.17",
-              "expo-local-authentication": "58.0.3",
-              "expo-network": "58.0.6",
-              "expo-router": "58.1.1",
-              "expo-secure-store": "58.0.4",
-              "expo-splash-screen": "58.0.15",
-              "expo-status-bar": "58.0.6",
-              "expo-system-ui": "58.0.7",
-              "expo-updates": "58.0.24",
-              "react-native": "0.88.2",
-              "react-native-gesture-handler": "3.3.0",
-              "react-native-reanimated": "4.7.1",
-              "react-native-safe-area-context": "5.11.1",
-              "react-native-screens": "4.31.0",
-              "react-native-svg": "15.16.0",
-              "react-native-worklets": "0.13.3",
-              "app.json (native fields)": "eede18a2599e"
-            }
-          },
-          "apkTag": "v1.5.1"
+        "release": {
+          "apk": [
+            "assets/icon.png",
+            "assets/adaptive-icon.png",
+            "assets/splash-icon.png",
+            "assets/favicon.png"
+          ],
+          "ota": [
+            "assets/wayfarer-mark.png",
+            "eslint.config.js",
+            "jest.config.js",
+            "tsconfig.json",
+            ".env.example"
+          ]
         }
       },
       "updates": {
         "enabled": true,
         "checkAutomatically": "ON_LOAD",
         "fallbackToCacheTimeout": 0,
-        "url": "http://162.35.44.124/api/method/upande_mobile.api.ota.manifest?app=Wayfarer%20Field"
+        "url": "http://162.35.44.124/api/method/wayfarer.api.ota.manifest?app=Wayfarer%20Field"
       },
       "sdkVersion": "58.0.0",
       "platforms": [
@@ -626,7 +585,7 @@
         "web"
       ]
     },
-    "appVersion": "1.5.6",
-    "publishedAt": "2026-12-20T18:07:50.719Z"
+    "appVersion": "1.5.7",
+    "publishedAt": "2026-12-20T19:54:21.151Z"
   }
 }
